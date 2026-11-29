@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>{{ title }}</title>
+<style>
+body { font-family: Helvetica, Arial, sans-serif; color: #191919; font-size: 10.5pt; line-height: 1.35; }
+h1 { font-size: 20pt; margin: 0 0 2pt 0; } h2 { font-size: 13pt; margin: 16pt 0 4pt 0; } p { margin: 3pt 0; }
+.sub { color: #666666; font-size: 9pt; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt 0; }
+th { text-align: left; font-size: 8.5pt; color: #666666; border-bottom: 1px solid #c2c2c2; padding: 3pt 4pt; }
+td { padding: 3pt 4pt; border-bottom: 1px solid #e7e7e7; font-size: 9.5pt; }
+td.n, th.n { text-align: right; }
+.kpi td { border: 0; padding: 4pt 8pt 4pt 0; vertical-align: top; width: 25%; }
+.kpi .v { font-size: 18pt; font-weight: bold; } .kpi .l { font-size: 8.5pt; color: #666666; } .kpi .d { font-size: 8.5pt; color: #666666; }
+.note { color: #666666; font-size: 8.5pt; } .warn { color: #8a5a00; font-size: 9pt; }
+table.keep, table.keep td { border: 0; padding: 0; margin: 0; } ul { margin: 3pt 0 3pt 14pt; padding: 0; }
+</style>
+{{ extra_css|safe }}
+</head><body>
+<h1>{{ title }}</h1>
+<p class="sub">Meghna Digital Ltd. (fictional) &middot; generated {{ generated_at }} &middot; aggregates only, no individual records &middot; sections: {{ sections|join(", ") }}</p>
+
+<h2>Summary</h2>
+<table class="kpi"><tr>
+{% for k in kpis %}<td><div class="v">{{ k.value }}</div><div class="l">{{ k.label }}</div><div class="d">{{ k.note }}</div></td>{% if loop.index % 4 == 0 and not loop.last %}</tr><tr>{% endif %}{% endfor %}
+</tr></table>
+<ul>{% for h in highlights %}<li>{{ h }}</li>{% endfor %}</ul>
+
+<table class="keep"><tr><td><h2>Headcount by department</h2>
+{{ charts.headcount|safe }}</td></tr></table>
+<table><tr><th>Department</th><th class="n">Headcount</th><th class="n">On probation</th></tr>
+{% for r in headcount %}<tr><td>{{ r.department }}</td><td class="n">{{ r.headcount }}</td><td class="n">{{ r.on_probation }}</td></tr>{% endfor %}</table>
+<p class="note">Current headcount at generation time (active plus probation). A dash means the group is under {{ min_group }} and is hidden. Departments under {{ min_group }} and staff without a department are in the company totals above but not listed here.</p>
+
+<table class="keep"><tr><td><h2>Joiners and leavers, last 12 months</h2>
+{{ charts.movement|safe }}</td></tr></table>
+<table><tr><th>Month</th><th class="n">Start</th><th class="n">Joiners</th><th class="n">Leavers</th><th class="n">Attrition</th></tr>
+{% for r in movement %}<tr><td>{{ r.month }}</td><td class="n">{{ r.start }}</td><td class="n">{{ r.joiners }}</td><td class="n">{{ r.leavers }}</td><td class="n">{{ r.rate }}</td></tr>{% endfor %}</table>
+<p class="note">Attrition is leavers divided by headcount at the start of the month. Company-wide only: department splits would be small groups.</p>
+
+<table class="keep"><tr><td><h2>Attendance, {{ month_label }}</h2>
+{{ charts.late_trend|safe }}</td></tr></table>
+{{ charts.late_dept|safe }}
+<table><tr><th>Department</th><th class="n">Staff</th><th class="n">Days worked</th><th class="n">Late days</th><th class="n">Late rate</th><th class="n">Absent</th><th class="n">Missing check-out</th><th class="n">Overtime h</th></tr>
+{% for r in attendance %}<tr><td>{{ r.department }}</td><td class="n">{{ r.employees }}</td><td class="n">{{ r.days_worked }}</td><td class="n">{{ r.late_days }}</td><td class="n">{{ r.late_rate }}</td><td class="n">{{ r.absent_days }}</td><td class="n">{{ r.missing }}</td><td class="n">{{ r.overtime }}</td></tr>{% endfor %}</table>
+<p class="note">Late means check-in more than 10 minutes after shift start. A month in progress covers the days recorded so far.</p>
+
+<table class="keep"><tr><td><h2>Leave use, {{ year }}</h2>
+{{ charts.leave|safe }}</td></tr></table>
+<table><tr><th>Leave type</th><th class="n">Entitled days</th><th class="n">Used</th><th class="n">Pending or upcoming</th><th class="n">Used %</th></tr>
+{% for r in leave %}<tr><td>{{ r.leave_type }}</td><td class="n">{{ r.entitled }}</td><td class="n">{{ r.used }}</td><td class="n">{{ r.pending }}</td><td class="n">{{ r.pct }}</td></tr>{% endfor %}</table>
+
+<table class="keep"><tr><td><h2>Recruitment</h2>
+{{ charts.funnel|safe }}</td></tr></table>
+<table><tr><th>Vacancy</th><th>Status</th><th class="n">Applications</th><th class="n">Applied</th><th class="n">Shortlisted</th><th class="n">Interview</th><th class="n">Offered</th><th class="n">Rejected</th><th class="n">Avg score</th></tr>
+{% for r in recruitment %}<tr><td>{{ r.vacancy }}</td><td>{{ r.status }}</td><td class="n">{{ r.applications }}</td><td class="n">{{ r.applied }}</td><td class="n">{{ r.shortlisted }}</td><td class="n">{{ r.interview }}</td><td class="n">{{ r.offered }}</td><td class="n">{{ r.rejected }}</td><td class="n">{{ r.score }}</td></tr>{% endfor %}</table>
+<p class="note">Stage counts are current stages of all applications. Scores are advisory screening scores (0 to 100), not hiring decisions.</p>
+
+{% if payroll is not none %}
+<table class="keep"><tr><td><h2>Payroll, {{ month_label }}</h2>
+{% if payroll %}
+{{ charts.payroll|safe }}</td></tr></table>
+<table><tr><th>Department</th><th class="n">Staff</th><th class="n">Total gross</th><th class="n">Avg net pay</th><th class="n">Overtime pay</th><th class="n">Tax</th></tr>
+{% for r in payroll %}<tr><td>{{ r.department }}</td><td class="n">{{ r.employees }}</td><td class="n">{{ r.gross }}</td><td class="n">{{ r.net }}</td><td class="n">{{ r.overtime }}</td><td class="n">{{ r.tax }}</td></tr>{% endfor %}</table>
+<p class="note">Run status: {{ payroll_status }}. {% if payroll_status == "draft" %}<span class="warn">A draft run is not final.</span>{% endif %} Totals cover the departments listed: departments under {{ min_group }} staff and staff without a department are not included. Disbursement is handled by Finance outside this report.</p>
+{% else %}<p>No payroll run exists for this month.</p>{% endif %}
+{% endif %}
+
+{% if diversity is not none %}
+<table class="keep"><tr><td><h2>Gender by department</h2>
+<table><tr><th>Department</th><th class="n">Female</th><th class="n">Male</th></tr>
+{% for r in diversity %}<tr><td>{{ r.department }}</td><td class="n">{{ r.female }}</td><td class="n">{{ r.male }}</td></tr>{% endfor %}</table></td></tr></table>
+<p class="note">Included for lawful workforce-diversity reporting; restricted to the HR manager. Groups under {{ min_group }} are hidden.</p>
+{% endif %}
+
+<h2>About this report</h2>
+<ul>
+<li>Source: curated analytics views (read-only). No names, contact details, ID numbers, bank or health data are used.</li>
+<li>Small groups (under {{ min_group }}) are hidden so no person can be identified.</li>
+<li>Numbers come from the HR database as of {{ generated_at }}; check them against source systems before external use.</li>
+</ul>
+</body></html>

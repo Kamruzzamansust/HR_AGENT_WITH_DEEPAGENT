@@ -1,0 +1,13 @@
+.venv/
+venv/
+__pycache__/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+graphify-out/
+.vscode/
+data/
+.venv/
+uv.lock

@@ -1,0 +1,43 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+graphify-out/cache/
+data/generated/
+.cache/
+data/reports/
+
+# secrets and keys (.env is above; only .env.example is committed)
+*.pem
+*.key
+*.p12
+credentials*.json
+
+# python / tooling caches
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+.coverage
+htmlcov/
+celerybeat-schedule*
+*.log
+
+# frontend
+node_modules/
+frontend/dist/
+
+# editor and local assistant config (machine-specific paths)
+.vscode/
+.idea/
+.claude/
+.DS_Store
+
+# generated knowledge graph: keep graph.json and GRAPH_REPORT.md, drop the rest
+graphify-out/obsidian/
+graphify-out/20*/
+graphify-out/graph.html
+graphify-out/cache/
+graphify-out/.graphify_*

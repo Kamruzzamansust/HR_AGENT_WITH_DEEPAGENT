@@ -1,0 +1,12 @@
+"""Celery entry point: `celery -A hr_agent.worker worker -l info -c 2` (run from the project root; needs Redis).
+
+To add background jobs for a module, create `modules/<name>/tasks.py` with `@celery_app.task` functions and import it here.
+"""
+import hr_agent.models  # noqa: F401  (registers every table)
+from hr_agent.core.celery_app import celery_app as app  # noqa: F401
+from hr_agent.modules.analytics import tasks as analytics_tasks  # noqa: F401
+from hr_agent.modules.monitoring import tasks as monitoring_tasks  # noqa: F401
+from hr_agent.modules.monitoring.schedule import BEAT_SCHEDULE
+from hr_agent.modules.recruitment import tasks  # noqa: F401
+
+app.conf.beat_schedule = BEAT_SCHEDULE  # run with: celery -A hr_agent.worker beat -l info

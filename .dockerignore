@@ -1,0 +1,19 @@
+# Keep secrets, data and tooling out of the build context.
+.env
+.env.*
+!.env.example
+.git
+.venv
+.cache
+.claude
+.vscode
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+graphify-out
+data
+tests
+docs
+*.md
+!README.md

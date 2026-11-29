@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "reference-langchain": {
+      "type": "http",
+      "url": "https://reference.langchain.com/mcp"
+    }
+  }
+}

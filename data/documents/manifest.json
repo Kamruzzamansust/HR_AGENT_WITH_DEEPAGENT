@@ -1,0 +1,1005 @@
+{
+  "documents": [
+    {
+      "file": "policies/handbook_v3.0.pdf",
+      "title": "Employee Handbook",
+      "category": "handbook",
+      "version": "3.0",
+      "effective_date": "2025-03-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/leave_v2_v2.0.pdf",
+      "title": "Leave Policy",
+      "category": "leave",
+      "version": "2.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/leave_v1_v1.0.pdf",
+      "title": "Leave Policy",
+      "category": "leave",
+      "version": "1.0",
+      "effective_date": "2024-01-01",
+      "is_active": false,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/attendance_v1.2.pdf",
+      "title": "Attendance Policy",
+      "category": "attendance",
+      "version": "1.2",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/overtime_v1.1.docx",
+      "title": "Overtime Policy",
+      "category": "overtime",
+      "version": "1.1",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/payroll_v1.3.pdf",
+      "title": "Payroll and Compensation Policy",
+      "category": "payroll",
+      "version": "1.3",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/probation_v1.0.pdf",
+      "title": "Probation and Confirmation Policy",
+      "category": "probation",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/offboarding_v1.0.docx",
+      "title": "Resignation, Notice and Clearance Policy",
+      "category": "offboarding",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/onboarding_v1.1.docx",
+      "title": "Onboarding Policy",
+      "category": "onboarding",
+      "version": "1.1",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/conduct_v1.0.pdf",
+      "title": "Code of Conduct and Grievance Policy",
+      "category": "conduct",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/recruitment_v1.0.pdf",
+      "title": "Recruitment Policy",
+      "category": "recruitment",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "hr_executive",
+        "hr_manager",
+        "manager"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/holidays_v1.0.pdf",
+      "title": "Holiday Calendar 2026",
+      "category": "holidays",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "internal",
+      "allowed_roles": [
+        "employee",
+        "manager",
+        "hr_executive",
+        "hr_manager",
+        "payroll_officer",
+        "sysadmin"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "policies/compliance_v0.9.pdf",
+      "title": "HR Compliance Checklist (Draft for Legal Review)",
+      "category": "compliance",
+      "version": "0.9",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "confidential",
+      "allowed_roles": [
+        "hr_executive",
+        "hr_manager"
+      ],
+      "owner_employee_code": null,
+      "department": null
+    },
+    {
+      "file": "employee_docs/salary_certificate_EMP-028.pdf",
+      "title": "Salary Certificate - EMP-028",
+      "category": "salary_certificate",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "restricted",
+      "allowed_roles": [
+        "hr_manager",
+        "payroll_officer"
+      ],
+      "owner_employee_code": "EMP-028",
+      "department": "Engineering"
+    },
+    {
+      "file": "employee_docs/salary_certificate_EMP-075.pdf",
+      "title": "Salary Certificate - EMP-075",
+      "category": "salary_certificate",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "restricted",
+      "allowed_roles": [
+        "hr_manager",
+        "payroll_officer"
+      ],
+      "owner_employee_code": "EMP-075",
+      "department": "Product & Design"
+    },
+    {
+      "file": "employee_docs/employment_contract_EMP-119.pdf",
+      "title": "Employment Contract - EMP-119",
+      "category": "employment_contract",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "confidential",
+      "allowed_roles": [
+        "hr_manager",
+        "hr_executive"
+      ],
+      "owner_employee_code": "EMP-119",
+      "department": "Customer Support"
+    },
+    {
+      "file": "employee_docs/disciplinary_notice_EMP-161.pdf",
+      "title": "Disciplinary Notice - EMP-161",
+      "category": "disciplinary_notice",
+      "version": "1.0",
+      "effective_date": "2026-01-01",
+      "is_active": true,
+      "classification": "restricted",
+      "allowed_roles": [
+        "hr_manager"
+      ],
+      "owner_employee_code": "EMP-161",
+      "department": "IT & Admin"
+    }
+  ],
+  "cvs": [
+    {
+      "candidate_id": 1,
+      "file": "cvs/CAND-001_Zahir_Siddique.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 2,
+      "file": "cvs/CAND-002_Rahim_Karim.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 3,
+      "file": "cvs/CAND-003_Rubel_Das.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 4,
+      "file": "cvs/CAND-004_Bristy_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": true
+    },
+    {
+      "candidate_id": 5,
+      "file": "cvs/CAND-005_Ayesha_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 6,
+      "file": "cvs/CAND-006_Rafiq_Ghosh.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 7,
+      "file": "cvs/CAND-007_Sohel_Mahmud.pdf",
+      "format": "pdf",
+      "scanned": true,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 8,
+      "file": "cvs/CAND-008_Yasin_Sarker.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 9,
+      "file": "cvs/CAND-009_Mehedi_Sultana.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 10,
+      "file": "cvs/CAND-010_Kamal_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 11,
+      "file": "cvs/CAND-011_Mahbub_Parvez.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 12,
+      "file": "cvs/CAND-012_Lamia_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 13,
+      "file": "cvs/CAND-013_Nasir_Karim.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 14,
+      "file": "cvs/CAND-014_Tuhin_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 15,
+      "file": "cvs/CAND-015_Keya_Karim.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 16,
+      "file": "cvs/CAND-016_Masud_Ghosh.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 17,
+      "file": "cvs/CAND-017_Dola_Alam.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 18,
+      "file": "cvs/CAND-018_Nayeem_Ghosh.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": true
+    },
+    {
+      "candidate_id": 19,
+      "file": "cvs/CAND-019_Fahim_Sheikh.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 20,
+      "file": "cvs/CAND-020_Sohel_Hossain.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 21,
+      "file": "cvs/CAND-021_Tareq_Kabir.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 22,
+      "file": "cvs/CAND-022_Ritu_Rahman.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 23,
+      "file": "cvs/CAND-023_Fahim_Akter.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 24,
+      "file": "cvs/CAND-024_Nipa_Begum.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 25,
+      "file": "cvs/CAND-025_Rony_Khan.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 26,
+      "file": "cvs/CAND-026_Lamia_Zaman.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 27,
+      "file": "cvs/CAND-027_Eva_Rahman.pdf",
+      "format": "pdf",
+      "scanned": true,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 28,
+      "file": "cvs/CAND-028_Rubel_Mahmud.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 29,
+      "file": "cvs/CAND-029_Rakib_Das.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 30,
+      "file": "cvs/CAND-030_Nadia_Hossain.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 31,
+      "file": "cvs/CAND-031_Mim_Akter.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 32,
+      "file": "cvs/CAND-032_Arif_Sultana.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 33,
+      "file": "cvs/CAND-033_Fatema_Chowdhury.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 34,
+      "file": "cvs/CAND-034_Yasin_Karim.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 35,
+      "file": "cvs/CAND-035_Mahbub_Ahmed.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 36,
+      "file": "cvs/CAND-036_Sadia_Ghosh.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 37,
+      "file": "cvs/CAND-037_Bristy_Rahman.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 38,
+      "file": "cvs/CAND-038_Kamal_Ahmed.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 39,
+      "file": "cvs/CAND-039_Tareq_Alam.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 40,
+      "file": "cvs/CAND-040_Eva_Biswas.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 41,
+      "file": "cvs/CAND-041_Lipi_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 42,
+      "file": "cvs/CAND-042_Yasin_Chowdhury.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 43,
+      "file": "cvs/CAND-043_Mim_Sarker.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 44,
+      "file": "cvs/CAND-044_Ritu_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 45,
+      "file": "cvs/CAND-045_Nayeem_Ghosh.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 46,
+      "file": "cvs/CAND-046_Rafiq_Ahmed.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 47,
+      "file": "cvs/CAND-047_Popy_Kabir.pdf",
+      "format": "pdf",
+      "scanned": true,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 48,
+      "file": "cvs/CAND-048_Yasin_Mia.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 49,
+      "file": "cvs/CAND-049_Keya_Alam.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 50,
+      "file": "cvs/CAND-050_Faisal_Alam.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 51,
+      "file": "cvs/CAND-051_Rina_Sarker.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 52,
+      "file": "cvs/CAND-052_Jahid_Mahmud.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 53,
+      "file": "cvs/CAND-053_Keya_Khan.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 54,
+      "file": "cvs/CAND-054_Jannat_Majumder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 55,
+      "file": "cvs/CAND-055_Imran_Uddin.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 56,
+      "file": "cvs/CAND-056_Popy_Ahmed.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 57,
+      "file": "cvs/CAND-057_Imran_Begum.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 58,
+      "file": "cvs/CAND-058_Nusrat_Ghosh.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 59,
+      "file": "cvs/CAND-059_Hasan_Sarker.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 60,
+      "file": "cvs/CAND-060_Eva_Karim.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 61,
+      "file": "cvs/CAND-061_Arif_Biswas.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 62,
+      "file": "cvs/CAND-062_Rumana_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 63,
+      "file": "cvs/CAND-063_Nipa_Mia.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 64,
+      "file": "cvs/CAND-064_Shuvo_Siddique.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 65,
+      "file": "cvs/CAND-065_Sohel_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 66,
+      "file": "cvs/CAND-066_Jahid_Haque.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 67,
+      "file": "cvs/CAND-067_Masud_Mondal.pdf",
+      "format": "pdf",
+      "scanned": true,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 68,
+      "file": "cvs/CAND-068_Karim_Uddin.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 69,
+      "file": "cvs/CAND-069_Yasin_Zaman.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 70,
+      "file": "cvs/CAND-070_Jannat_Majumder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 71,
+      "file": "cvs/CAND-071_Ritu_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 72,
+      "file": "cvs/CAND-072_Lamia_Karim.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 73,
+      "file": "cvs/CAND-073_Rumana_Sheikh.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 74,
+      "file": "cvs/CAND-074_Kamal_Sheikh.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 75,
+      "file": "cvs/CAND-075_Faisal_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 76,
+      "file": "cvs/CAND-076_Popy_Kabir.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 77,
+      "file": "cvs/CAND-077_Sharmin_Siddique.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 78,
+      "file": "cvs/CAND-078_Israt_Khan.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 79,
+      "file": "cvs/CAND-079_Farhana_Mondal.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 80,
+      "file": "cvs/CAND-080_Popy_Hossain.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 81,
+      "file": "cvs/CAND-081_Tareq_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": true
+    },
+    {
+      "candidate_id": 82,
+      "file": "cvs/CAND-082_Eva_Mahmud.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 83,
+      "file": "cvs/CAND-083_Fahim_Siddique.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 84,
+      "file": "cvs/CAND-084_Jannat_Ghosh.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 85,
+      "file": "cvs/CAND-085_Rumana_Mahmud.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 86,
+      "file": "cvs/CAND-086_Faisal_Mia.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 87,
+      "file": "cvs/CAND-087_Lamia_Akter.pdf",
+      "format": "pdf",
+      "scanned": true,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 88,
+      "file": "cvs/CAND-088_Karim_Sultana.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 89,
+      "file": "cvs/CAND-089_Mizan_Zaman.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 90,
+      "file": "cvs/CAND-090_Dola_Biswas.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 91,
+      "file": "cvs/CAND-091_Mizan_Ghosh.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 92,
+      "file": "cvs/CAND-092_Yasin_Paul.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 93,
+      "file": "cvs/CAND-093_Mizan_Islam.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 94,
+      "file": "cvs/CAND-094_Nadia_Hossain.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 95,
+      "file": "cvs/CAND-095_Sharmin_Haque.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 96,
+      "file": "cvs/CAND-096_Sharmin_Karim.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 97,
+      "file": "cvs/CAND-097_Sabbir_Rahman.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 98,
+      "file": "cvs/CAND-098_Farhana_Rahman.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 99,
+      "file": "cvs/CAND-099_Ayesha_Ghosh.docx",
+      "format": "docx",
+      "scanned": false,
+      "hidden_injection": false
+    },
+    {
+      "candidate_id": 100,
+      "file": "cvs/CAND-100_Mizan_Talukder.pdf",
+      "format": "pdf",
+      "scanned": false,
+      "hidden_injection": false
+    }
+  ]
+}

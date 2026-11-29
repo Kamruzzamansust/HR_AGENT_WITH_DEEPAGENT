@@ -1,0 +1,67 @@
+# Local dev only. Postgres is NOT here: the project uses the database from DATABASE_URL in .env.
+# Ports bound to localhost; host ports avoid the Redis already on 6379.
+#
+#   docker compose up -d redis minio     # infrastructure only (what you had before)
+#   docker compose up -d --build         # + Celery worker and Celery Beat (background jobs and monitors)
+#   docker compose logs -f worker beat
+#
+# worker and beat use host networking because the dev Postgres listens on 127.0.0.1:5433 of this machine and is not
+# reachable from a bridge network. They therefore reach Redis at the published 127.0.0.1:6380 and read the same .env
+# as the API (DATABASE_URL, REDIS_URL, ...). On Mac/Windows, or with a Postgres/Redis that is not on localhost, drop
+# `network_mode: host` and set DATABASE_URL / REDIS_URL in the environment: block to host.docker.internal or the service name.
+x-hr-agent: &hr-agent
+  build: .
+  image: hr-agent:dev
+  restart: unless-stopped
+  network_mode: host
+  env_file: .env # secrets stay in .env on the host; they are not copied into the image
+  user: "1000:1000"
+  depends_on:
+    redis: { condition: service_healthy }
+  volumes:
+    - ./data:/app/data # CV files in, generated reports out
+    - ./company_context:/app/company_context:ro
+    - fastembed:/app/.cache/fastembed # embedding model downloaded once
+
+services:
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    ports: ["127.0.0.1:6380:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  minio:
+    image: minio/minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: hr_agent
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-hr_dev_only_minio}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [miniodata:/data]
+
+  # Runs background tasks: CV screening, approval expiry, monitors, compliance, anomalies, monthly digest, feedback purge.
+  worker:
+    <<: *hr-agent
+    command: ["celery", "-A", "hr_agent.worker", "worker", "-l", "info", "-c", "2", "--hostname", "worker@%h"]
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A hr_agent.worker inspect ping -d worker@$$(hostname) --timeout 5"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 40s
+
+  # The scheduler. Run exactly ONE beat; two would queue every monitor twice.
+  beat:
+    <<: *hr-agent
+    command: ["celery", "-A", "hr_agent.worker", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+    depends_on:
+      redis: { condition: service_healthy }
+      worker: { condition: service_started }
+
+volumes:
+  miniodata:
+  fastembed:
