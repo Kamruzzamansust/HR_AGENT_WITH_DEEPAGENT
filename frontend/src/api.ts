@@ -1,5 +1,5 @@
 import { parseSSE } from "./sse";
-import type { Me, Notice, StreamEvent, ThreadItem, ThreadState } from "./types";
+import type { Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken } from "./types";
 
 /**
  * The access token lives in sessionStorage: it is gone when the tab closes, and never in localStorage.
@@ -41,6 +41,7 @@ export const me = () => json<Me>("/api/v1/me");
 export const listThreads = () => json<ThreadItem[]>("/api/v1/threads");
 export const createThread = () => json<{ thread_id: string }>("/api/v1/threads", { method: "POST" });
 export const threadState = (id: string) => json<ThreadState>(`/api/v1/threads/${encodeURIComponent(id)}`);
+export const voiceToken = () => json<VoiceToken>("/api/v1/voice/token", { method: "POST" });
 export const notices = () => json<Notice[]>("/api/v1/notifications");
 export const markAllRead = () => json<{ marked: number }>("/api/v1/notifications/read", { method: "POST", body: JSON.stringify({}) });
 

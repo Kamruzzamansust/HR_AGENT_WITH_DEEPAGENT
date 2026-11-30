@@ -25,5 +25,6 @@ from hr_agent.modules.recruitment import service as _recruitment  # noqa: F401  
 from hr_agent.modules.recruitment.router import router as recruitment
 from hr_agent.modules.system.router import router as system
 from hr_agent.modules.threads.router import router as threads
+from hr_agent.modules.voice.router import router as voice
 
-ROUTERS = (system, identity, threads, approvals, attendance, recruitment, analytics, lifecycle, grievances, announcements, notifications, payroll, performance, monitoring, insights, feedback)
+ROUTERS = (system, identity, threads, approvals, attendance, recruitment, analytics, lifecycle, grievances, announcements, notifications, payroll, performance, monitoring, insights, feedback, voice)

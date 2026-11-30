@@ -66,3 +66,10 @@ header .who { color: var(--muted); font-size: .85rem; }
   .msg { max-width: 96%; }
 }
 @media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+
+.voice { width: min(820px, 100%); margin: 0 auto; padding: 8px 16px; border-top: 1px solid var(--line); }
+.voice-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.voice-bar .muted { margin-right: auto; }
+.voice-log { list-style: none; margin: 8px 0; padding: 0; max-height: 160px; overflow: auto; display: grid; gap: 4px; }
+.voice-log li.you { color: var(--muted); }
+.small { font-size: .8rem; margin: 6px 0 0; }

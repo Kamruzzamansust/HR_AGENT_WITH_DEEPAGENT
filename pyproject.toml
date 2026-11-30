@@ -31,6 +31,7 @@ dependencies = [
   "celery[redis]>=5.7.0",
   "sqlglot>=30.35.0",
   "langchain-ollama>=1.2.0",
+  "livekit-agents[langchain,openai,silero]~=1.8",
 ]
 
 [dependency-groups]

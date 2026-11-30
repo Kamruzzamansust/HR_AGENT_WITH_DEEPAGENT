@@ -1,10 +1,4 @@
 {
-  ".claude/settings.json": {
-    "mtime": 1795760501.120892,
-    "seen": 1795765281.7458756,
-    "ast_hash": "cb3b0fe503958eab686a386fb9fbc086",
-    "semantic_hash": ""
-  },
   ".mcp.json": {
     "mtime": 1795761546.5470302,
     "seen": 1795765281.7458835,
@@ -132,9 +126,9 @@
     "semantic_hash": ""
   },
   "claude_plan.md": {
-    "mtime": 1795868264.2520983,
-    "seen": 1795868288.3160236,
-    "ast_hash": "7f2d519190f93c47e37c81eca44f3fa4",
+    "mtime": 1795935463.8968208,
+    "seen": 1795935469.6565995,
+    "ast_hash": "fd031ec96d7825acf35c10ed63839b5c",
     "semantic_hash": ""
   },
   "company_context/AGENTS.md": {
@@ -144,9 +138,9 @@
     "semantic_hash": ""
   },
   "docker-compose.yml": {
-    "mtime": 1795865711.1717107,
-    "seen": 1795868288.3148355,
-    "ast_hash": "89bcef1e3a5b2e507d01b07cdd76878d",
+    "mtime": 1795934956.6172867,
+    "seen": 1795935469.6560574,
+    "ast_hash": "28e86c340187830d2979fc6237f477ea",
     "semantic_hash": ""
   },
   "hr_product_idea.md": {
@@ -1713,6 +1707,12 @@
     "mtime": 1795933412.5574472,
     "seen": 1795933712.8476763,
     "ast_hash": "7edc62031194f691a70ab8922e648268",
+    "semantic_hash": ""
+  },
+  "docs/VOICE_PLAN.md": {
+    "mtime": 1795935462.5808122,
+    "seen": 1795935469.6566865,
+    "ast_hash": "285bbe13c1f289c2c3f4d2c0b889d908",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {

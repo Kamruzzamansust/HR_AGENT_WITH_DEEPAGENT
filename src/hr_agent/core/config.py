@@ -13,6 +13,16 @@ class Settings(BaseSettings):
     MODEL_FALLBACK: str = ""  # optional "provider:model" used when the primary model errors
     OLLAMA_BASE_URL: str = "http://localhost:11434"  # used when a model is "ollama:<name>"; the GPU server on the LAN
     OLLAMA_NUM_CTX: int = 500000  # context window requested from Ollama (its default 2-4k tokens silently cuts our ~5k-token prompts); must fit the GPU memory (KV cache) and the model's own max
+    VOICE_ENABLED: bool = False  # the voice door (docs/VOICE_PLAN.md); needs LiveKit, the STT and TTS servers and the voice worker
+    LIVEKIT_URL: str = "ws://127.0.0.1:7880"  # local LiveKit server (docker compose --profile voice)
+    LIVEKIT_API_KEY: str = ""  # set in .env; the dev-mode pair is public, use your own for anything but a quick local try
+    LIVEKIT_API_SECRET: str = ""
+    STT_BASE_URL: str = ""  # OpenAI-compatible speech-to-text server (vLLM), e.g. http://<gpu-host>:8000/v1
+    STT_MODEL: str = "Qwen/Qwen3-ASR-1.7B"
+    STT_API_KEY: str = ""
+    TTS_BASE_URL: str = ""  # OpenAI-compatible text-to-speech server (Kokoro-FastAPI), e.g. http://<gpu-host>:8880/v1
+    TTS_MODEL: str = "kokoro"
+    TTS_VOICE: str = "af_heart"
     AGENT_TRACE: bool = False  # print each model call, tool call and specialist hand-off of a chat run to the server terminal (no message text)
     LANGSMITH_TRACING: bool = False  # LangSmith reads the same var; we route traces through a masking client
     OIDC_ISSUER: str = ""  # set to accept tokens from the company IdP (Google Workspace / Azure AD / Keycloak)

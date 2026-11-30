@@ -40,13 +40,13 @@ def tools_for(role: str) -> list:
     return [get_my_profile]  # supervisor's own tools; everything else is a specialist's
 
 
-def build_agent(role: str, *, model, checkpointer, store, fallback=None, company_dir: str | None = None):
+def build_agent(role: str, *, model, checkpointer, store, fallback=None, company_dir: str | None = None, read_only: bool = False, style: str = ""):
     backend = build_backend(company_dir or settings.COMPANY_CONTEXT_DIR)
-    subagents, routing = build_for_role(role, fallback, backend)
+    subagents, routing = build_for_role(role, fallback, backend, read_only)
     return create_deep_agent(
         model=model,
         name="hr-supervisor",
-        system_prompt=INTRO + routing + CLOSING,
+        system_prompt=INTRO + routing + CLOSING + style,
         tools=tools_for(role),
         subagents=subagents,
         context_schema=HRRequestContext,

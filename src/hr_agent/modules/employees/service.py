@@ -14,6 +14,15 @@ async def identity_by_email(email: str) -> dict | None:
     return dict(row) if row else None
 
 
+async def identity_by_user_id(user_id: int) -> dict | None:
+    """Same as identity_by_email, for callers that hold a verified user id (the voice worker, from the LiveKit participant identity)."""
+    async with db.session() as s:
+        row = (await s.execute(text(
+            "select u.id uid, u.role, e.id eid, e.department_id did, u.email from hr.users u join hr.employees e on e.id=u.employee_id "
+            "where u.id=:i and e.status in ('active','probation')"), {"i": user_id})).mappings().first()
+    return dict(row) if row else None
+
+
 async def my_profile(ctx: HRRequestContext) -> dict:
     rbac.authorize(ctx, "profile.read_self")
     async with db.session() as s:

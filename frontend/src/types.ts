@@ -3,6 +3,7 @@ export interface Me { user_id: string; employee_id: number; role: Role; email: s
 export interface ThreadItem { thread_id: string; title: string; created_at: string }
 export interface ChatMessage { role: "user" | "assistant"; content: string }
 export interface ThreadState { messages: { role: "human" | "ai" | string; content: string }[]; pending_confirmation: boolean }
+export interface VoiceToken { url: string; token: string; room: string; expires_in: number }
 export interface Notice { id: number; kind: string; title: string; body: string; ref: string | null; created_at: string; read: boolean }
 
 /** What the human must confirm before the assistant acts (LangChain human-in-the-loop interrupt). */

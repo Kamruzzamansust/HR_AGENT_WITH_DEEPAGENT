@@ -8,6 +8,7 @@ _SELF = {"profile.read_self", "knowledge.search", "ticket.create_self", "letter.
          "leave.read_self", "leave.submit_self", "leave.cancel_self", "attendance.read_self",
          # employee relations: anyone may raise a grievance, see their own cases, read announcements and notifications, and look up holidays and own tickets
          "grievance.register_self", "grievance.read_self", "announcement.read", "notification.read_self", "ticket.read_self", "holiday.read",
+         "voice.use",  # talk to the assistant (version 1 voice tools only read the caller's own low-sensitivity data)
          "feedback.submit",  # voluntary and anonymous (stored without the person's id), through the feedback form only
          "payroll.read_self", "performance.read_self",  # own salary slips (after hand-off), own appraisals, skill gaps, PIP and training
          "lifecycle.complete_task"}  # completing a lifecycle task is data-scoped to the person's own department (IT, Finance, HR, Admin)

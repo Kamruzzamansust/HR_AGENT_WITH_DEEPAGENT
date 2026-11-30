@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import * as api from "../api";
 import { toChatMessages } from "../history";
 import { actionRequests } from "../sse";
 import type { ActionRequest, ChatMessage, StreamEvent } from "../types";
 import ConfirmCard from "./ConfirmCard";
 import Markdown from "./Markdown";
+
+const Voice = lazy(() => import("./Voice")); // the LiveKit library is only downloaded when someone opens the voice panel
 
 const friendly = (e: unknown) =>
   e instanceof api.ApiError && e.status === 429 ? `You are sending messages too fast. Try again in ${e.retryAfter ?? 60} seconds.`
@@ -20,6 +22,7 @@ export default function Chat({ threadId, onCreated, onActivity }: Props) {
   const [working, setWorking] = useState(false);
   const [confirm, setConfirm] = useState<ActionRequest[] | null>(null);
   const [error, setError] = useState("");
+  const [voice, setVoice] = useState(false);
   const id = useRef<string | null>(threadId); // set when the conversation is created on the first message
   const abort = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -93,6 +96,7 @@ export default function Chat({ threadId, onCreated, onActivity }: Props) {
         {error && <p role="alert" className="error">{error}</p>}
         <div ref={end} />
       </div>
+      {voice && <Suspense fallback={<p className="muted voice">Loading voice…</p>}><Voice onClose={() => setVoice(false)} /></Suspense>}
       <form className="composer" onSubmit={send}>
         <textarea
           value={draft} rows={2} maxLength={4000} disabled={!!confirm}
@@ -101,6 +105,7 @@ export default function Chat({ threadId, onCreated, onActivity }: Props) {
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }}
         />
+        {!voice && <button type="button" onClick={() => setVoice(true)} aria-label="Talk to the assistant by voice">Talk</button>}
         {busy ? <button type="button" onClick={() => abort.current?.abort()}>Stop</button> : <button className="primary" disabled={!draft.trim() || !!confirm}>Send</button>}
       </form>
       <p className="notice">Do not paste card numbers, passwords or other secrets. Answers can be wrong: check important facts with HR.</p>
