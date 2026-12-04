@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-LeaveType = Literal["annual", "casual", "sick", "maternity", "paternity", "unpaid"]
+LeaveType = Literal["annual", "casual", "sick", "maternity", "paternity", "unpaid", "compensatory"]
 
 
 class Balance(BaseModel):
@@ -55,3 +55,52 @@ class Away(BaseModel):
     start_date: str
     end_date: str
     status: str
+
+
+class CreditRow(BaseModel):
+    id: int
+    employee_code: str
+    employee_name: str
+    leave_type: str
+    kind: str
+    days: int
+    year: int | None
+    work_date: str | None
+    expires_on: str | None
+    reason: str
+    status: str
+    created_at: str
+    days_left: int | None = None
+
+
+class MyCredits(BaseModel):
+    offered: bool
+    expires_after_days: int | None
+    min_worked_minutes: int | None
+    credits: list[CreditRow]
+
+
+class ClaimIn(BaseModel):
+    work_date: date
+    note: str | None = Field(default=None, max_length=200)
+
+
+class CreditIn(BaseModel):
+    employee_code: str = Field(max_length=12)
+    leave_type: LeaveType
+    days: int = Field(ge=1, le=30)
+    year: int | None = Field(default=None, ge=2000, le=2100)
+    reason: str = Field(min_length=5, max_length=200)
+
+
+class CreditSent(BaseModel):
+    credit_id: int
+    approval_id: int
+    status: str
+    approver: str
+    expires_on: str | None
+
+
+class CompRules(BaseModel):
+    expires_after_days: int = Field(ge=7, le=365)
+    min_worked_minutes: int = Field(ge=60, le=720)

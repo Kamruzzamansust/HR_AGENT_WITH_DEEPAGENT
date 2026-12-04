@@ -178,3 +178,4 @@ tr.muted td { color: var(--muted); }
 
 /* a list without bullets (check-ins, feedback notes, 360 answers) */
 .plain { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
+table.roster select { min-width: 9rem; }

@@ -7,7 +7,7 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.api.deps import current_ctx, read_capped
 from hr_agent.core import storage
 from hr_agent.core.pagination import Page, PageParams, page_params
-from hr_agent.modules.employees import directory, documents, masterdata, service
+from hr_agent.modules.employees import directory, documents, history, masterdata, service
 from hr_agent.modules.employees.schemas import (
     Card,
     Created,
@@ -15,10 +15,13 @@ from hr_agent.modules.employees.schemas import (
     DesignationIn,
     EmployeeChanges,
     HolidayIn,
+    JobRecord,
     MasterData,
     MyRecord,
     NewEmployee,
     OrgNode,
+    OrgOn,
+    PersonOn,
     PhoneIn,
     Profile,
     ShiftIn,
@@ -71,6 +74,25 @@ async def download_document(code: str, doc_id: int, ctx: HRRequestContext = Depe
     data, content_type, name = await documents.download(ctx, code, doc_id)
     return Response(data, media_type=content_type, headers={"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store",
                                                              "X-Content-Type-Options": "nosniff"})
+
+
+@router.get("/employees/{code}/as-of", response_model=PersonOn, response_model_exclude_none=True)
+async def job_on(code: str, response: Response, on: date = Query(alias="date"), ctx: HRRequestContext = Depends(current_ctx)):
+    """Job (and pay, if you may read it) on a date. HR for anyone; a person for themselves."""
+    response.headers["Cache-Control"] = "no-store"
+    return await history.as_of(ctx, code, on)
+
+
+@router.get("/employees/{code}/job-history", response_model=list[JobRecord])
+async def job_history(code: str, ctx: HRRequestContext = Depends(current_ctx)):
+    return await history.timeline(ctx, code)
+
+
+@router.get("/org/as-of", response_model=OrgOn, response_model_exclude_none=True)
+async def org_on(response: Response, on: date = Query(alias="date"), manager_code: str | None = None, ctx: HRRequestContext = Depends(current_ctx)):
+    """Who worked where, for whom (and on what pay, for those who may read it) on a date. HR only."""
+    response.headers["Cache-Control"] = "no-store"
+    return await history.org_as_of(ctx, on, manager_code)
 
 
 @router.get("/org/chart", response_model=list[OrgNode])

@@ -8,7 +8,9 @@ from sqlalchemy import text
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import DomainError
+from hr_agent.modules.attendance import rosters
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.payroll import locks
 
 GRACE_MINUTES = 10  # late when check-in is MORE than this many minutes after shift start
 LUNCH_MINUTES = 60
@@ -17,6 +19,7 @@ MIN_OVERTIME_MINUTES = 30
 MAX_ROWS = 20000
 MAX_BYTES = 2_000_000
 MAX_ERRORS_SHOWN = 50
+MAX_SPAN_DAYS = 92
 COLUMNS = ("employee_code", "date", "check_in", "check_out")
 
 
@@ -57,7 +60,8 @@ def _parse_dt(value: str, d: date) -> datetime:
     return datetime.combine(d, time.fromisoformat(v))
 
 
-def _row_values(row: dict, shift: tuple[time, time]) -> dict:
+def _row_values(row: dict, shift_start: time | None, day_off: bool = False) -> dict:
+    """Late is measured from the shift in force that day; on a rostered day off every minute worked is overtime."""
     d = date.fromisoformat(row["date"].strip())
     if d > clock.today():
         raise ValueError("date is in the future")
@@ -70,8 +74,8 @@ def _row_values(row: dict, shift: tuple[time, time]) -> dict:
     if cout <= cin:
         raise ValueError("check_out is not after check_in")
     worked = max(int((cout - cin).total_seconds() // 60) - LUNCH_MINUTES, 0)
-    ot = max(0, worked - STANDARD_PRODUCTIVE_MINUTES)
-    late = cin > datetime.combine(d, shift[0]) + timedelta(minutes=GRACE_MINUTES)
+    ot = worked if day_off else max(0, worked - STANDARD_PRODUCTIVE_MINUTES)
+    late = not day_off and shift_start is not None and cin > datetime.combine(d, shift_start) + timedelta(minutes=GRACE_MINUTES)
     return {"d": d, "status": "late" if late else "present", "cin": cin, "cout": cout, "worked": worked, "ot": ot if ot >= MIN_OVERTIME_MINUTES else 0}
 
 
@@ -93,9 +97,19 @@ async def import_csv(ctx: HRRequestContext, content: bytes) -> dict:
     prepared: list[dict] = []
     seen: set[tuple[str, str]] = set()
     async with db.session() as s, s.begin():
-        emps = {r[0]: (r[1], (r[2], r[3])) for r in await s.execute(text(
-            "select e.code, e.id, sh.start_time, sh.end_time from hr.employees e join hr.shifts sh on sh.id=e.shift_id"))}
+        emps = dict((await s.execute(text("select code, id from hr.employees"))).all())
+        days = []
+        for row in rows:
+            try:
+                days.append(date.fromisoformat((row.get("date") or "").strip()))
+            except ValueError:
+                pass  # reported per line below
+        if days and (max(days) - min(days)).days > MAX_SPAN_DAYS:
+            raise ImportRejected([f"A file covers at most {MAX_SPAN_DAYS} days."])
+        ids = list({emps[(r.get("employee_code") or "").strip()] for r in rows if (r.get("employee_code") or "").strip() in emps})
+        on = await rosters.shifts_on(s, ids, min(days), max(days)) if days and ids else {}
         existing_leave = {(r[0], r[1]) for r in await s.execute(text("select employee_id, work_date from hr.attendance_records where status='leave'"))}
+        closed = await locks.closed_set(s)
         for i, row in enumerate(rows, start=2):
             try:
                 code = (row.get("employee_code") or "").strip()
@@ -105,10 +119,16 @@ async def import_csv(ctx: HRRequestContext, content: bytes) -> dict:
                 if key in seen:
                     raise ValueError("duplicate employee and date in this file")
                 seen.add(key)
-                v = _row_values(row, emps[code][1])
-                if (emps[code][0], v["d"]) in existing_leave:
+                d = date.fromisoformat((row.get("date") or "").strip())
+                sh = on.get((emps[code], d))
+                if sh is None or (sh["start"] is None and not sh["day_off"]):
+                    raise ValueError("no shift for this person on that day (set a default shift or a roster)")
+                v = _row_values(row, sh["start"], sh["day_off"])
+                if (v["d"].year, v["d"].month) in closed:
+                    raise ValueError(f"{v['d'].year}-{v['d'].month:02d} payroll is already handed to Finance; that month cannot change")
+                if (emps[code], v["d"]) in existing_leave:
                     raise ValueError("employee is on approved leave that day")
-                prepared.append({"e": emps[code][0], **v})
+                prepared.append({"e": emps[code], **v})
             except (ValueError, TypeError) as exc:
                 errors.append(f"line {i}: {exc}")
         if errors:
@@ -118,7 +138,10 @@ async def import_csv(ctx: HRRequestContext, content: bytes) -> dict:
         await s.execute(text(
             "insert into hr.attendance_records (employee_id, work_date, check_in, check_out, status, worked_minutes, overtime_minutes) "
             "values (:e,:d,:cin,:cout,:status,:worked,:ot) on conflict (employee_id, work_date) do update set check_in=excluded.check_in, "
-            "check_out=excluded.check_out, status=excluded.status, worked_minutes=excluded.worked_minutes, overtime_minutes=excluded.overtime_minutes"), prepared)
+            "check_out=excluded.check_out, status=excluded.status, worked_minutes=excluded.worked_minutes, overtime_minutes=excluded.overtime_minutes, "
+            # an approval covers the minutes approved: changed minutes need approving again
+            "overtime_approved_by_id=case when hr.attendance_records.overtime_minutes=excluded.overtime_minutes then hr.attendance_records.overtime_approved_by_id end, "
+            "overtime_approved_at=case when hr.attendance_records.overtime_minutes=excluded.overtime_minutes then hr.attendance_records.overtime_approved_at end"), prepared)
         updated = sum(1 for p in prepared if (p["e"], p["d"]) in before)
         s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="attendance.import", target=f"{len(prepared)} rows", status="ok",
                          meta={"created": len(prepared) - updated, "updated": updated}))

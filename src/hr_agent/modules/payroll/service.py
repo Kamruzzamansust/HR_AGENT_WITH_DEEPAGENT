@@ -28,7 +28,7 @@ from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.leave.service import counted_days
 from hr_agent.modules.notifications import service as notifications
-from hr_agent.modules.payroll import fund, policy, rules, settlement, tax
+from hr_agent.modules.payroll import fund, overtime, policy, rules, settlement, tax
 from hr_agent.modules.payroll.adjustments import DEDUCTIONS, approved_for
 
 MONEY = ("gross", "overtime_pay", "additions", "absence_deduction", "tax", "pf_employee", "other_deduction", "net_pay", "pf_employer")
@@ -71,6 +71,7 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
         unpaid_leave[emp] = unpaid_leave.get(emp, 0) + sum(1 for d in counted_days(a, b, "unpaid", hol) if first <= d <= last)
     _, pol = await policy.current(s)
     pf, st = pol.provident_fund, pol.salary_structure
+    ot_min = await overtime.counted(s, pol.overtime, ids, first, last)
     adj = await approved_for(s, year, month, ids)
     out: dict[int, dict] = {}
     people: dict[int, dict] = {}  # for the salary tax
@@ -78,9 +79,10 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
         if eid not in gross:
             continue  # no salary on record: surfaced by find_discrepancies as missing_from_run only if a stored record exists
         g = gross[eid]
-        absent, otm = att.get(eid, (0, 0))
+        absent = att.get(eid, (0, 0))[0]
+        otm = ot_min[eid]["counted"]
         unpaid = absent + unpaid_leave.get(eid, 0)
-        ot, ab = rules.overtime_pay(g, otm, st), rules.absence_deduction(g, unpaid)
+        ot, ab = overtime.pay(g, otm, pol.overtime, st), rules.absence_deduction(g, unpaid)
         member = pf.enabled and (pf.members == "all" or status != "probation")  # confirmed; a month-end leaver may already be resigned
         pf_base = policy.base_amount(g, pf.base, st)
         pf_e, pf_c = (rules.percent_of(pf_base, pf.employee_percent), rules.percent_of(pf_base, pf.employer_percent)) if member else (0, 0)

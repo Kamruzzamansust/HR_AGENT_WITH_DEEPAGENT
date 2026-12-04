@@ -22,6 +22,7 @@ from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.payroll import policy, rules, service, slip, tax
+from hr_agent.seed.build import DEMO_PAY_POLICY
 
 TODAY = date(2026, 11, 27)
 USERS = json.loads(Path("data/seed_truth.json").read_text())["test_users"]
@@ -44,8 +45,8 @@ def ctx_of(email) -> HRRequestContext:
 def sandbox(monkeypatch):
     monkeypatch.setattr(clock, "today", lambda: TODAY)
 
-    async def no_benefits(s):  # the seeded runs were made before any pay policy; a policy set in the shared database must not change these checks
-        return 0, policy.Policy()
+    async def no_benefits(s):  # the seeded runs: no benefits, overtime as the demo policy pays it; a policy set in the shared database must not change these checks
+        return 1, policy.Policy.model_validate(DEMO_PAY_POLICY)
     monkeypatch.setattr(policy, "current", no_benefits)
 
     async def no_tax_year(s, code):  # the seeded runs used the placeholder tax rule, not the tax years seeded later

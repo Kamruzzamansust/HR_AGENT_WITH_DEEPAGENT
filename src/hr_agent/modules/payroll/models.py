@@ -1,7 +1,7 @@
 """Salary structures, history and payroll runs. A run moves draft -> validated -> approved -> handed_to_finance; after hand-off nothing in it can change (database trigger)."""
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -146,3 +146,57 @@ class TaxProfile(HrTable, Base):
     declared_investment: Mapped[int] = mapped_column(Integer, default=0)
     set_by_id: Mapped[int] = fk("hr.employees.id")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PaymentDetail(HrTable, Base):
+    """How a person is paid: bank transfer (BEFTN: branch routing number; the account number stays encrypted on the employee) or a mobile
+    wallet. Changed only through an approved request, since a changed account is the classic payroll fraud."""
+    __tablename__ = "payment_details"
+    employee_id: Mapped[int] = mapped_column(Integer, ForeignKey("hr.employees.id"), unique=True)
+    method: Mapped[str] = mapped_column(String(10))  # bank | bkash | nagad | rocket
+    routing_number: Mapped[str | None] = mapped_column(String(9))  # 9-digit BEFTN branch routing number; not secret
+    wallet_number: Mapped[str | None] = mapped_column(String(255))  # encrypted (core/crypto.py)
+    approval_id: Mapped[int | None] = mapped_column(Integer)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PaymentFile(HrTable, Base):
+    """A salary payment file for a handed-off run. Requested by payroll, approved by the HR manager, downloaded once by the requester."""
+    __tablename__ = "payment_files"
+    run_id: Mapped[int] = fk("hr.payroll_runs.id")
+    kind: Mapped[str] = mapped_column(String(10))  # bank | wallet
+    status: Mapped[str] = mapped_column(String(12))  # pending | approved | rejected | downloaded
+    people: Mapped[int] = mapped_column(Integer)
+    total: Mapped[int] = mapped_column(Integer)
+    approval_id: Mapped[int | None] = mapped_column(Integer)
+    requested_by_id: Mapped[int] = fk("hr.employees.id")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sha256: Mapped[str | None] = mapped_column(String(64))  # of the file handed out, so a copy can be checked later
+
+
+class WppfYear(HrTable, Base):
+    """One year's Workers' Profit Participation Fund allocation, approved by the HR manager. Payment is outside payroll."""
+    __tablename__ = "wppf_years"
+    fund_year: Mapped[str] = mapped_column(String(7), unique=True)
+    net_profit: Mapped[int] = mapped_column(BigInteger)  # BDT; can pass 2 billion
+    contribution: Mapped[int] = mapped_column(BigInteger)
+    participation: Mapped[int] = mapped_column(BigInteger)
+    welfare: Mapped[int] = mapped_column(BigInteger)
+    foundation: Mapped[int] = mapped_column(BigInteger)
+    cash: Mapped[int] = mapped_column(BigInteger)  # the part of the participation fund paid out now
+    members: Mapped[int] = mapped_column(Integer)
+    share: Mapped[int] = mapped_column(Integer)
+    policy_version: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(10))  # pending | approved | rejected
+    approval_id: Mapped[int | None] = mapped_column(Integer)
+    proposed_by_id: Mapped[int] = fk("hr.employees.id")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class WppfShare(HrTable, Base):
+    __tablename__ = "wppf_shares"
+    __table_args__ = (UniqueConstraint("wppf_id", "employee_id"), {"schema": "hr"})
+    wppf_id: Mapped[int] = fk("hr.wppf_years.id")
+    employee_id: Mapped[int] = fk("hr.employees.id")
+    amount: Mapped[int] = mapped_column(Integer)

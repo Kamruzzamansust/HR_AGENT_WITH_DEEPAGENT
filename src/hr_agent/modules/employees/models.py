@@ -1,7 +1,7 @@
 """Organisation and people master data: departments, designations, shifts, holidays, employees, login users, history, documents."""
 from datetime import date, datetime, time
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, String, Time, UniqueConstraint
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hr_agent.core.db import Base, HrTable, fk
@@ -50,7 +50,7 @@ class Employee(HrTable, Base):
     work_location: Mapped[str] = mapped_column(String(30))
     join_date: Mapped[date] = mapped_column(Date)
     employment_type: Mapped[str] = mapped_column(String(20))  # permanent | contract
-    status: Mapped[str] = mapped_column(String(20))  # active | probation | onboarding | resigned
+    status: Mapped[str] = mapped_column(String(20))  # active | probation | onboarding | resigned | terminated
     probation_end: Mapped[date | None] = mapped_column(Date)
     contract_end: Mapped[date | None] = mapped_column(Date)
     exit_date: Mapped[date | None] = mapped_column(Date)
@@ -79,6 +79,24 @@ class EmploymentHistory(HrTable, Base):
     from_department_id: Mapped[int | None] = fk("hr.departments.id")
     to_department_id: Mapped[int | None] = fk("hr.departments.id")
     note: Mapped[str | None] = mapped_column(String(200))
+
+
+class Assignment(HrTable, Base):
+    """Effective-dated job record (S1): where the person worked, as what, for whom, on which default shift, from `valid_from` to `valid_to`
+    (null: still in force). One row in force per day; written only through `employees/history.py`. `hr.employees` holds today's values."""
+    __tablename__ = "assignments"
+    __table_args__ = (UniqueConstraint("employee_id", "valid_from", name="uq_assignments_employee_from"),
+                      Index("ix_assignments_employee_valid", "employee_id", "valid_from", "valid_to"), {"schema": "hr"})
+    employee_id: Mapped[int] = mapped_column(Integer, ForeignKey("hr.employees.id", ondelete="CASCADE"))  # the person's own records
+    valid_from: Mapped[date] = mapped_column(Date)
+    valid_to: Mapped[date | None] = mapped_column(Date)
+    department_id: Mapped[int | None] = fk("hr.departments.id")
+    designation_id: Mapped[int] = fk("hr.designations.id")
+    manager_id: Mapped[int | None] = fk("hr.employees.id")
+    shift_id: Mapped[int | None] = fk("hr.shifts.id")
+    work_location: Mapped[str] = mapped_column(String(30))
+    reason: Mapped[str] = mapped_column(String(40))  # join | transfer | promotion | correction | backfill
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class EmployeeDocument(HrTable, Base):

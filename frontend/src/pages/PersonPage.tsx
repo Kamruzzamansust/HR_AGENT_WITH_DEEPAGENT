@@ -5,6 +5,8 @@ import * as api from "../api";
 import { errorText, humanize } from "../format";
 import type { Me, Profile } from "../types";
 import { Development } from "./Development";
+import JobHistorySection from "./JobHistorySection";
+import PaymentDetailsSection from "./PaymentDetailsSection";
 import PersonActions from "./PersonActions";
 import SalarySection from "./SalarySection";
 
@@ -58,7 +60,9 @@ export default function PersonPage({ user }: { user: Me }) {
           <ul>{p.direct_reports.map((r) => <li key={r.employee_code}><Link to={`/people/${r.employee_code}`}>{r.full_name}</Link> <span className="muted">{r.employee_code}</span></li>)}</ul>
         </section>
       )}
+      {user.permissions.includes("employee.read_all") && <JobHistorySection code={p.employee_code} />}
       {user.permissions.includes("compensation.read") && <SalarySection user={user} code={p.employee_code} />}
+      {user.permissions.includes("payment.details") && <PaymentDetailsSection code={p.employee_code} self={p.employee_code === user.employee_code} />}
       {p.employee_code !== user.employee_code && ["performance.read_all", "performance.read_reports"].some((x) => user.permissions.includes(x)) &&
         <Development user={user} code={p.employee_code} department={p.department}
           canPromote={["active", "probation", undefined].includes(p.status ?? p.employment?.status ?? undefined) &&

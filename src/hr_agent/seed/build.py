@@ -9,6 +9,7 @@ from sqlalchemy import Integer, insert, text
 
 from hr_agent import models as m
 from hr_agent.core import crypto
+from hr_agent.modules.employees import history
 from hr_agent.seed import company as c
 
 AS_OF = c.AS_OF
@@ -18,6 +19,10 @@ ATT_START = date(2025, 12, 1)
 
 def cols(model):
     return set(model.__table__.columns.keys())
+
+
+DEMO_PAY_POLICY = {"overtime": {"enabled": True, "max_level": 5, "base": "basic", "multiplier": 2, "hours_per_month": 208,
+                                "daily_cap_minutes": 0, "weekly_cap_minutes": 0, "requires_approval": False}}
 
 
 def bulk(s, model, rows):
@@ -216,6 +221,10 @@ def build(s, seed=42):
         role = c.ROLE_BY_TITLE.get(e["_title"]) or ("manager" if e["_reports"] else "employee")
         users.append({"employee_id": e["id"], "email": e["email"], "role": role})
     bulk(s, m.AppUser, users)
+    # The demo company's pay policy, version 1: overtime as the seeded payroll pays it (everyone, 2x hourly basic over 208 hours, no caps,
+    # no approval). Its written Overtime Policy is stricter (below manager level, approved, 3 h a day); HR tightens it on the payroll page.
+    hrm = next(u["employee_id"] for u in users if u["role"] == "hr_manager")
+    bulk(s, m.PayPolicy, [{"version": 1, "policy": DEMO_PAY_POLICY, "set_by_id": hrm, "created_at": datetime(2025, 1, 1, 9, 0)}])
     hr_head = next(e for e in emps if e["_title"] == "Head of People & Culture")
     hr_execs = [e for e in emps if e["_title"] == "HR Executive"]
     truth["test_users"] = {r: next(u["email"] for u in users if u["role"] == r) for r in
@@ -252,6 +261,8 @@ def build(s, seed=42):
         hist.append({"employee_id": eid, "event_type": "transfer", "effective_date": when, "from_designation_id": old_d, "to_designation_id": new_d,
                      "from_department_id": depts["OPS"], "to_department_id": depts["SAL"], "note": "Transfer OPS to SAL"})
     bulk(s, m.EmploymentHistory, hist)
+    s.flush()
+    history.backfill(s.connection())  # effective-dated job records from the events above
     bulk(s, m.SalaryHistory, sal_hist)
     bulk(s, m.SalaryStructure, struct)
 
@@ -279,6 +290,8 @@ def build(s, seed=42):
     # ---- leave ----------------------------------------------------------------------
     bulk(s, m.LeavePolicy, [{"leave_type": t, "name": n, "annual_quota": q, "carry_forward_max": cf, "paid": p, "requires_document": rd, "gender": g}
                             for t, n, q, cf, p, rd, g in c.LEAVE_POLICIES])
+    bulk(s, m.LeavePolicy, [{"leave_type": "compensatory", "name": "Compensatory Leave", "annual_quota": None, "carry_forward_max": 0, "paid": True,
+                             "requires_document": False, "gender": None, "expires_after_days": 60, "min_worked_minutes": 360}])  # demo rules, as migration 0033
     quota = {t: q for t, _n, q, *_ in c.LEAVE_POLICIES}
     reqs, leave_days, occupied = [], defaultdict(dict), defaultdict(set)
     taken = defaultdict(int)  # (emp, type) -> days counted against the year

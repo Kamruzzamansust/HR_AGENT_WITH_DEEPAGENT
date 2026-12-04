@@ -339,3 +339,133 @@ class PfReturnRow(BaseModel):
     total: int
     credited_by: str | None = None
     credited_at: datetime | None = None
+    status: str = "credited"  # pending: waiting for the HR manager
+
+
+class PfReturnProposed(BaseModel):
+    fund_year: str
+    rate: float
+    members: int
+    total: int
+    status: str
+    approval_id: int
+
+
+class PaymentDetailsOut(BaseModel):
+    employee_code: str
+    method: str | None
+    routing_number: str | None
+    account_number: str | None  # last four only
+    wallet_number: str | None  # last four only
+    updated_at: str | None
+    pending_approval_id: int | None
+
+
+class PaymentDetailsProposed(BaseModel):
+    approval_id: int
+    status: str
+    employee_code: str
+
+
+class PaymentFileIn(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    kind: Literal["bank", "wallet"]
+
+
+class PaymentFileRequested(BaseModel):
+    file_id: int
+    approval_id: int
+    status: str
+    people: int
+    total: int
+    exceptions: list[str]
+
+
+class PaymentFileRow(BaseModel):
+    id: int
+    kind: str
+    status: str
+    people: int
+    total: int
+    requested_by: str
+    created_at: str
+    downloaded_at: str | None
+    sha256: str | None
+    mine: bool
+
+
+class ReconcileDiff(BaseModel):
+    employee_code: str
+    field: str
+    old: int
+    run: int
+    difference: int
+
+
+class ReconcileOut(BaseModel):
+    period: str
+    fields: list[str]
+    tolerance: int
+    compared: int
+    people_with_differences: int
+    differences: list[ReconcileDiff]
+    only_in_old: list[str]
+    only_in_run: list[str]
+    reconciled: bool
+    totals: dict[str, dict[str, int]]
+
+
+class WppfIn(BaseModel):
+    fund_year: str = Field(pattern=r"^\d{4}-\d{2}$")
+    net_profit: int = Field(gt=0, le=10**13)
+
+
+class WppfRow(BaseModel):
+    id: int
+    fund_year: str
+    net_profit: int
+    contribution: int
+    participation: int
+    welfare: int
+    foundation: int
+    cash: int
+    members: int
+    share: int
+    status: str
+    proposed_by: str | None = None
+    created_at: str | None = None
+    approval_id: int | None = None
+
+
+class WppfShare(BaseModel):
+    employee_code: str
+    employee_name: str
+    amount: int
+
+
+class EncashLine(BaseModel):
+    employee_code: str
+    employee_name: str
+    days: int
+    amount: int
+    detail: str
+
+
+class EncashmentOut(BaseModel):
+    year: int
+    leave_type: str
+    carry_forward_max: int
+    max_days: int
+    people: int
+    total: int
+    already_sent: bool
+    lines: list[EncashLine]
+    separate: list[EncashLine]
+    note: str
+
+
+class EncashmentIn(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    pay_year: int = Field(ge=2000, le=2100)
+    pay_month: int = Field(ge=1, le=12)

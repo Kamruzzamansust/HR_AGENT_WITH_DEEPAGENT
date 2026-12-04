@@ -3,7 +3,7 @@ import { useState } from "react";
 import * as api from "../api";
 import { approverText, errorText, humanize } from "../format";
 
-const KINDS = ["performance_bonus", "profit_bonus", "arrear", "other_earning", "recovery"];
+const KINDS = ["festival_bonus", "performance_bonus", "profit_bonus", "arrear", "leave_encashment", "other_earning", "recovery"];
 const money = (n: number) => n.toLocaleString("en-BD");
 
 /** Parses "EMP-010 5000" lines (space, tab, comma or semicolon between code and amount). Thousands commas are allowed in the

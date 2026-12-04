@@ -11,6 +11,8 @@ BEAT_SCHEDULE = {
     "tasks-overdue": {"task": "hr.monitor", "schedule": crontab(hour=9, minute=30), "args": ("tasks_overdue",)},
     "grievances-unacknowledged": {"task": "hr.monitor", "schedule": crontab(hour=9, minute=45), "args": ("grievances_unacknowledged",)},
     "approvals-pending": {"task": "hr.monitor", "schedule": crontab(hour=10, minute=0), "args": ("approvals_pending",)},
+    "apply-job-changes": {"task": "hr.apply_job_changes", "schedule": crontab(hour=0, minute=5)},  # future-dated transfers, promotions, shifts
+    "remind-comp-leave": {"task": "hr.remind_comp_leave", "schedule": crontab(hour=8, minute=0)},  # unused compensatory days lapse in a week
     "expire-approvals": {"task": "hr.expire_approvals", "schedule": crontab(hour=10, minute=15)},
     "attendance": {"task": "hr.monitor", "schedule": crontab(hour=20, minute=0), "args": ("attendance",)},
     "training-overdue": {"task": "hr.monitor", "schedule": crontab(hour=9, minute=30, day_of_week="mon"), "args": ("training_overdue",)},

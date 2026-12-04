@@ -2,10 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import { errorText, humanize } from "../format";
-import type { PayBase, PayPolicy as Policy, Separation } from "../types";
+import type { FileColumn, FileField, JournalAccount, PayBase, PayPolicy as Policy, Separation } from "../types";
 
 export const SEPARATIONS: Separation[] = ["resignation", "termination", "dismissal", "retirement", "death", "contract_end"];
 const RATINGS = ["5", "4", "3", "2", "1"] as const;
+const FIELDS: FileField[] = ["routing_number", "account_number", "account_name", "wallet_provider", "wallet_number", "amount", "reference", "employee_code"];
+const ACCOUNTS: [JournalAccount, string][] = [["salary_expense", "Salaries (expense)"], ["employer_pf_expense", "Company's provident fund share (expense)"],
+  ["net_pay_payable", "Net salary payable"], ["tax_payable", "Tax deducted payable"], ["pf_payable", "Provident fund payable"], ["other_deductions", "Recoveries and other deductions"]];
 type Section = "salary_structure" | "provident_fund" | "gratuity" | "festival_bonus" | "performance_bonus" | "profit_bonus";
 
 /** The company's pay policy: salary structure, which benefits it offers and how each is worked out. The HR manager edits it; the payroll
@@ -27,6 +30,7 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
   const num = (v: string) => Number(v) || 0;
   const set = <K extends Section>(k: K, v: Partial<Policy[K]>) => setP({ ...p, [k]: { ...p[k], ...v } });
   const off = !canEdit;  // also set on the legend checkboxes: a fieldset does not disable what is inside its <legend>
+  const w = p.wppf, pfl = p.payment_files, ot = p.overtime, le = p.leave_encashment;
   const st = p.salary_structure, pf = p.provident_fund, g = p.gratuity, fb = p.festival_bonus, pb = p.performance_bonus, rb = p.profit_bonus;
   const base = (value: PayBase, onChange: (b: PayBase) => void, label = "Worked out on") => (
     <label>{label}<select value={value} onChange={(e) => onChange(e.target.value as PayBase)}><option value="basic">Basic salary</option><option value="gross">Gross salary</option></select></label>
@@ -128,6 +132,29 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
           </>}
         </fieldset>
         <fieldset className="wide" disabled={off}>
+          <legend><label className="check"><input type="checkbox" disabled={off} checked={ot.enabled} onChange={(e) => setP({ ...p, overtime: { ...ot, enabled: e.target.checked } })} /> Overtime pay</label></legend>
+          {ot.enabled && <>
+            <p className="muted wide">Minutes come from attendance (after the shift ends, and all time worked on a rostered day off). Confirm the rate and limits with legal.</p>
+            {base(ot.base, (b) => setP({ ...p, overtime: { ...ot, base: b } }), "Hourly rate from")}
+            <label>Rate (times the hourly rate)<input type="number" min={1} max={4} step={0.25} value={ot.multiplier} onChange={(e) => setP({ ...p, overtime: { ...ot, multiplier: num(e.target.value) } })} /></label>
+            <label>Hours in a month (for the hourly rate)<input type="number" min={100} max={300} value={ot.hours_per_month} onChange={(e) => setP({ ...p, overtime: { ...ot, hours_per_month: num(e.target.value) } })} /></label>
+            <label>For designation level and below<input type="number" min={1} max={5} value={ot.max_level} onChange={(e) => setP({ ...p, overtime: { ...ot, max_level: num(e.target.value) } })} /></label>
+            <label>At most a day (minutes; 0 = no limit)<input type="number" min={0} max={720} step={15} value={ot.daily_cap_minutes} onChange={(e) => setP({ ...p, overtime: { ...ot, daily_cap_minutes: num(e.target.value) } })} /></label>
+            <label>At most a week (minutes; 0 = no limit)<input type="number" min={0} max={4000} step={30} value={ot.weekly_cap_minutes} onChange={(e) => setP({ ...p, overtime: { ...ot, weekly_cap_minutes: num(e.target.value) } })} /></label>
+            <label className="check"><input type="checkbox" checked={ot.requires_approval} onChange={(e) => setP({ ...p, overtime: { ...ot, requires_approval: e.target.checked } })} /> Only overtime the line manager approved</label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend><label className="check"><input type="checkbox" disabled={off} checked={le.enabled} onChange={(e) => setP({ ...p, leave_encashment: { ...le, enabled: e.target.checked } })} /> Yearly leave encashment</label></legend>
+          {le.enabled && <>
+            <p className="muted wide">After the leave year ends, unused days above what carries forward are paid instead of lost. The HR manager approves each year's payment.</p>
+            <label>Leave type<input required maxLength={20} value={le.leave_type} onChange={(e) => setP({ ...p, leave_encashment: { ...le, leave_type: e.target.value } })} /></label>
+            <label>At most (days a year)<input type="number" min={0} max={60} value={le.max_days} onChange={(e) => setP({ ...p, leave_encashment: { ...le, max_days: num(e.target.value) } })} /></label>
+            {base(le.base, (b) => setP({ ...p, leave_encashment: { ...le, base: b } }), "A day is worth")}
+            <label>Days in a month (a day = base ÷ this)<input type="number" min={26} max={31} value={le.days_per_month} onChange={(e) => setP({ ...p, leave_encashment: { ...le, days_per_month: num(e.target.value) } })} /></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
           <legend>Separation pay (paid at exit)</legend>
           {base(p.separation_pay_base, (b) => setP({ ...p, separation_pay_base: b }), "Months of")}
           {SEPARATIONS.map((s) => (
@@ -139,6 +166,46 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
           <legend>Adjustments</legend>
           <label>Need the HR manager's approval above (BDT per person; 0 = always)<input type="number" min={0} step={500} value={p.adjustment_approval_above}
             onChange={(e) => setP({ ...p, adjustment_approval_above: num(e.target.value) })} /></label>
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend><label className="check"><input type="checkbox" disabled={off} checked={w.enabled} onChange={(e) => setP({ ...p, wppf: { ...w, enabled: e.target.checked } })} /> Workers' profit participation fund</label></legend>
+          {w.enabled && <>
+            <p className="muted wide">For companies the Labour Act covers (chapter XV). Confirm each number with legal; 100% export-oriented and some other companies follow other rules.</p>
+            <label>% of net profit<input type="number" min={0.5} max={20} step={0.5} value={w.percent_of_profit} onChange={(e) => setP({ ...p, wppf: { ...w, percent_of_profit: num(e.target.value) } })} /></label>
+            <label>Participation fund (%)<input type="number" min={0} max={100} value={w.participation_percent} onChange={(e) => setP({ ...p, wppf: { ...w, participation_percent: num(e.target.value) } })} /></label>
+            <label>Welfare fund (%)<input type="number" min={0} max={100} value={w.welfare_percent} onChange={(e) => setP({ ...p, wppf: { ...w, welfare_percent: num(e.target.value) } })} /></label>
+            <label>Welfare foundation fund (%)<input type="number" min={0} max={100} value={w.foundation_percent} onChange={(e) => setP({ ...p, wppf: { ...w, foundation_percent: num(e.target.value) } })} /></label>
+            <label>Paid in cash (% of the participation fund)<input type="number" min={0} max={100} step={0.01} value={w.cash_percent_of_participation}
+              onChange={(e) => setP({ ...p, wppf: { ...w, cash_percent_of_participation: num(e.target.value) } })} /></label>
+            <label>After (months of service in the year)<input type="number" min={0} max={24} value={w.min_service_months} onChange={(e) => setP({ ...p, wppf: { ...w, min_service_months: num(e.target.value) } })} /></label>
+            <label className="wide">Left out: owners, partners and directors (employee codes, comma-separated)<input value={w.excluded_codes.join(", ")}
+              onChange={(e) => setP({ ...p, wppf: { ...w, excluded_codes: e.target.value.split(/[\s,]+/).map((x) => x.toUpperCase()).filter(Boolean) } })} /></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend>Journal account codes</legend>
+          {ACCOUNTS.map(([k, label]) => <label key={k}>{label}<input required maxLength={20} value={p.journal_accounts[k]} onChange={(e) => setP({ ...p, journal_accounts: { ...p.journal_accounts, [k]: e.target.value } })} /></label>)}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend>Payment file layout (as your bank asks)</legend>
+          <label>Separator<select value={pfl.delimiter} onChange={(e) => setP({ ...p, payment_files: { ...pfl, delimiter: e.target.value as typeof pfl.delimiter } })}>
+            <option value=",">Comma</option><option value=";">Semicolon</option><option value="|">Bar</option><option value="tab">Tab</option></select></label>
+          <label>Reference ({"{period}"} = the month)<input required maxLength={40} value={pfl.reference} onChange={(e) => setP({ ...p, payment_files: { ...pfl, reference: e.target.value } })} /></label>
+          <label className="check"><input type="checkbox" checked={pfl.header_row} onChange={(e) => setP({ ...p, payment_files: { ...pfl, header_row: e.target.checked } })} /> First row names the columns</label>
+          {(["bank_columns", "wallet_columns"] as const).map((k) => (
+            <fieldset key={k} className="wide"><legend>{k === "bank_columns" ? "Bank file columns" : "Wallet file columns"}</legend>
+              {pfl[k].map((c, i) => {
+                const put = (x: Partial<FileColumn>) => setP({ ...p, payment_files: { ...pfl, [k]: pfl[k].map((y, j) => j === i ? { ...y, ...x } : y) } });
+                return (
+                  <span key={i} className="row">
+                    <label>Header<input required maxLength={40} value={c.header} onChange={(e) => put({ header: e.target.value })} /></label>
+                    <label>Holds<select value={c.field} onChange={(e) => put({ field: e.target.value as FileField })}>{FIELDS.map((f) => <option key={f} value={f}>{humanize(f)}</option>)}</select></label>
+                    {pfl[k].length > 2 && <button type="button" onClick={() => setP({ ...p, payment_files: { ...pfl, [k]: pfl[k].filter((_, j) => j !== i) } })}>Remove</button>}
+                  </span>);
+              })}
+              {pfl[k].length < 12 && <button type="button" onClick={() => setP({ ...p, payment_files: { ...pfl, [k]: [...pfl[k], { header: "Column", field: "employee_code" }] } })}>Add column</button>}
+            </fieldset>
+          ))}
         </fieldset>
         {canEdit && <div className="buttons"><button className="primary" disabled={save.isPending}>Save policy</button></div>}
         {save.isError && <p className="error wide">{errorText(save.error)}</p>}

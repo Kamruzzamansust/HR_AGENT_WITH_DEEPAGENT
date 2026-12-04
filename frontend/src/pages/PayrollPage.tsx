@@ -4,10 +4,14 @@ import * as api from "../api";
 import { errorText, humanize, isoDay } from "../format";
 import type { Me } from "../types";
 import BonusCalculator from "./BonusCalculator";
+import LeaveEncashment from "./LeaveEncashment";
 import PayAdjustments from "./PayAdjustments";
+import PaymentDetailsSection from "./PaymentDetailsSection";
+import PaymentFiles, { JournalAndCheck } from "./PaymentFiles";
 import PayPolicy from "./PayPolicy";
 import PfReturns from "./PfReturns";
 import Settlements from "./Settlements";
+import StatutoryReports, { Wppf } from "./StatutoryReports";
 import TaxSettings from "./TaxSettings";
 
 const money = (n: number) => n.toLocaleString("en-BD");
@@ -16,6 +20,7 @@ const money = (n: number) => n.toLocaleString("en-BD");
 export default function PayrollPage({ user }: { user: Me }) {
   const officer = user.permissions.includes("payroll.prepare");
   const runs = useQuery({ queryKey: ["payroll", "runs"], queryFn: api.payrollRuns });
+  const pol = useQuery({ queryKey: ["pay-policy"], queryFn: api.payPolicy });
   const [period, setPeriod] = useState(isoDay(new Date()).slice(0, 7));
   const [year, month] = period.split("-").map(Number);
 
@@ -35,8 +40,11 @@ export default function PayrollPage({ user }: { user: Me }) {
       {officer && (
         <>
           <label className="inline">Month<input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} /></label>
-          <Month key={period} year={year} month={month} status={runs.data?.find((r) => r.period === period)?.status} />
+          <Month key={period} year={year} month={month} status={runs.data?.find((r) => r.period === period)?.status} encash={!!pol.data?.policy.leave_encashment?.enabled} />
           <Settlements />
+          {user.permissions.includes("payment.details") && <PaymentLookup self={user.employee_code} />}
+          <StatutoryReports />
+          {pol.data?.policy.wppf?.enabled && <Wppf />}
         </>
       )}
       <PayPolicy canEdit={user.permissions.includes("payroll.policy")} />
@@ -47,7 +55,7 @@ export default function PayrollPage({ user }: { user: Me }) {
   );
 }
 
-function Month({ year, month, status }: { year: number; month: number; status?: string }) {
+function Month({ year, month, status, encash }: { year: number; month: number; status?: string; encash: boolean }) {
   const qc = useQueryClient();
   const preview = useQuery({ queryKey: ["payroll", "preview", year, month], queryFn: () => api.payrollPreview(year, month) });
   const diffs = useQuery({ queryKey: ["payroll", "diffs", year, month], queryFn: () => api.payrollDiscrepancies(year, month), enabled: !!status });
@@ -91,8 +99,27 @@ function Month({ year, month, status }: { year: number; month: number; status?: 
       </div>
       {(step.error ?? exp.error) && <p className="error">{errorText(step.error ?? exp.error)}</p>}
       {step.isSuccess && <p role="status">Done.</p>}
+      {(status === "approved" || status === "handed_to_finance") && <JournalAndCheck year={year} month={month} />}
+      {status === "handed_to_finance" && <PaymentFiles year={year} month={month} />}
       <PayAdjustments year={year} month={month} open={!status || status === "draft"} />
       {(!status || status === "draft") && <BonusCalculator year={year} month={month} />}
+      {(!status || status === "draft") && encash && <LeaveEncashment year={year} month={month} />}
+    </section>
+  );
+}
+
+/** Payment details by employee code, for payroll (who cannot open person pages). Same rules as on the person page. */
+function PaymentLookup({ self }: { self?: string | null }) {
+  const [input, setInput] = useState("");
+  const [code, setCode] = useState("");
+  return (
+    <section>
+      <h3>Payment details lookup</h3>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); setCode(input.trim().toUpperCase()); }}>
+        <label>Employee code<input required pattern="[Ee][Mm][Pp]-[0-9]{1,6}" value={input} onChange={(e) => setInput(e.target.value)} /></label>
+        <div className="buttons"><button>Look up</button></div>
+      </form>
+      {code && <PaymentDetailsSection key={code} code={code} self={code === self} />}
     </section>
   );
 }

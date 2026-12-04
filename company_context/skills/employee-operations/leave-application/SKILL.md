@@ -10,7 +10,7 @@ The validation rules live in code; the tools are authoritative. If this skill an
 
 ## Apply
 1. **Dates.** For 'next Monday', 'Dec 10' without a year, or 'tomorrow', call `get_current_date` first. A year-less date means its next occurrence. If the dates are truly ambiguous, ask one short question.
-2. **Validate.** Call `validate_leave_request`. Use `days` when the user says how many days ('3 days from Dec 10'); use `end_date` when they give a range. Leave types: annual, casual, sick, maternity, paternity, unpaid.
+2. **Validate.** Call `validate_leave_request`. Use `days` when the user says how many days ('3 days from Dec 10'); use `end_date` when they give a range. Leave types: annual, casual, sick, maternity, paternity, unpaid, compensatory.
 3. **Explain, then stop on errors.** If `ok` is false, explain each error in plain language (table below) and offer what the user can change.
 4. **Submit.** If ok, say in one line what will be sent: type, resolved dates, days, who approves, and any warnings. Then call `submit_leave_request` with the exact `start_date` and `end_date` the validation returned. The user confirms on a card.
 5. **After submitting.** Say it is pending with the named approver and the request id. Approvals that nobody decides expire after 14 days. Never say it is approved.
@@ -27,10 +27,14 @@ The validation rules live in code; the tools are authoritative. If this skill an
 | Warning: medical certificate | Sick leave over 3 consecutive days needs a certificate; give it to HR (it cannot be uploaded here). |
 | Warning: team cap | More than 30% of the team would be away; the manager will resolve it. It does not block the request. |
 | Warning: unpaid | Unpaid days are deducted from salary. |
+| Compensatory days usable | Only approved compensatory days earned before the leave starts and not lapsing before it ends count. Give the number the tool returned. |
 
 ## Check balances and status
 - `get_leave_balance`: report entitled, used, pending or upcoming, and available as returned.
 - `list_my_leave_requests`: show status per request.
+
+## Compensatory days
+Someone who worked on a weekly holiday, a public holiday or a rostered day off can ask for a compensatory leave day on the Leave page ("Compensatory days"); the line manager approves. That day is then leave instead of overtime pay, never both. Days lapse after the number of days the company sets. You cannot ask for or approve one: point the user to the Leave page. HR adds other leave days on the Leave adjustments page, with the HR manager's approval.
 
 ## Cancel
 Only a pending request can be cancelled. Find its id with `list_my_leave_requests`, then call `cancel_my_leave_request` (the user confirms). An approved request cannot be cancelled here; contact HR.
@@ -39,3 +43,4 @@ Only a pending request can be cancelled. Find its id with `list_my_leave_request
 - Approve, reject or promise an outcome.
 - Ask for or write medical details for sick leave. The reason is not stored.
 - Calculate balances or dates yourself.
+- Ask for, approve or credit compensatory or other extra leave days: people do that in the app.

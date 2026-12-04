@@ -16,6 +16,7 @@ from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.employees import history
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import policy as pay_policy
 from hr_agent.modules.payroll import rules as pay_rules
@@ -424,7 +425,7 @@ async def _on_promotion_approved(s: AsyncSession, req, approver_id: int) -> None
     old = (await s.execute(text("select gross from hr.salary_structures where employee_id=:e for update"), {"e": emp["id"]})).scalar()
     new = _new_gross(old, p["increment_pct"])
     basic, house, medical, conveyance = pay_rules.split_gross(new, (await pay_policy.current(s))[1].salary_structure)
-    await s.execute(text("update hr.employees set designation_id=:g where id=:i"), {"g": target["id"], "i": emp["id"]})
+    await history.record(s, emp["id"], eff, "promotion", {"designation_id": target["id"]})
     await s.execute(text("update hr.salary_structures set basic=:b, house_rent=:h, medical=:m, conveyance=:c, gross=:g, effective_from=:d where employee_id=:i"),
                     {"b": basic, "h": house, "m": medical, "c": conveyance, "g": new, "d": eff, "i": emp["id"]})
     await s.execute(text("insert into hr.salary_history (employee_id, effective_date, old_gross, new_gross, reason) values (:i,:d,:o,:n,'Promotion')"), {"i": emp["id"], "d": eff, "o": old, "n": new})

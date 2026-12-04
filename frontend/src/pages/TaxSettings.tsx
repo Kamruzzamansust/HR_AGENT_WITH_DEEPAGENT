@@ -6,6 +6,12 @@ import type { TaxCategory, TaxRules } from "../types";
 
 const CATEGORIES: TaxCategory[] = ["general", "female_or_senior", "disabled", "third_gender", "freedom_fighter"];
 const num = (v: string) => Number(v) || 0;
+/** Starting point when no year is on record: every number is zero until someone enters the law's figures. */
+const BLANK: TaxRules = {
+  thresholds: { general: 0, female_or_senior: 0, disabled: 0, third_gender: 0, freedom_fighter: 0 }, parent_of_disabled_extra: 0, senior_age: 65,
+  slabs: [{ size: null, rate: 0 }], salary_exempt_fraction: 0, salary_exempt_cap: 0, minimum_tax: 0,
+  rebate: { percent_of_income: 0, percent_of_investment: 0, cap: 0 }, employer_pf_taxable: false,
+};
 
 /** Salary tax rules for each income year (July to June). The government changes them each budget, so they are entered here, never in code.
  *  Payroll works out each month's deduction from them; a change applies to drafts when recalculated. */
@@ -16,9 +22,9 @@ export default function TaxSettings() {
   const [r, setR] = useState<TaxRules | null>(null);
   const [source, setSource] = useState("");
   useEffect(() => {
-    if (!years.data?.length || r) return;
+    if (!years.data || r) return;
     const y = years.data[0];
-    setCode(y.code); setR(y.rules); setSource(y.source);
+    if (y) { setCode(y.code); setR(y.rules); setSource(y.source); } else setR(BLANK);
   }, [years.data, r]);
   const pick = (c: string) => {
     const y = years.data?.find((x) => x.code === c);
@@ -46,7 +52,7 @@ export default function TaxSettings() {
             {r.slabs.map((s, i) => (
               <span key={i} className="row">
                 <label>Next (BDT)<input type="number" min={1} value={s.size ?? ""} onChange={(e) => setR({ ...r, slabs: r.slabs.map((x, j) => j === i ? { ...x, size: e.target.value ? num(e.target.value) : null } : x) })} /></label>
-                <label>Rate (%)<input type="number" min={0} max={50} step={0.5} value={s.rate} onChange={(e) => setR({ ...r, slabs: r.slabs.map((x, j) => j === i ? { ...x, rate: num(e.target.value) } : x) })} /></label>
+                <label>Rate (%)<input type="number" min={0} max={60} step={0.5} value={s.rate} onChange={(e) => setR({ ...r, slabs: r.slabs.map((x, j) => j === i ? { ...x, rate: num(e.target.value) } : x) })} /></label>
                 {r.slabs.length > 1 && <button type="button" onClick={() => setR({ ...r, slabs: r.slabs.filter((_, j) => j !== i) })}>Remove</button>}
               </span>))}
             {r.slabs.length < 10 && <button type="button" onClick={() => setR({ ...r, slabs: [...r.slabs.slice(0, -1), { size: 500000, rate: r.slabs.at(-1)?.rate ?? 10 }, ...r.slabs.slice(-1)] })}>Add slab</button>}
@@ -78,7 +84,7 @@ function TaxProfiles({ year }: { year: string }) {
   const [f, setF] = useState({ code: "", category: "" as TaxCategory | "", parent: false, investment: "" });
   const save = useMutation({
     mutationFn: () => api.saveTaxProfile(f.code.trim().toUpperCase(), year, { category: f.category || null, parent_of_disabled: f.parent, declared_investment: num(f.investment) }),
-    onSuccess: () => { setF({ code: "", category: "", parent: false, investment: "" }); qc.invalidateQueries({ queryKey: ["payroll", "tax-profiles", year] }); },
+    onSuccess: () => { setF({ code: "", category: "", parent: false, investment: "" }); qc.invalidateQueries({ queryKey: ["payroll"] }); },
   });
   return (
     <>

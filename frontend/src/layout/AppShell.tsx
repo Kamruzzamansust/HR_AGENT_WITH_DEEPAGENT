@@ -24,6 +24,7 @@ const GrievanceCasePage = lazy(() => import("../pages/GrievanceCasePage"));
 const GrievancesPage = lazy(() => import("../pages/GrievancesPage"));
 const HelpdeskPage = lazy(() => import("../pages/HelpdeskPage"));
 const HelpdeskQueuePage = lazy(() => import("../pages/HelpdeskQueuePage"));
+const LeaveAdjustmentsPage = lazy(() => import("../pages/LeaveAdjustmentsPage"));
 const LeavePage = lazy(() => import("../pages/LeavePage"));
 const LettersPage = lazy(() => import("../pages/LettersPage"));
 const LibraryPage = lazy(() => import("../pages/LibraryPage"));
@@ -39,6 +40,7 @@ const PeoplePage = lazy(() => import("../pages/PeoplePage"));
 const PersonPage = lazy(() => import("../pages/PersonPage"));
 const ProfilePage = lazy(() => import("../pages/ProfilePage"));
 const RecruitmentPage = lazy(() => import("../pages/RecruitmentPage"));
+const RostersPage = lazy(() => import("../pages/RostersPage"));
 const ReviewCyclesPage = lazy(() => import("../pages/ReviewCyclesPage"));
 const ReviewFormPage = lazy(() => import("../pages/ReviewFormPage"));
 const TasksPage = lazy(() => import("../pages/TasksPage"));
@@ -65,8 +67,8 @@ export default function AppShell({ user, onSignOut }: { user: Me; onSignOut: () 
     "/": <HomePage user={user} />, "/profile": <ProfilePage />, "/leave": <LeavePage user={user} />, "/attendance": <AttendancePage />,
     "/approvals": <ApprovalsPage user={user} />, "/helpdesk": <HelpdeskPage />, "/assistant": <AssistantPage />,
     "/people": <PeoplePage user={user} />, "/people/new": <NewEmployeePage />, "/people/:code": <PersonPage user={user} />,
-    "/org": <OrgChartPage />, "/masterdata": <MasterDataPage user={user} />,
-    "/workflows": <WorkflowsPage />, "/terminations": <TerminationsPage user={user} />, "/tasks": <TasksPage user={user} />, "/assets": <AssetsPage />,
+    "/org": <OrgChartPage user={user} />, "/masterdata": <MasterDataPage user={user} />,
+    "/workflows": <WorkflowsPage />, "/terminations": <TerminationsPage user={user} />, "/tasks": <TasksPage user={user} />, "/assets": <AssetsPage />, "/rosters": <RostersPage user={user} />, "/leave-adjustments": <LeaveAdjustmentsPage user={user} />,
     "/recruitment": <RecruitmentPage user={user} />, "/recruitment/:code": <VacancyPage user={user} />,
     "/recruitment/applications/:ref": <ApplicationPage user={user} />, "/interviews": <MyInterviewsPage />,
     "/reviews": <MyReviewPage user={user} />, "/reviews/forms/:id": <ReviewFormPage user={user} />, "/reviews/cycles": <ReviewCyclesPage user={user} />,

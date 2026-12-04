@@ -90,6 +90,93 @@ class ProfitBonus(BaseModel):
     min_service_months: int = Field(0, ge=0, le=24)
 
 
+FileField = Literal["employee_code", "account_name", "account_number", "routing_number", "wallet_provider", "wallet_number", "amount", "reference"]
+
+
+class FileColumn(BaseModel):
+    header: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9 _./()#-]+$")
+    field: FileField
+
+
+class PaymentFiles(BaseModel):
+    """Column layout of the salary payment files. Each bank asks for its own format, so the company sets it; the defaults follow the usual
+    BEFTN fields (9-digit branch routing number, account number and name, amount)."""
+    delimiter: Literal[",", ";", "|", "tab"] = ","
+    header_row: bool = True
+    reference: str = Field("Salary {period}", min_length=1, max_length=40, pattern=r"^[A-Za-z0-9 _./(){}#-]+$")  # {period} becomes 2026-08
+    bank_columns: list[FileColumn] = Field(default_factory=lambda: [
+        FileColumn(header="Routing Number", field="routing_number"), FileColumn(header="Account Number", field="account_number"),
+        FileColumn(header="Account Name", field="account_name"), FileColumn(header="Amount", field="amount"), FileColumn(header="Reference", field="reference"),
+        FileColumn(header="Employee Code", field="employee_code")], min_length=2, max_length=12)
+    wallet_columns: list[FileColumn] = Field(default_factory=lambda: [
+        FileColumn(header="Provider", field="wallet_provider"), FileColumn(header="Wallet Number", field="wallet_number"),
+        FileColumn(header="Name", field="account_name"), FileColumn(header="Amount", field="amount"), FileColumn(header="Reference", field="reference"),
+        FileColumn(header="Employee Code", field="employee_code")], min_length=2, max_length=12)
+
+    @model_validator(mode="after")
+    def _has_amount(self):
+        for cols in (self.bank_columns, self.wallet_columns):
+            if not any(c.field == "amount" for c in cols):
+                raise ValueError("Each payment file needs an amount column.")
+        return self
+
+
+class JournalAccounts(BaseModel):
+    """General-ledger account codes for the payroll journal; the company's chart of accounts decides them."""
+    salary_expense: str = Field("5100", min_length=1, max_length=20)
+    employer_pf_expense: str = Field("5110", min_length=1, max_length=20)
+    net_pay_payable: str = Field("2100", min_length=1, max_length=20)
+    tax_payable: str = Field("2110", min_length=1, max_length=20)
+    pf_payable: str = Field("2120", min_length=1, max_length=20)
+    other_deductions: str = Field("2130", min_length=1, max_length=20)
+
+
+class Wppf(BaseModel):
+    """Workers' Profit Participation Fund (Labour Act chapter XV) for companies that are covered: a percent of the year's net profit, split
+    into the participation fund, the welfare fund and the government's welfare foundation fund. Part of the participation fund is paid in cash
+    in equal shares to people with the minimum service; the rest is invested. HR/legal confirm every number against the current Act."""
+    enabled: bool = False
+    percent_of_profit: float = Field(5, gt=0, le=20)
+    participation_percent: float = Field(80, ge=0, le=100)
+    welfare_percent: float = Field(10, ge=0, le=100)
+    foundation_percent: float = Field(10, ge=0, le=100)
+    cash_percent_of_participation: float = Field(round(200 / 3, 2), ge=0, le=100)  # two-thirds in cash, one-third invested
+    min_service_months: int = Field(9, ge=0, le=24)
+    excluded_codes: list[str] = Field(default_factory=list, max_length=200)  # owners, partners and directors on the payroll
+
+    @model_validator(mode="after")
+    def _adds_up(self):
+        if abs(self.participation_percent + self.welfare_percent + self.foundation_percent - 100) > 0.01:
+            raise ValueError("The participation, welfare and foundation parts must add up to 100%.")
+        self.excluded_codes = sorted({c.strip().upper() for c in self.excluded_codes if c.strip()})
+        return self
+
+
+class Overtime(BaseModel):
+    """Overtime pay (S1). Off: nothing is paid for overtime. Eligible: designation level at or below `max_level` (1 staff ... 5 head of
+    company). Hourly rate: the base (basic or gross) divided by `hours_per_month`, times `multiplier`. Caps: minutes per day and per
+    week (0: no cap). With `requires_approval`, only overtime a manager approved is paid. HR/legal confirm against the Labour Act."""
+    enabled: bool = False
+    max_level: int = Field(2, ge=1, le=5)
+    base: Base = "basic"
+    multiplier: float = Field(2, ge=1, le=4)
+    hours_per_month: int = Field(208, ge=100, le=300)
+    daily_cap_minutes: int = Field(180, ge=0, le=720)
+    weekly_cap_minutes: int = Field(720, ge=0, le=4000)
+    requires_approval: bool = True
+
+
+class LeaveEncashment(BaseModel):
+    """Yearly leave encashment (S1). At the end of a leave year, unused days of `leave_type` above what carries forward may be paid,
+    up to `max_days`, at the base (basic or gross) divided by `days_per_month` per day. Paid through payroll as an adjustment the HR
+    manager approves. Off: those days are lost as before. HR/legal confirm against the Labour Act."""
+    enabled: bool = False
+    leave_type: str = Field("annual", min_length=1, max_length=20)
+    max_days: int = Field(10, ge=0, le=60)
+    base: Base = "basic"
+    days_per_month: int = Field(30, ge=26, le=31)
+
+
 class Policy(BaseModel):
     salary_structure: SalaryStructure = SalaryStructure()
     provident_fund: ProvidentFund = ProvidentFund()
@@ -100,6 +187,11 @@ class Policy(BaseModel):
     separation_pay_base: Base = "basic"
     separation_pay_months: dict[Literal[SEPARATIONS], float] = {}  # type: ignore[valid-type]  # missing = none
     adjustment_approval_above: int = Field(10_000, ge=0)  # BDT per person; 0 = every adjustment needs approval
+    payment_files: PaymentFiles = PaymentFiles()
+    journal_accounts: JournalAccounts = JournalAccounts()
+    wppf: Wppf = Wppf()
+    overtime: Overtime = Overtime()
+    leave_encashment: LeaveEncashment = LeaveEncashment()
 
     @model_validator(mode="after")
     def _check(self):
@@ -125,6 +217,8 @@ PRESETS: dict[str, dict] = {
         "festival_bonus": {"enabled": True, "base": "basic", "months": 1, "min_service_months": 6},
         "performance_bonus": {"enabled": True, "base": "basic", "months_by_rating": {"5": 2, "4": 1.5, "3": 1}},
         "separation_pay_base": "basic", "separation_pay_months": {"termination": 4, "retirement": 1},
+        "overtime": {"enabled": True, "max_level": 2, "base": "basic", "multiplier": 2, "hours_per_month": 208, "daily_cap_minutes": 180, "weekly_cap_minutes": 720},
+        "leave_encashment": {"enabled": True, "max_days": 10, "base": "basic"},
     },
     "labour_act_style": {
         "salary_structure": {"method": "fixed_allowances", "house_rent_percent_of_basic": 50, "fixed_medical": 750, "fixed_conveyance": 1700},
@@ -133,6 +227,8 @@ PRESETS: dict[str, dict] = {
                      "min_service_years": 1, "count_part_year_over_months": 6},
         "festival_bonus": {"enabled": True, "base": "basic", "months": 1, "min_service_months": 12},
         "separation_pay_base": "basic", "separation_pay_months": {"termination": 4, "retirement": 1, "death": 1},
+        "overtime": {"enabled": True, "max_level": 2, "base": "basic", "multiplier": 2, "hours_per_month": 208, "daily_cap_minutes": 120, "weekly_cap_minutes": 720},
+        "leave_encashment": {"enabled": True, "max_days": 10, "base": "basic"},
     },
 }
 

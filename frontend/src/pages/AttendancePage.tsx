@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import * as api from "../api";
 import { errorText, humanize, isoDay } from "../format";
+import { weekStart } from "./RostersPage";
 
 const hours = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 
@@ -29,6 +30,23 @@ export default function AttendancePage() {
           <p className="muted">{q.data.note}</p>
         </>
       )}
+      <MyWeek />
     </div>
+  );
+}
+
+function MyWeek() {
+  const start = weekStart(new Date());
+  const q = useQuery({ queryKey: ["rosters", "me", start], queryFn: () => api.myRoster(start) });
+  return (
+    <section>
+      <h3>My shifts this week</h3>
+      {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : (
+        <table className="grid"><thead><tr><th>Day</th><th>Shift</th></tr></thead>
+          <tbody>{q.data.days.map((d) => (
+            <tr key={d.date}><td>{new Date(`${d.date}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</td>
+              <td>{d.day_off ? "Day off" : d.shift ? `${d.shift} ${d.start}–${d.end}` : "No shift set"}</td></tr>))}</tbody></table>
+      )}
+    </section>
   );
 }

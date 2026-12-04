@@ -5,7 +5,7 @@ from langchain.tools import ToolRuntime, tool
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.modules.leave import service
 
-LeaveType = Literal["annual", "casual", "sick", "maternity", "paternity", "unpaid"]
+LeaveType = Literal["annual", "casual", "sick", "maternity", "paternity", "unpaid", "compensatory"]
 
 
 def _day(value: str):

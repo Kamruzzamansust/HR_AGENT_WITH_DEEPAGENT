@@ -12,6 +12,7 @@ How a month's deduction is worked out (the average-rate method of section 86 of 
    A bonus month, a pay rise or a mid-year rule change is therefore spread over the rest of the year. Finance squares the year at the return.
 A month with no tax year on record uses the placeholder rule in `rules.py` (flagged by its version) until someone enters the year.
 """
+import calendar
 from datetime import date
 from typing import Literal
 
@@ -23,7 +24,7 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import Invalid, NotFound
 from hr_agent.modules.audit.models import AuditEvent
-from hr_agent.modules.payroll import rules
+from hr_agent.modules.payroll import policy, rules
 
 CATEGORIES = ("general", "female_or_senior", "disabled", "third_gender", "freedom_fighter")
 Category = Literal["general", "female_or_senior", "disabled", "third_gender", "freedom_fighter"]
@@ -95,16 +96,22 @@ def annual(r: TaxRules, income: int, category: str, parent_of_disabled: bool = F
             "rebate": round(min(rebate, gross_tax)), "tax": tax}
 
 
-def category_of(profile_category: str | None, gender: str | None, born: date | None, year_start: date, senior_age: int) -> str:
+def category_of(profile_category: str | None, gender: str | None, born: date | None, year_end: date, senior_age: int) -> str:
+    """The profile's category, else from gender and age: someone reaching the senior age during the income year counts as senior for it."""
     if profile_category:
         return profile_category
-    senior = born is not None and rules.completed_years(born, year_start) >= senior_age
+    senior = born is not None and rules.completed_years(born, year_end) >= senior_age
     return "female_or_senior" if (gender or "").lower() == "female" or senior else "general"
 
 
 async def rules_for(s: AsyncSession, code: str) -> TaxRules | None:
     r = (await s.execute(text("select rules from hr.tax_years where code=:c"), {"c": code})).scalar()
     return TaxRules.model_validate(r) if r else None
+
+
+def _year_end(months: list[tuple[int, int]]) -> date:
+    y, m = months[-1]
+    return date(y, m, calendar.monthrange(y, m)[1])
 
 
 def employed_months(months: list[tuple[int, int]], join: date, exit_: date | None) -> list[tuple[int, int]]:
@@ -129,14 +136,14 @@ async def monthly(s: AsyncSession, year: int, month: int, people: dict[int, dict
         earlier[eid] = (inc + income, paid + tax_paid, seen | {(y, m)})
     profiles = {r_[0]: r_[1:] for r_ in await s.execute(text("select employee_id, category, parent_of_disabled, declared_investment from hr.tax_profiles where tax_year=:c and employee_id = any(:ids)"),
                                                         {"c": code, "ids": ids})}
-    year_start = date(*months[0], 1)
+    year_end = _year_end(months)
     out: dict[int, int] = {}
     for eid, p in people.items():
         inc_before, paid_before, seen = earlier.get(eid, (0, 0, set()))
-        others = [x for x in employed_months(months, p["join"], p["exit"]) if x not in seen and x != (year, month)]
+        others = [x for x in employed_months(months, p["join"], p["exit"]) if x > (year, month)]  # only months still to come; a missed past month is not income
         projected = inc_before + p["income"] + p["regular"] * len(others)
         cat, parent, invest = profiles.get(eid, (None, False, 0))
-        t = annual(r, projected, category_of(cat, p["gender"], p["born"], year_start, r.senior_age), parent, invest)["tax"]
+        t = annual(r, projected, category_of(cat, p["gender"], p["born"], year_end, r.senior_age), parent, invest)["tax"]
         due = round(t * (inc_before + p["income"]) / projected) if projected > 0 else 0
         out[eid] = max(due - paid_before, 0)
     return out
@@ -210,21 +217,28 @@ async def my_projection(ctx: HRRequestContext) -> dict:
     code = rules.fiscal_year(today.year, today.month)
     async with db.session() as s:
         r = await rules_for(s, code)
-        e = (await s.execute(text("select join_date, exit_date, gender, date_of_birth from hr.employees where id=:i"), {"i": ctx.employee_id})).first()
+        e = (await s.execute(text("select join_date, exit_date, gender, date_of_birth, status from hr.employees where id=:i"), {"i": ctx.employee_id})).first()
         gross = (await s.execute(text("select new_gross from hr.salary_history where employee_id=:i and effective_date <= :d order by effective_date desc, id desc limit 1"),
                                  {"i": ctx.employee_id, "d": today})).scalar()
         if r is None or e is None or gross is None:
             return {"tax_year": code, "available": False, "note": "The tax rules for this income year are not entered yet." if r is None else "No salary on record."}
         months = rules.fiscal_months(code)
-        paid_income, paid_tax, n = (await s.execute(text(
-            "select coalesce(sum(p.gross + p.overtime_pay + p.additions - p.absence_deduction" + (" + p.pf_employer" if r.employer_pf_taxable else "") + "),0), coalesce(sum(p.tax),0), count(*) "
-            "from hr.payroll_records p join hr.payroll_runs u on u.id=p.run_id where p.employee_id=:i and u.status='handed_to_finance' and (u.year, u.month) >= (:fy, :fm)"),
-            {"i": ctx.employee_id, "fy": months[0][0], "fm": months[0][1]})).one()
+        paid_income, paid_tax, n, last_y, last_m = (await s.execute(text(
+            "select coalesce(sum(p.gross + p.overtime_pay + p.additions - p.absence_deduction" + (" + p.pf_employer" if r.employer_pf_taxable else "") + "),0), coalesce(sum(p.tax),0), count(*), "
+            "max(u.year * 100 + u.month) / 100, max(u.year * 100 + u.month) % 100 "
+            "from hr.payroll_records p join hr.payroll_runs u on u.id=p.run_id where p.employee_id=:i and u.status='handed_to_finance' "
+            "and (u.year, u.month) >= (:fy, :fm) and (u.year, u.month) <= (:ey, :em)"),
+            {"i": ctx.employee_id, "fy": months[0][0], "fm": months[0][1], "ey": months[-1][0], "em": months[-1][1]})).one()
+        _, pol = await policy.current(s)
         prof = (await s.execute(text("select category, parent_of_disabled, declared_investment from hr.tax_profiles where employee_id=:i and tax_year=:y"),
                                 {"i": ctx.employee_id, "y": code})).first() or (None, False, 0)
-    remaining = max(len(employed_months(months, e[0], e[1])) - n, 0)
-    projected = paid_income + gross * remaining
-    cat = category_of(prof[0], e[2], e[3], date(*months[0], 1), r.senior_age)
+    after = (last_y, last_m) if n else (0, 0)
+    remaining = len([x for x in employed_months(months, e[0], e[1]) if x > after])  # months still to be paid; a missed past month is not income
+    pf = pol.provident_fund
+    employer_pf = rules.percent_of(policy.base_amount(gross, pf.base, pol.salary_structure), pf.employer_percent) \
+        if r.employer_pf_taxable and pf.enabled and (pf.members == "all" or e[4] != "probation") else 0
+    projected = paid_income + (gross + employer_pf) * remaining
+    cat = category_of(prof[0], e[2], e[3], _year_end(months), r.senior_age)
     out = annual(r, projected, cat, prof[1], prof[2])
     return {"tax_year": code, "available": True, "category": cat, "declared_investment": prof[2], **out, "deducted_so_far": paid_tax,
             "months_paid": n, "note": "A projection from your pay so far and your current salary. Bonuses still to come add to it. Finance squares the year."}

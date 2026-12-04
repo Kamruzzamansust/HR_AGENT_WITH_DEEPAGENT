@@ -31,6 +31,11 @@ def render(slip: dict, company: str = "Meghna Digital Ltd.") -> bytes:
         + (f"<p class='muted'>The company also paid {_money(slip['employer_provident_fund'])} BDT into your provident fund.</p>" if slip.get("employer_provident_fund") else "")
         + f"<p class='muted'>Computed under pay rules {escape(slip['rules_version'] or '-')}. Confidential: personal data. Questions: raise a payslip query with HR.</p>"
     )
+    return pdf(html)
+
+
+def pdf(html: str) -> bytes:
+    """A4 PDF from simple HTML, in memory."""
     buf = io.BytesIO()
     writer = pymupdf.DocumentWriter(buf)
     story = pymupdf.Story(html=html, user_css=_CSS)

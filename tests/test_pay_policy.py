@@ -272,17 +272,24 @@ def test_tax_rules_are_data_and_changing_them_changes_the_deduction(c):
             conn.execute(text("update hr.tax_years set rules=cast(:r as jsonb), source=:s where code='2026-27'"), {"r": saved[0], "s": saved[1]})
 
 
-def test_fund_return_is_credited_once_after_the_year_ends(c):
+def test_fund_return_is_approved_by_another_person_then_credited_once(c):
     with pytest.raises(Forbidden):
-        call(c, fund.credit_year, ctx_of(EMPLOYEE), "2025-26", 8)
+        call(c, fund.propose_return, ctx_of(EMPLOYEE), "2025-26", 8)
     with pytest.raises(Invalid, match="ends on"):
-        call(c, fund.credit_year, ctx_of(PAYROLL), "2026-27", 8)
+        call(c, fund.propose_return, ctx_of(PAYROLL), "2026-27", 8)
     with pytest.raises(Invalid):
-        call(c, fund.credit_year, ctx_of(PAYROLL), "2025-26", 45)
-    r = c.post("/api/v1/payroll/pf-returns", json={"fund_year": "2025-26", "rate": 8.5}, headers=hdr(c, HR_MANAGER))
+        call(c, fund.propose_return, ctx_of(PAYROLL), "2025-26", 45)
+    r = c.post("/api/v1/payroll/pf-returns", json={"fund_year": "2025-26", "rate": 8.5}, headers=hdr(c, PAYROLL))
     assert r.status_code == 201, r.text
+    p = r.json()
+    assert p["status"] == "pending" and not q("select 1 from hr.pf_returns where fund_year='2025-26'")  # nothing credited yet
+    with pytest.raises(Conflict, match="waiting"):
+        call(c, fund.propose_return, ctx_of(HR_MANAGER), "2025-26", 9)
+    assert c.get("/api/v1/payroll/pf-returns", headers=hdr(c, PAYROLL)).json()[0]["status"] == "pending"
+    approve(c, p["approval_id"])
+    assert q("select rate from hr.pf_returns where fund_year='2025-26'") == [(8.5,)]
     with pytest.raises(Conflict, match="already"):
-        call(c, fund.credit_year, ctx_of(PAYROLL), "2025-26", 8.5)
+        call(c, fund.propose_return, ctx_of(PAYROLL), "2025-26", 8.5)
     # a credit adds to the member's balance as the employee sees it
     me = ctx_of(EMPLOYEE).employee_id
     rid = q("select id from hr.pf_returns where fund_year='2025-26'")[0][0]
@@ -291,6 +298,45 @@ def test_fund_return_is_credited_once_after_the_year_ends(c):
         conn.execute(text("insert into hr.pf_credits (return_id, employee_id, own, company) values (:r,:e,120,100) on conflict do nothing"), {"r": rid, "e": me})
     after = c.get("/api/v1/payslips/me/provident-fund", headers=hdr(c, EMPLOYEE)).json()
     assert (after["own"], after["company"]) == (before["own"] + 120, before["company"] + 100)
+
+
+def test_fund_return_waits_for_the_years_payroll_to_be_final(c):
+    call(c, service.prepare_run, ctx_of(PAYROLL), *MONTH)  # a draft inside 2026-27
+
+    async def ready():
+        async with db.session() as s:
+            await fund._ready(s, "2026-27", rules.fiscal_months("2026-27"))
+    with pytest.raises(Conflict, match="not handed to Finance"):
+        c.portal.call(ready)
+
+
+def test_tax_for_a_month_counts_only_months_still_to_come(c):
+    r = tax.TaxRules.model_validate(tax.PWC_2025_27)
+    person = {"income": 100_000, "regular": 100_000, "join": date(2026, 7, 15), "exit": None, "gender": "male", "born": date(1990, 1, 1)}
+
+    async def due():
+        async with db.session() as s:
+            return await tax.monthly(s, 2026, 8, {99_999_999: person})  # joined mid-July and was paid by hand: July is not future income
+    t = tax.annual(r, 100_000 * 11, "general")["tax"]  # August plus September to June
+    assert c.portal.call(due)[99_999_999] == round(t * 100_000 / 1_100_000)
+
+
+def test_split_adjustments_still_need_approval_and_an_hr_managers_always_do(c):
+    a = staff()[0]
+    assert call(c, adjustments.propose, ctx_of(PAYROLL), *MONTH, "arrear", "first part", [(a, 8000)])["status"] == "approved"
+    second = call(c, adjustments.propose, ctx_of(PAYROLL), *MONTH, "arrear", "second part", [(a, 5000)])
+    assert second["status"] == "pending"  # 13,000 for the month is over the 10,000 limit
+    hrm = q("select code from hr.employees where id=:i", i=ctx_of(HR_MANAGER).employee_id)[0][0]
+    own = call(c, adjustments.propose, ctx_of(PAYROLL), *MONTH, "arrear", "small", [(hrm, 500)])
+    assert own["status"] == "pending" and own["approver"] == "their reporting manager"
+
+
+def test_a_profit_pool_is_shared_by_everyone_including_the_officer(c):
+    set_policy(c, profit_bonus={"enabled": True, "method": "equal_share_of_pool"})
+    out = call(c, adjustments.bonus_lines, ctx_of(PAYROLL), *MONTH, "profit_bonus", 1_000_000)
+    n = int(out["lines"][0]["detail"].rsplit(" ", 1)[1])
+    assert n == len(out["lines"]) + len(out["separate"]) + 1 and out["lines"][0]["amount"] == 1_000_000 // n
+    assert "Your own share" in out["note"]
 
 
 def test_bonus_lines_use_the_policy_base_and_leave_out_the_officer(c):

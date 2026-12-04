@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/seed/build.py": {
-    "mtime": 1796283423.2535021,
-    "seen": 1796283811.253268,
-    "ast_hash": "e1080c5bba54d7a9be3c774b8d4042db",
+    "mtime": 1796395631.9000976,
+    "seen": 1796396296.0653465,
+    "ast_hash": "2aa85b655ccfaae66b6c636a719ba2ff",
     "semantic_hash": ""
   },
   "src/hr_agent/seed/company.py": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/worker.py": {
-    "mtime": 1796283423.2555022,
-    "seen": 1796283811.253293,
-    "ast_hash": "f082880a77399415950fb786ed8b138b",
+    "mtime": 1796395587.6366632,
+    "seen": 1796396296.0653734,
+    "ast_hash": "45f8caeb8381d10528ee9d71d9f4dddc",
     "semantic_hash": ""
   },
   "tests/test_recruitment.py": {
@@ -312,15 +312,15 @@
     "semantic_hash": ""
   },
   "src/hr_agent/core/rbac.py": {
-    "mtime": 1796371878.8372896,
-    "seen": 1796373174.6508107,
-    "ast_hash": "fa4ba7beb338f46b88413ec64748f379",
+    "mtime": 1796395544.6562388,
+    "seen": 1796396296.0648005,
+    "ast_hash": "27f90e119faed35a0c6b394a95540cec",
     "semantic_hash": ""
   },
   "src/hr_agent/models.py": {
-    "mtime": 1796371801.7811608,
-    "seen": 1796373174.6508882,
-    "ast_hash": "6fe3ec76272fd6c82b8c0fc18c9e2b75",
+    "mtime": 1796395432.6881192,
+    "seen": 1796396296.064827,
+    "ast_hash": "a1f0079c82964c96204b3ffdbfe652ad",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/__init__.py": {
@@ -372,27 +372,27 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/attendance/models.py": {
-    "mtime": 1796283423.2275026,
-    "seen": 1796283811.252901,
-    "ast_hash": "e7b2667f53a3d2912aabd603137f4542",
+    "mtime": 1796393014.6439037,
+    "seen": 1796394531.6207223,
+    "ast_hash": "452d1882149d9feb42fe250dca8d4bbe",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/attendance/router.py": {
-    "mtime": 1796283423.2285028,
-    "seen": 1796283811.2529035,
-    "ast_hash": "f364335e6d63c58c107487e19a47ebe6",
+    "mtime": 1796393507.1038337,
+    "seen": 1796394531.6207254,
+    "ast_hash": "f002b54b065780849989ff16c1158ae1",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/attendance/schemas.py": {
-    "mtime": 1796283423.2285028,
-    "seen": 1796283811.2529058,
-    "ast_hash": "5e5ff6f6d6edd5725b61d1abadbba87d",
+    "mtime": 1796393507.0878336,
+    "seen": 1796394531.6207266,
+    "ast_hash": "e23263dbc48fd54c0190e2ea76dcd0be",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/attendance/service.py": {
-    "mtime": 1795784927.4408932,
-    "seen": 1795785499.4740117,
-    "ast_hash": "2f526887628b4b277987c2662376f82f",
+    "mtime": 1796393519.3849137,
+    "seen": 1796394531.6207278,
+    "ast_hash": "1849bcbb64bc9e1d6d8ae0273c4fac0e",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/attendance/tools.py": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/models.py": {
-    "mtime": 1796283423.2295027,
-    "seen": 1796283811.2529414,
-    "ast_hash": "d09861e8c7a4f346387572cca5b02641",
+    "mtime": 1796393110.7654214,
+    "seen": 1796394531.6207442,
+    "ast_hash": "4143980c2453022c7ab9f0264a654802",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/service.py": {
@@ -510,21 +510,21 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/models.py": {
-    "mtime": 1796283423.2365024,
-    "seen": 1796283811.2530618,
-    "ast_hash": "5eeb9ef6a7b412be83f2ab6885be0f02",
+    "mtime": 1796395449.1742857,
+    "seen": 1796396296.0650856,
+    "ast_hash": "65c23a662f85df3119beaa4bc5c841bd",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/service.py": {
-    "mtime": 1796283423.2375026,
-    "seen": 1796283811.2530692,
-    "ast_hash": "f103bc86928a00a39e065af62e02e662",
+    "mtime": 1796395530.2620962,
+    "seen": 1796396296.0650916,
+    "ast_hash": "4047596b809c551e3c233c863512553e",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/tools.py": {
-    "mtime": 1796283423.2375026,
-    "seen": 1796283811.2530713,
-    "ast_hash": "5372a54191891be4e97c46eb06941ec6",
+    "mtime": 1796395530.2620962,
+    "seen": 1796396296.0650966,
+    "ast_hash": "84567b88b9fcc16361934caad7df2ac2",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/__init__.py": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/models.py": {
-    "mtime": 1796371463.957857,
-    "seen": 1796373174.6549966,
-    "ast_hash": "b790eaabfcefd720b7faec31bbfa94c9",
+    "mtime": 1796388506.945987,
+    "seen": 1796389604.6105938,
+    "ast_hash": "a99760ed730b779d2fc221b4d23b94ca",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/performance/__init__.py": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1796373132.8988671,
-    "seen": 1796373174.6561346,
-    "ast_hash": "4891348d4a09c6089a4e023db602ee7f",
+    "mtime": 1796396282.4092698,
+    "seen": 1796396296.0656002,
+    "ast_hash": "077bc7dfbea05e355b9d3acecdae7651",
     "semantic_hash": ""
   },
   "src/hr_agent/agents/subagents/employee_ops/__init__.py": {
@@ -768,9 +768,9 @@
     "semantic_hash": ""
   },
   "company_context/skills/employee-operations/leave-application/SKILL.md": {
-    "mtime": 1795787060.5550025,
-    "seen": 1795787722.20431,
-    "ast_hash": "80c47090b957763a19c1cbee0c0f7fb8",
+    "mtime": 1796396282.40827,
+    "seen": 1796396296.0655468,
+    "ast_hash": "47d873bca28c21cc1215d98d79f3d1dd",
     "semantic_hash": ""
   },
   "company_context/skills/employee-operations/manager-approvals/SKILL.md": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/lifecycle/service.py": {
-    "mtime": 1796371878.8362896,
-    "seen": 1796373174.6547928,
-    "ast_hash": "ce12d7a8d16553ed6931f0c5bdbf37b7",
+    "mtime": 1796392252.2140293,
+    "seen": 1796394531.6208146,
+    "ast_hash": "670337e8c8b23a2982434f02d7d722c3",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/lifecycle/templates.py": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "tests/test_lifecycle_relations.py": {
-    "mtime": 1796372882.9847715,
-    "seen": 1796373174.65574,
-    "ast_hash": "56f5c747429e5256bf6eebe840025847",
+    "mtime": 1796392873.5012147,
+    "seen": 1796394531.6209683,
+    "ast_hash": "4baba820f99840dab841dc5b9203163d",
     "semantic_hash": ""
   },
   "company_context/skills/employee-lifecycle/offboarding/SKILL.md": {
@@ -1194,9 +1194,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/router.py": {
-    "mtime": 1796372420.195895,
-    "seen": 1796373174.655009,
-    "ast_hash": "068dceec040431698e6fffe66e906e50",
+    "mtime": 1796393603.6734679,
+    "seen": 1796394531.6208527,
+    "ast_hash": "2bf71bd2337a45f052c6583b970aa3b3",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/rules.py": {
@@ -1206,21 +1206,21 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/schemas.py": {
-    "mtime": 1796372954.8160825,
-    "seen": 1796373174.6550229,
-    "ast_hash": "26efe72e07af895c51e2155781f5ad3e",
+    "mtime": 1796393603.6584678,
+    "seen": 1796394531.620855,
+    "ast_hash": "387490f67f18aad20f9161b456b5e096",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/service.py": {
-    "mtime": 1796372924.049949,
-    "seen": 1796373174.655029,
-    "ast_hash": "c8e30bccca7983601d48494527a6c900",
+    "mtime": 1796393267.6453311,
+    "seen": 1796394531.620856,
+    "ast_hash": "a0c80745024dd9e8910818ce6da9a122",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/slip.py": {
-    "mtime": 1796365394.787844,
-    "seen": 1796365544.5938008,
-    "ast_hash": "07a6af48136398321ef94c4a2b73c9e6",
+    "mtime": 1796388602.1575212,
+    "seen": 1796389604.6106322,
+    "ast_hash": "b730b71cf0e83da13266c4159f819b2a",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/tools.py": {
@@ -1248,9 +1248,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/performance/service.py": {
-    "mtime": 1796371397.252496,
-    "seen": 1796373174.6551263,
-    "ast_hash": "144afbc077f7bd050b4811e8880bcc5a",
+    "mtime": 1796392225.5700896,
+    "seen": 1796394531.6208744,
+    "ast_hash": "9f0793a0424b544faabdcc88f3e077ab",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/performance/tools.py": {
@@ -1260,15 +1260,15 @@
     "semantic_hash": ""
   },
   "tests/test_payroll.py": {
-    "mtime": 1796372303.318474,
-    "seen": 1796373174.6557617,
-    "ast_hash": "755ec1e4c7390d6c0bd3b3f00d0eed25",
+    "mtime": 1796393407.4391947,
+    "seen": 1796394531.620972,
+    "ast_hash": "cf18df81c752efce0e4003f94f77620c",
     "semantic_hash": ""
   },
   "tests/test_performance.py": {
-    "mtime": 1796283423.2595022,
-    "seen": 1796283811.253373,
-    "ast_hash": "f09c06e1808aa2e498edcc3aa10c48bb",
+    "mtime": 1796392870.0441992,
+    "seen": 1796394531.620973,
+    "ast_hash": "0679c94b8a0f82f4141f0496a90c4116",
     "semantic_hash": ""
   },
   "company_context/skills/employee-development/appraisal-summaries/SKILL.md": {
@@ -1296,9 +1296,9 @@
     "semantic_hash": ""
   },
   "company_context/skills/employee-operations/payroll/SKILL.md": {
-    "mtime": 1796373132.899867,
-    "seen": 1796373174.6559885,
-    "ast_hash": "5c4b26a3802f2dc1e08a7cb30ff9e8ce",
+    "mtime": 1796394518.7502713,
+    "seen": 1796394531.621019,
+    "ast_hash": "e368ced53467f00c00ab4e1ba707b704",
     "semantic_hash": ""
   },
   "migrations/versions/0007_monitor_findings_and_runs_anonymous_.py": {
@@ -1464,9 +1464,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/monitoring/schedule.py": {
-    "mtime": 1796307224.198104,
-    "seen": 1796309275.5986333,
-    "ast_hash": "0eb591df5fe1acb581e96260b0c505c2",
+    "mtime": 1796395587.6366632,
+    "seen": 1796396296.0651393,
+    "ast_hash": "c5c0ee33c53705c48aff641fcd8a6851",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/monitoring/schemas.py": {
@@ -1548,9 +1548,9 @@
     "semantic_hash": ""
   },
   "frontend/src/api.ts": {
-    "mtime": 1796372548.036385,
-    "seen": 1796373174.6494315,
-    "ast_hash": "c505a57a9696873befa6a7a694623ce5",
+    "mtime": 1796395813.785857,
+    "seen": 1796396296.064329,
+    "ast_hash": "08b1de48885d871786753749d0ba67f2",
     "semantic_hash": ""
   },
   "frontend/src/components/Chat.tsx": {
@@ -1602,9 +1602,9 @@
     "semantic_hash": ""
   },
   "frontend/src/types.ts": {
-    "mtime": 1796372954.8170824,
-    "seen": 1796373174.650072,
-    "ast_hash": "5d396d4218f51ed0c5c805b946ba0bea",
+    "mtime": 1796395813.785857,
+    "seen": 1796396296.0645707,
+    "ast_hash": "dd492a29b6b4136ba1e9fd8a98057317",
     "semantic_hash": ""
   },
   "frontend/tsconfig.json": {
@@ -1794,9 +1794,9 @@
     "semantic_hash": ""
   },
   "frontend/src/layout/AppShell.tsx": {
-    "mtime": 1796372783.3103468,
-    "seen": 1796373174.6495607,
-    "ast_hash": "55e6f8eeccd987afc7ec61c39eb9d0c6",
+    "mtime": 1796395813.8078573,
+    "seen": 1796396296.0643742,
+    "ast_hash": "77f2c913173780613f2d20bda552928e",
     "semantic_hash": ""
   },
   "frontend/src/layout/CopilotDrawer.tsx": {
@@ -1812,9 +1812,9 @@
     "semantic_hash": ""
   },
   "frontend/src/layout/nav.ts": {
-    "mtime": 1796372783.309347,
-    "seen": 1796373174.6495826,
-    "ast_hash": "39cbaaf439dae8250712cd44c3da72b5",
+    "mtime": 1796395813.8068573,
+    "seen": 1796396296.064383,
+    "ast_hash": "9236a947fca295fd466ba3c01e212f28",
     "semantic_hash": ""
   },
   "frontend/src/pages/AssistantPage.tsx": {
@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AttendancePage.tsx": {
-    "mtime": 1796052810.8551953,
-    "seen": 1796052879.5713794,
-    "ast_hash": "c9ecc78bb4dea9301d3c4a3b60af0213",
+    "mtime": 1796393939.0767517,
+    "seen": 1796394531.6204724,
+    "ast_hash": "871e92ed6a7b101e8f314aab4eeb0201",
     "semantic_hash": ""
   },
   "frontend/src/pages/HelpdeskPage.tsx": {
@@ -2022,9 +2022,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/LeavePage.tsx": {
-    "mtime": 1796054616.6049037,
-    "seen": 1796056424.1972928,
-    "ast_hash": "ff9ff43b5d2e2d9f8891c7ef18ef11e8",
+    "mtime": 1796395813.7868571,
+    "seen": 1796396296.0644612,
+    "ast_hash": "44a890237f08ace5b39079a64a049c9a",
     "semantic_hash": ""
   },
   "frontend/src/pages/ProfilePage.tsx": {
@@ -2034,27 +2034,27 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/router.py": {
-    "mtime": 1796095237.6283653,
-    "seen": 1796095530.6375933,
-    "ast_hash": "7e0b4031c84228f151b042338222cd96",
+    "mtime": 1796392418.8849216,
+    "seen": 1796394531.6207457,
+    "ast_hash": "8ca7485277b7e7b5cea2ec709038ff2f",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/schemas.py": {
-    "mtime": 1796095233.5453484,
-    "seen": 1796095530.6375968,
-    "ast_hash": "43d56e036a62de089aa2854eb74b9b50",
+    "mtime": 1796392418.8679216,
+    "seen": 1796394531.6207469,
+    "ast_hash": "59a742614d05d76854a09cf993235365",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/router.py": {
-    "mtime": 1796052442.3723817,
-    "seen": 1796052879.5720766,
-    "ast_hash": "797fa6e6b571d2d8a41c22d7091acfff",
+    "mtime": 1796395638.8401654,
+    "seen": 1796396296.0650878,
+    "ast_hash": "265652f912c9e95aa09f745a9efe50ea",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/schemas.py": {
-    "mtime": 1796052442.3663816,
-    "seen": 1796052879.5720932,
-    "ast_hash": "c9135e21f76f8f86379c5bee4677d5e8",
+    "mtime": 1796395561.2094026,
+    "seen": 1796396296.0650895,
+    "ast_hash": "4a847870348f752e58db94b42ed56ad7",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/relations/router.py": {
@@ -2100,9 +2100,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/OrgChartPage.tsx": {
-    "mtime": 1796056356.9507878,
-    "seen": 1796056424.197306,
-    "ast_hash": "16082d9712d36c2c5a58507c0ac8ded8",
+    "mtime": 1796392951.0715818,
+    "seen": 1796394531.6205096,
+    "ast_hash": "8b6a53163f57f781268d2b8d7edbeeb1",
     "semantic_hash": ""
   },
   "frontend/src/pages/PeoplePage.tsx": {
@@ -2112,9 +2112,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/PersonPage.tsx": {
-    "mtime": 1796104627.523129,
-    "seen": 1796104708.8680232,
-    "ast_hash": "3177b81d122700491f817173b5f73c89",
+    "mtime": 1796392951.091582,
+    "seen": 1796394531.6205213,
+    "ast_hash": "09670644b39bc4d4a563188f3cc21153",
     "semantic_hash": ""
   },
   "migrations/versions/0010_ticket_details.py": {
@@ -2142,9 +2142,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/directory.py": {
-    "mtime": 1796306553.8226533,
-    "seen": 1796309275.5980985,
-    "ast_hash": "ebfb54ad977ed15a5bcb56eb5b377ca4",
+    "mtime": 1796392832.5440338,
+    "seen": 1796394531.6207397,
+    "ast_hash": "06ecdeee3cbe1e6625f9d808a5976686",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/masterdata.py": {
@@ -2316,15 +2316,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/MyPayslipsPage.tsx": {
-    "mtime": 1796372698.518993,
-    "seen": 1796373174.649826,
-    "ast_hash": "d66d56773b4ea121411aa854c69cb254",
+    "mtime": 1796389387.5189373,
+    "seen": 1796389604.6092422,
+    "ast_hash": "ef1a77c4b6ae96497a7ee419acfec53c",
     "semantic_hash": ""
   },
   "frontend/src/pages/PayrollPage.tsx": {
-    "mtime": 1796372698.518993,
-    "seen": 1796373174.6498919,
-    "ast_hash": "97c7979d40dce01e6b0ab786daa0cba2",
+    "mtime": 1796393902.4514976,
+    "seen": 1796394531.6205177,
+    "ast_hash": "0ce7d3dbb38ec017d92fc25d0ee8dc96",
     "semantic_hash": ""
   },
   "frontend/src/pages/SalarySection.tsx": {
@@ -2352,9 +2352,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/approvals/handlers.py": {
-    "mtime": 1796371878.8352895,
-    "seen": 1796373174.6510766,
-    "ast_hash": "1886b4787cf85deee1261a3bb03a4545",
+    "mtime": 1796395544.6552389,
+    "seen": 1796396296.064886,
+    "ast_hash": "d63eb7e918cfdf17048767690369ce80",
     "semantic_hash": ""
   },
   "frontend/src/pages/Goals.tsx": {
@@ -2832,15 +2832,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/PayAdjustments.tsx": {
-    "mtime": 1796372504.4972153,
-    "seen": 1796373174.649878,
-    "ast_hash": "4f83b1171c9a4c44b48f4ba00b97bf0e",
+    "mtime": 1796393862.2432199,
+    "seen": 1796394531.6205122,
+    "ast_hash": "1af49d2c52fe96a6c9da6ded015c5f77",
     "semantic_hash": ""
   },
   "frontend/src/pages/PayPolicy.tsx": {
-    "mtime": 1796372591.4545574,
-    "seen": 1796373174.6498854,
-    "ast_hash": "56dfe0c1fd1d387dd7ec5470c47cf70c",
+    "mtime": 1796393872.7872925,
+    "seen": 1796394531.6205134,
+    "ast_hash": "533fbeeddec1b1a3b80d7a04730e08a2",
     "semantic_hash": ""
   },
   "frontend/src/pages/Settlements.tsx": {
@@ -2856,15 +2856,15 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/adjustments.py": {
-    "mtime": 1796372954.8160825,
-    "seen": 1796373174.6549754,
-    "ast_hash": "de585781129e47189828ff5e5e7dff28",
+    "mtime": 1796393564.6902103,
+    "seen": 1796394531.6208422,
+    "ast_hash": "233f0d102d3d0521e4796cc3f5474c1a",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/policy.py": {
-    "mtime": 1796372045.394673,
-    "seen": 1796373174.655003,
-    "ast_hash": "dba1a822d39c01f95d0454fbde267664",
+    "mtime": 1796393234.4501328,
+    "seen": 1796394531.6208515,
+    "ast_hash": "1e7f39a461b43db8bf4bbbca6f1242d1",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/settlement.py": {
@@ -2874,9 +2874,9 @@
     "semantic_hash": ""
   },
   "tests/test_pay_policy.py": {
-    "mtime": 1796373055.2305226,
-    "seen": 1796373174.6557553,
-    "ast_hash": "23d8fbf1ed547d0644f5b4e781cf1736",
+    "mtime": 1796375137.2815168,
+    "seen": 1796375316.6911492,
+    "ast_hash": "fb4ce03bf7cea2ca57015b562030932e",
     "semantic_hash": ""
   },
   "frontend/src/pages/BonusCalculator.tsx": {
@@ -2886,15 +2886,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/PfReturns.tsx": {
-    "mtime": 1796372646.6787803,
-    "seen": 1796373174.6499193,
-    "ast_hash": "2ec378f4d233d1d788f545a2cedfd665",
+    "mtime": 1796375067.4361658,
+    "seen": 1796375316.689017,
+    "ast_hash": "5cb085669803eb5fdb9f990f4efc691d",
     "semantic_hash": ""
   },
   "frontend/src/pages/TaxSettings.tsx": {
-    "mtime": 1796372681.3559222,
-    "seen": 1796373174.6499782,
-    "ast_hash": "9537c583aab68973217acca0a76a3316",
+    "mtime": 1796375067.4371657,
+    "seen": 1796375316.68905,
+    "ast_hash": "57e4565128c546bce66b0ac2ce7648b4",
     "semantic_hash": ""
   },
   "frontend/src/pages/TerminationsPage.tsx": {
@@ -2904,27 +2904,195 @@
     "semantic_hash": ""
   },
   "migrations/versions/0029_tax_pf_terminations.py": {
-    "mtime": 1796371939.1974134,
-    "seen": 1796373174.6504352,
-    "ast_hash": "61b6089bcb4ac3a4a6def11a86ced052",
+    "mtime": 1796374895.428297,
+    "seen": 1796375316.6892486,
+    "ast_hash": "d0a83a1d4caddd38e8b8221043799458",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/lifecycle/terminations.py": {
-    "mtime": 1796371878.8362896,
-    "seen": 1796373174.6548088,
-    "ast_hash": "919dd75e63f0335e878e75fbb3fd0dcf",
+    "mtime": 1796374931.9714823,
+    "seen": 1796375316.6904097,
+    "ast_hash": "a16b89301f6f46e782f215dee62cb22a",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/fund.py": {
-    "mtime": 1796371486.4659786,
-    "seen": 1796373174.6549895,
-    "ast_hash": "44971fb2d3add708ecfb93ac82111c87",
+    "mtime": 1796376935.5584126,
+    "seen": 1796377111.727833,
+    "ast_hash": "313f6203c901cb75cde2560636594fe1",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/tax.py": {
-    "mtime": 1796371555.4280355,
-    "seen": 1796373174.6550477,
-    "ast_hash": "ec73f30f590a45d308037e01be35f1eb",
+    "mtime": 1796374977.210711,
+    "seen": 1796375316.690612,
+    "ast_hash": "c31723226ede5298074fef61c3700edf",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/PaymentDetailsSection.tsx": {
+    "mtime": 1796389434.8042035,
+    "seen": 1796389604.6092908,
+    "ast_hash": "fecb7fad6e72ef9762e3294f66fe883f",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/PaymentFiles.tsx": {
+    "mtime": 1796389365.7208147,
+    "seen": 1796389604.6092958,
+    "ast_hash": "1a690fbbeb3f0e32f141778b3a721e15",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/StatutoryReports.tsx": {
+    "mtime": 1796389387.5169375,
+    "seen": 1796389604.6093538,
+    "ast_hash": "97a603102cf41c467643cda559931533",
+    "semantic_hash": ""
+  },
+  "migrations/versions/0030_s2_payments_wppf.py": {
+    "mtime": 1796388841.9398682,
+    "seen": 1796389604.6096356,
+    "ast_hash": "14afb01945e25fb0b69de2199a8e8858",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/payroll/payments.py": {
+    "mtime": 1796388580.9934025,
+    "seen": 1796389604.6105983,
+    "ast_hash": "d9fa41b128a7865d5cf0e265358be6d3",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/payroll/statutory.py": {
+    "mtime": 1796389159.8746562,
+    "seen": 1796389604.6106365,
+    "ast_hash": "64014bdfbf7a3b652924e330e444e7a4",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/payroll/wppf.py": {
+    "mtime": 1796390990.8492293,
+    "seen": 1796391099.2357638,
+    "ast_hash": "70d9cd969a9ef98140c50bee804442d9",
+    "semantic_hash": ""
+  },
+  "tests/test_statutory.py": {
+    "mtime": 1796389159.8766563,
+    "seen": 1796389604.6111662,
+    "ast_hash": "d8578dd1a9586b601828755f0b53cbb3",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/JobHistorySection.tsx": {
+    "mtime": 1796392951.076582,
+    "seen": 1796394531.6204932,
+    "ast_hash": "2e182f663ee046e01d8a53b042aa4c78",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/LeaveEncashment.tsx": {
+    "mtime": 1796394952.221952,
+    "seen": 1796395029.5661683,
+    "ast_hash": "bcb49b8a30bb87a04caff57d2ad26623",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/RostersPage.test.ts": {
+    "mtime": 1796393957.8218822,
+    "seen": 1796394531.6205285,
+    "ast_hash": "1f36690b9c85112f36d044ef8018c664",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/RostersPage.tsx": {
+    "mtime": 1796394987.1923563,
+    "seen": 1796395029.5662084,
+    "ast_hash": "ea9400c79d21aa3b0adacc38a987da96",
+    "semantic_hash": ""
+  },
+  "migrations/versions/0031_s1_assignments.py": {
+    "mtime": 1796392717.038579,
+    "seen": 1796394531.6206002,
+    "ast_hash": "a81dbdd146660dc30ee38c3989039e77",
+    "semantic_hash": ""
+  },
+  "migrations/versions/0032_s1_rosters_overtime.py": {
+    "mtime": 1796393305.2915595,
+    "seen": 1796394531.6206017,
+    "ast_hash": "d2d438ca0d47f6dcb4f15d1c64f13113",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/attendance/overtime.py": {
+    "mtime": 1796393507.0858335,
+    "seen": 1796394531.6207232,
+    "ast_hash": "5c5bd7952746b8b312cb16ac4ea6d570",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/attendance/rosters.py": {
+    "mtime": 1796393507.0838337,
+    "seen": 1796394531.6207242,
+    "ast_hash": "b7886f435070daf5eae955235cc84831",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/employees/history.py": {
+    "mtime": 1796392832.5440338,
+    "seen": 1796394531.6207418,
+    "ast_hash": "2a4be8e990595a6a12f8a0ef3d20a989",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/employees/tasks.py": {
+    "mtime": 1796392317.1019356,
+    "seen": 1796394531.620749,
+    "ast_hash": "479009686cb057d999f6333b0c6e67d1",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/payroll/encashment.py": {
+    "mtime": 1796393585.8483498,
+    "seen": 1796394531.6208448,
+    "ast_hash": "dec44921c78d9b3509756b59c40e9779",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/payroll/locks.py": {
+    "mtime": 1796392276.393986,
+    "seen": 1796394531.6208467,
+    "ast_hash": "b9fbc5ea0a2f09fe50c43f1e9e9a6ced",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/payroll/overtime.py": {
+    "mtime": 1796395544.6552389,
+    "seen": 1796396296.0651844,
+    "ast_hash": "50ac6144ee49756eab64ab9a9e093458",
+    "semantic_hash": ""
+  },
+  "tests/test_history.py": {
+    "mtime": 1796392525.579053,
+    "seen": 1796394531.6209455,
+    "ast_hash": "da6c35755bf1309fda97e56943fc4faf",
+    "semantic_hash": ""
+  },
+  "tests/test_s1_time.py": {
+    "mtime": 1796393754.5894823,
+    "seen": 1796394531.620978,
+    "ast_hash": "5845599d66c7885bad752b7eb38b9233",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/LeaveAdjustmentsPage.tsx": {
+    "mtime": 1796395813.790857,
+    "seen": 1796396296.0644553,
+    "ast_hash": "8df97e0cb90a64b6d666d77c5bc0541f",
+    "semantic_hash": ""
+  },
+  "migrations/versions/0033_leave_credits.py": {
+    "mtime": 1796395631.9000976,
+    "seen": 1796396296.064673,
+    "ast_hash": "0846fbdfbf9ef408eba4af5cf2130e28",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/leave/credits.py": {
+    "mtime": 1796395508.4518793,
+    "seen": 1796396296.0650826,
+    "ast_hash": "bbdd5459c295a30ea0ca7e286de338c6",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/leave/tasks.py": {
+    "mtime": 1796395587.621663,
+    "seen": 1796396296.065094,
+    "ast_hash": "ee2547248724e21202874f4cebe804c7",
+    "semantic_hash": ""
+  },
+  "tests/test_leave_credits.py": {
+    "mtime": 1796396233.5588152,
+    "seen": 1796396296.0654538,
+    "ast_hash": "433b5719ee0bd8f351dddf30ebc9f2a8",
     "semantic_hash": ""
   }
 }

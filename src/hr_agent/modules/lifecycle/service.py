@@ -20,8 +20,10 @@ from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.assets import service as assets
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.employees import history
 from hr_agent.modules.lifecycle.templates import NOTICE_DAYS, OWNER_DEPARTMENTS, PROBATION_DAYS, TEMPLATES
 from hr_agent.modules.notifications import service as notifications
+from hr_agent.modules.payroll import locks
 
 MAX_BACKDATE_DAYS = 60
 MAX_TRANSFER_LEAD_DAYS = 90
@@ -280,8 +282,12 @@ async def _complete_workflow(s: AsyncSession, ctx: HRRequestContext, wid: int, k
         to_mgr = (await s.execute(text("select id from hr.employees where code=:c"), {"c": params["to_manager"]})).scalar() if params.get("to_manager") else emp["manager_id"]
         await s.execute(text("insert into hr.employment_history (employee_id, event_type, effective_date, from_department_id, to_department_id, note) values (:i,'transfer',:d,:f,:t,'Transfer completed')"),
                         {"i": emp_id, "d": date.fromisoformat(params["effective_date"]), "f": emp["department_id"], "t": to_dept})
-        await s.execute(text("update hr.employees set department_id=:d, manager_id=:m where id=:i"), {"d": to_dept, "m": to_mgr, "i": emp_id})
-        msg = f"The transfer of {emp['code']} is complete."
+        eff = date.fromisoformat(params["effective_date"])
+        moved = await locks.is_closed(s, eff)
+        if moved:  # finished after that month closed: the job record changes from today instead (pay is not affected by department or manager)
+            eff = clock.today()
+        await history.record(s, emp_id, eff, "transfer", {"department_id": to_dept, "manager_id": to_mgr})
+        msg = f"The transfer of {emp['code']} is complete" + (f", recorded from {eff.isoformat()} because the planned month is closed." if moved else ".")
     starter = (await s.execute(text("select started_by_id from hr.workflows where id=:w"), {"w": wid})).scalar()
     await notifications.notify_many(s, [starter, emp["manager_id"]], "workflow", f"{kind.capitalize()} completed", msg, f"workflow:{wid}")
     s.add(_audit(ctx, f"lifecycle.{kind}_completed", emp["code"], {"workflow_id": wid}))

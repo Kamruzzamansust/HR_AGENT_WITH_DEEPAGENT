@@ -21,6 +21,7 @@ from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
 from hr_agent.modules.announcements import service as announcements
 from hr_agent.modules.approvals import service as approvals
+from hr_agent.modules.employees import tasks as employee_tasks
 from hr_agent.modules.grievances import service as grievances
 from hr_agent.modules.lifecycle import service as lifecycle
 from hr_agent.modules.lifecycle import terminations
@@ -312,6 +313,9 @@ def test_transfer_validation_and_end_to_end(c):
     assert decide(c, ap).json()["status"] == "approved"
     assert q("select d.code from hr.employees e join hr.departments d on d.id=e.department_id where e.id=:i", i=eid) == [("ENG",)]  # unchanged until the last task
     finish_all_tasks(c, "EMP-TST1", "transfer")
+    # dated 2026-12-15: the job record changes then (the daily job applies it); the history answers for both days
+    assert q("select d.code from hr.employees e join hr.departments d on d.id=e.department_id where e.id=:i", i=eid) == [("ENG",)]
+    employee_tasks.run(today=date(2026, 12, 15))
     row = q("select d.code, m.code from hr.employees e join hr.departments d on d.id=e.department_id join hr.employees m on m.id=e.manager_id where e.id=:i", i=eid)[0]
     assert row == ("SAL", new_mgr)
     assert q("select count(*) from hr.employment_history where employee_id=:i and event_type='transfer'", i=eid)[0][0] == 1
@@ -639,6 +643,34 @@ def test_a_termination_request_can_be_declined_or_withdrawn(c):
     rows = c.get("/api/v1/terminations", headers=hdr(c, MANAGER)).json()
     assert {x["status"] for x in rows if x["employee_code"] == "EMP-TST9"} == {"declined", "withdrawn"}
     assert c.get("/api/v1/terminations", headers=hdr(c, EMPLOYEE)).status_code == 403
+
+
+def test_an_hr_managers_termination_is_decided_by_another_hr_manager_and_hidden_from_them(c):
+    mgr = ctx_of(MANAGER)
+    mgr_code = q("select code from hr.employees where id=:i", i=mgr.employee_id)[0][0]
+    eid = make_employee("EMP-TST6", manager_code=mgr_code, user=True)
+    with get_engine().begin() as conn:
+        conn.execute(text("update hr.users set role='hr_manager' where employee_id=:e"), {"e": eid})
+    uid = q("select id from hr.users where employee_id=:e", e=eid)[0][0]
+    subject = HRRequestContext(tenant_id="meghna", user_id=str(uid), employee_id=eid, role="hr_manager", department_id=None, email="emp-tst6@meghnadigital.example")
+    t = call(c, terminations.request, mgr, "EMP-TST6", "performance", "Targets missed for three review cycles in a row, documented.", date(2026, 12, 31), "worked")
+    assert all(x["id"] != t["id"] for x in call(c, terminations.listing, subject))  # never sees a request about themselves
+    with pytest.raises((Forbidden, NotFound)):  # HR managers do not review; an HR executive about themselves gets NotFound
+        call(c, terminations.review, subject, t["id"], "forward", "my own")
+    others = q("select u.employee_id from hr.users u join hr.employees e on e.id=u.employee_id where u.role='hr_manager' and u.is_active "
+               "and e.status in ('active','probation') and u.employee_id <> all(:x)", x=[eid, mgr.employee_id, ctx_of(HR_EXEC).employee_id])
+    if not others:
+        with pytest.raises(Invalid, match="escalate"):
+            call(c, terminations.review, ctx_of(HR_EXEC), t["id"], "forward", "checked the file")
+        return
+    fw = call(c, terminations.review, ctx_of(HR_EXEC), t["id"], "forward", "checked the file")
+    approver = q("select approver_id from approval.requests where id=:i", i=fw["approval_id"])[0][0]
+    assert approver not in (eid, mgr.employee_id) and approver in {o[0] for o in others}
+    assert all(x["id"] != fw["approval_id"] for x in call(c, approvals.list_pending, subject))
+
+
+def test_people_can_be_filtered_by_terminated(c):
+    assert c.get("/api/v1/employees", params={"status": "terminated"}, headers=hdr(c, HR_EXEC)).status_code == 200
 
 
 def test_tool_sets_by_role_and_no_tool_completes_resolves_or_publishes():

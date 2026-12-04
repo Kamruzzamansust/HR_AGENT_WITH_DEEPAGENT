@@ -9,12 +9,11 @@ Revises: 0028
 Create Date: 2026-12-04 14:11:37.122145
 
 """
+import json
 from typing import Sequence, Union
 
-from alembic import op
 import sqlalchemy as sa
-import json
-
+from alembic import op
 from sqlalchemy.dialects import postgresql
 
 # Copied, not imported, so the migration stays as it was when written.

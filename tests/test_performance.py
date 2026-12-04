@@ -19,6 +19,7 @@ from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
 from hr_agent.modules.approvals import service as approvals
+from hr_agent.modules.employees import tasks as employee_tasks
 from hr_agent.modules.performance import rules, service
 
 TODAY = date(2026, 11, 27)
@@ -349,6 +350,9 @@ def test_an_eligible_promotion_goes_through_approval_and_changes_designation_and
     agent_view = next(p for p in call(c, approvals.list_pending, ctx_of(HR_MANAGER), for_agent=True) if p["id"] == r["approval_id"])
     assert not {"current_gross", "new_gross", "pay_band", "employee_name"} & set(agent_view)
     assert decide(c, r["approval_id"]).status_code == 200
+    # effective in a week: the job record changes on that day (the daily job applies it)
+    assert q("select d.title from hr.designations d join hr.employees e on e.designation_id=d.id where e.id=:i", i=eid)[0][0] == "Software Engineer"
+    employee_tasks.run(today=TODAY + timedelta(days=7))
     assert q("select d.title from hr.designations d join hr.employees e on e.designation_id=d.id where e.id=:i", i=eid)[0][0] == "Senior Software Engineer"
     st = q("select gross, basic, house_rent, medical, conveyance, effective_from from hr.salary_structures where employee_id=:i", i=eid)[0]
     assert st[0] == 100000 and st[1:5] == (60000, 30000, 5000, 5000) and st[5] == TODAY + timedelta(days=7)

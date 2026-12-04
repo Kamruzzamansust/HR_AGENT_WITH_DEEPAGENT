@@ -2,7 +2,8 @@
 
 1. A manager asks to end a direct report's employment (reason, details, last working day, notice worked or paid in lieu). Status `requested`.
 2. An HR colleague reviews it: forwards it to the HR manager through the approval engine (`forwarded`) or declines it with a note (`declined`).
-   When the person is themselves an HR manager, their own line manager decides instead, so no one decides their own termination.
+   When the person or the requester is an HR manager, another active HR manager is named to decide, so neither sees it in their inbox
+   nor decides it; with no such person, HR escalates outside the system. HR never sees a request about themselves.
 3. On approval the exit date and an employment-history 'termination' row are recorded and the offboarding checklist opens with the separation type
    (misconduct gives 'dismissal', any other reason 'termination'). The employee becomes 'terminated' when the last checklist task is done.
 The requester can withdraw while it is still open. The assistant has no tool here: ending someone's employment is a people decision.
@@ -38,7 +39,7 @@ def _audit(ctx: HRRequestContext, action: str, target: str, meta: dict | None = 
 
 
 async def _hr_people(s: AsyncSession) -> list[int]:
-    return list((await s.execute(text("select employee_id from hr.users where role in ('hr_executive','hr_manager')"))).scalars())
+    return list((await s.execute(text("select employee_id from hr.users where role in ('hr_executive','hr_manager') and is_active"))).scalars())
 
 
 async def request(ctx: HRRequestContext, employee_code: str, reason: str, details: str, last_working_day: date, notice: str) -> dict:
@@ -75,8 +76,9 @@ async def request(ctx: HRRequestContext, employee_code: str, reason: str, detail
 
 
 def _scope(ctx: HRRequestContext) -> tuple[str, dict]:
+    """HR sees every request except one about themselves; a manager sees the ones they made."""
     if "lifecycle.read_all" in rbac.PERMISSIONS.get(ctx.role, set()):
-        return "true", {}
+        return "t.employee_id <> :me", {"me": ctx.employee_id}
     rbac.authorize(ctx, "lifecycle.request_termination")
     return "t.requested_by_id = :me", {"me": ctx.employee_id}
 
@@ -96,8 +98,9 @@ async def listing(ctx: HRRequestContext) -> list[dict]:
 
 
 async def _open(s: AsyncSession, tid: int):
-    t = (await s.execute(text("select t.id, t.employee_id, t.requested_by_id, t.reason, t.status, t.approval_id, e.code, e.manager_id, u.role "
-                              "from hr.terminations t join hr.employees e on e.id=t.employee_id left join hr.users u on u.employee_id=e.id where t.id=:i for update of t"),
+    t = (await s.execute(text("select t.id, t.employee_id, t.requested_by_id, t.reason, t.status, t.approval_id, e.code, e.manager_id, u.role, ru.role requester_role "
+                              "from hr.terminations t join hr.employees e on e.id=t.employee_id left join hr.users u on u.employee_id=e.id "
+                              "left join hr.users ru on ru.employee_id=t.requested_by_id where t.id=:i for update of t"),
                          {"i": tid})).mappings().first()
     if not t:
         raise NotFound("Termination request not found")
@@ -117,14 +120,18 @@ async def review(ctx: HRRequestContext, tid: int, decision: str, hr_note: str) -
         if t["status"] != "requested":
             raise Conflict(f"This request is already {t['status']}.")
         if ctx.employee_id in (t["employee_id"], t["requested_by_id"]):
-            raise NotAllowed("Another HR colleague must review this request.")
+            raise NotFound("Termination request not found") if ctx.employee_id == t["employee_id"] else NotAllowed("Another HR colleague must review this request.")
         approval_id, status = None, "declined"
         if decision == "forward":
             approver = None
-            if t["role"] == "hr_manager":  # nobody decides their own termination
-                approver = t["manager_id"]
-                if approver is None or approver == ctx.employee_id:
-                    raise Invalid("This person is an HR manager with no other line manager to decide; escalate outside the system.")
+            if "hr_manager" in (t["role"], t["requester_role"]):
+                # the person or the requester is an HR manager: name another one, so neither sees it in their inbox nor decides it
+                approver = (await s.execute(text(
+                    "select u.employee_id from hr.users u join hr.employees e on e.id=u.employee_id where u.role='hr_manager' and u.is_active "
+                    "and e.status in ('active','probation') and u.employee_id <> all(:x) order by u.employee_id limit 1"),
+                    {"x": [t["employee_id"], t["requested_by_id"], ctx.employee_id]})).scalar()
+                if approver is None:
+                    raise Invalid("No other HR manager can decide this request; escalate it outside the system.")
             req = await approvals.create(s, type_="termination", payload={"termination_id": tid, "employee_code": t["code"], "reason": t["reason"]},
                                          requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=approver)
             approval_id, status = req.id, "forwarded"
@@ -155,11 +162,12 @@ async def withdraw(ctx: HRRequestContext, tid: int) -> dict:
 # ---- approval-engine handlers ---------------------------------------------------------------------------------------------------------
 async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     tid = req.payload["termination_id"]
-    t = (await s.execute(text("select id, employee_id, reason, last_working_day, notice, status from hr.terminations where id=:i for update"), {"i": tid})).mappings().one()
+    t = (await s.execute(text("select id, employee_id, requested_by_id, reason, last_working_day, notice, status from hr.terminations where id=:i for update"),
+                         {"i": tid})).mappings().one()
     if t["status"] != "forwarded":
         raise Conflict(f"This termination request is {t['status']}; nothing to approve.")
-    if approver_id == t["employee_id"]:
-        raise NotAllowed("You cannot decide your own termination.")
+    if approver_id in (t["employee_id"], t["requested_by_id"]):
+        raise NotAllowed("Neither the person nor the requester decides this termination.")
     emp = await lifecycle._employee(s, req.payload["employee_code"], lock=True)
     if emp["status"] not in ("active", "probation"):
         raise Conflict(f"{emp['code']} is now '{emp['status']}'.")

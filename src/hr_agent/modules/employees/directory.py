@@ -12,14 +12,15 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hr_agent.agents.context import HRRequestContext
-from hr_agent.core import crypto, db, rbac
+from hr_agent.core import clock, crypto, db, rbac
 from hr_agent.core.errors import Conflict, Invalid, NotFound
 from hr_agent.core.pagination import PageParams
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.employees import history
 from hr_agent.modules.employees.service import PHONE
 
 CURRENT = ("active", "probation", "onboarding")
-STATUSES = ("active", "probation", "onboarding", "resigned")
+STATUSES = ("active", "probation", "onboarding", "resigned", "terminated")
 EDITABLE = ("full_name", "phone", "work_location", "shift_id", "probation_end", "contract_end")  # anything else changes through a workflow
 
 _COLS = ("e.id, e.code, e.full_name, e.email, d.code dept_code, d.name dept, g.title designation, m.code manager_code, m.full_name manager, "
@@ -164,6 +165,8 @@ async def insert(s, ctx: HRRequestContext, data: dict) -> dict:
          "join": data["join_date"], "etype": data["employment_type"], "cend": data.get("contract_end"),
          "nid": crypto.encrypt(data.get("nid_number") or ""), "tin": crypto.encrypt(data.get("tin_number") or ""),
          "acct": crypto.encrypt(data.get("bank_account") or ""), "idx": crypto.blind_index(data.get("bank_account"))})).scalar_one()
+    await history.start(s, eid, data["join_date"], {"department_id": dept, "designation_id": desig, "manager_id": mgr, "shift_id": shift,
+                                                     "work_location": data["work_location"].strip()})
     s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="employee.create", target=f"employee:{eid}", status="ok", meta={"code": code}))
     return {"employee_id": eid, "employee_code": code, "status": "onboarding",
             "warnings": ["Another employee has the same bank account. The payroll check will flag it until it is corrected."] if shared else [],
@@ -186,8 +189,14 @@ async def update(ctx: HRRequestContext, code: str, changes: dict) -> dict:
             raise NotFound(f"No employee {code}.")
         if "shift_id" in changes:
             await _ref_id(s, "select id from hr.shifts where id=:v", changes["shift_id"], "shift")
-        sets = ", ".join(f"{k}=:{k}" for k in changes)
-        await s.execute(text(f"update hr.employees set {sets} where id=:id"), {**changes, "id": eid})  # keys come from EDITABLE only
+        job = {k: changes.pop(k) for k in ("shift_id", "work_location") if k in changes}
+        if job:  # part of the dated job record: changes from today (from the first day for someone not yet joined)
+            join = (await s.execute(text("select join_date from hr.employees where id=:i"), {"i": eid})).scalar()
+            await history.record(s, eid, max(clock.today(), join), "shift_change" if set(job) == {"shift_id"} else "correction", job)
+        if changes:
+            sets = ", ".join(f"{k}=:{k}" for k in changes)
+            await s.execute(text(f"update hr.employees set {sets} where id=:id"), {**changes, "id": eid})  # keys come from EDITABLE only
+        changes = {**changes, **job}
         s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="employee.update", target=f"employee:{eid}", status="ok",
                          meta={"fields": sorted(changes)}))
     return await profile(ctx, code)

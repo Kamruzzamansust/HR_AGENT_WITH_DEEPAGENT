@@ -8,6 +8,7 @@ export default function MyPayslipsPage() {
   const tax = useQuery({ queryKey: ["payslips", "tax"], queryFn: api.myTax });
   const bdt = (n?: number) => (n ?? 0).toLocaleString("en-BD");
   const open = useMutation({ mutationFn: (s: { year: number; month: number }) => api.openProtected(api.payslipPdfPath(s.year, s.month)) });
+  const cert = useMutation({ mutationFn: (year: string) => api.openProtected(api.myTaxCertificatePath(year)) });
   return (
     <div className="page">
       <h2>My payslips</h2>
@@ -36,6 +37,8 @@ export default function MyPayslipsPage() {
             <p>Tax for the year: <strong>{bdt(tax.data.tax)} BDT</strong> · deducted so far: {bdt(tax.data.deducted_so_far)} BDT over {tax.data.months_paid} month(s).</p>
           </> : null}
           <p className="muted">{tax.data.note} To declare an investment, or if your category is wrong, contact payroll.</p>
+          <div className="buttons"><button disabled={cert.isPending} onClick={() => cert.mutate(tax.data.tax_year)}>Tax deduction certificate {tax.data.tax_year}</button></div>
+          {cert.isError && <p className="error">{errorText(cert.error)}</p>}
         </section>
       )}
     </div>

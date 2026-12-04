@@ -4,7 +4,7 @@ import * as api from "../api";
 import { errorText, humanize, isoDay } from "../format";
 import type { LeaveCheck, LeaveIn, Me } from "../types";
 
-const TYPES = ["annual", "casual", "sick", "maternity", "paternity", "unpaid"];
+export const TYPES = ["annual", "casual", "sick", "maternity", "paternity", "unpaid", "compensatory"];
 
 export default function LeavePage({ user }: { user: Me }) {
   const qc = useQueryClient();
@@ -28,6 +28,7 @@ export default function LeavePage({ user }: { user: Me }) {
         )}
       </section>
       <ApplyForm onSubmitted={refresh} />
+      <CompDays onSent={refresh} />
       <section>
         <h3>My requests</h3>
         {cancel.isError && <p className="error">{errorText(cancel.error)}</p>}
@@ -120,6 +121,43 @@ function TeamCalendar() {
             <tr key={`${a.employee_code}-${a.start_date}`}><td>{a.employee_name} <span className="muted">{a.employee_code}</span></td><td>{a.start_date}</td><td>{a.end_date}</td><td>{humanize(a.status)}</td></tr>
           ))}</tbody>
         </table>
+      )}
+    </section>
+  );
+}
+
+/** Worked on a weekly holiday, public holiday or rostered day off: ask for a compensatory leave day (the line manager approves). */
+function CompDays({ onSent }: { onSent: () => void }) {
+  const q = useQuery({ queryKey: ["leave", "credits"], queryFn: api.myCredits });
+  const [f, setF] = useState({ work_date: "", note: "" });
+  const go = useMutation({
+    mutationFn: () => api.claimCompDay({ work_date: f.work_date, note: f.note.trim() || undefined }),
+    onSuccess: () => { setF({ work_date: "", note: "" }); onSent(); },
+  });
+  if (q.isPending) return null;
+  if (q.isError) return <p className="error">{errorText(q.error)}</p>;
+  const d = q.data;
+  return (
+    <section>
+      <h3>Compensatory days</h3>
+      {d.offered ? (
+        <>
+          <p className="muted">Worked on a weekly holiday, a public holiday or a rostered day off? Ask for a leave day instead of overtime pay.
+            You need at least {Math.round((d.min_worked_minutes ?? 0) / 6) / 10} hours in attendance that day; the day lapses {d.expires_after_days} days after it was worked.</p>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); go.mutate(); }}>
+            <label>Day worked<input type="date" required max={isoDay(new Date())} value={f.work_date} onChange={(e) => { go.reset(); setF({ ...f, work_date: e.target.value }); }} /></label>
+            <label className="wide">Note (optional)<input maxLength={200} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></label>
+            <div className="buttons"><button className="primary" disabled={go.isPending}>Ask for a compensatory day</button></div>
+            {go.isError && <p className="error wide">{errorText(go.error)}</p>}
+            {go.isSuccess && <p className="wide" role="status">Sent to your {go.data.approver}. If approved, use it by {go.data.expires_on}.</p>}
+          </form>
+        </>
+      ) : <p className="muted">The company does not offer compensatory leave.</p>}
+      {d.credits.length > 0 && (
+        <table className="grid"><thead><tr><th>For</th><th>Type</th><th>Days</th><th>Status</th><th>Use by</th><th>Left</th></tr></thead>
+          <tbody>{d.credits.map((c) => (
+            <tr key={c.id}><td>{c.work_date ? `Worked ${c.work_date}` : c.reason}</td><td>{humanize(c.leave_type)}</td><td>{c.days}</td><td>{humanize(c.status)}</td>
+              <td>{c.expires_on ?? (c.year ? `${c.year}` : "")}</td><td>{c.days_left ?? ""}</td></tr>))}</tbody></table>
       )}
     </section>
   );

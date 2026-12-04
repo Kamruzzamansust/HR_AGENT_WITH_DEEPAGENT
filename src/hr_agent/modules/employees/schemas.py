@@ -132,3 +132,45 @@ class HolidayIn(BaseModel):
 class SkillIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     category: str = Field(min_length=2, max_length=30)
+
+
+class JobOn(BaseModel):
+    """A person's job on a date, from the effective-dated record. `gross` only for people who may read pay (and for the person)."""
+    employee_code: str
+    full_name: str | None = None
+    department_code: str | None = None
+    department: str | None = None
+    designation: str | None = None
+    manager_code: str | None = None
+    manager: str | None = None
+    shift: str | None = None
+    work_location: str | None = None
+    since: str | None = None
+    change: str | None = None
+    gross: int | None = None
+
+
+class PersonOn(JobOn):
+    date: str
+    employed: bool
+    pay_policy_version: int | None = None
+    note: str | None = None
+
+
+class OrgOn(BaseModel):
+    date: str
+    people: list[JobOn]
+    pay_policy_version: int | None
+    note: str
+
+
+class JobRecord(BaseModel):
+    valid_from: str
+    valid_to: str | None
+    department: str | None
+    designation: str | None
+    manager_code: str | None
+    manager: str | None
+    shift: str | None
+    work_location: str
+    change: str

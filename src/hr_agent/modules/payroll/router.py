@@ -2,12 +2,12 @@
 Slips are personal data: no caching, and an employee can only ever fetch their own."""
 from datetime import date
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import PlainTextResponse, Response
 
 from hr_agent.agents.context import HRRequestContext
-from hr_agent.api.deps import current_ctx
-from hr_agent.modules.payroll import adjustments, compensation, fund, policy, service, settlement, slip, tax
+from hr_agent.api.deps import current_ctx, read_capped
+from hr_agent.modules.payroll import adjustments, compensation, encashment, fund, payments, policy, service, settlement, slip, statutory, tax, wppf
 from hr_agent.modules.payroll.policy import Policy
 from hr_agent.modules.payroll.schemas import (
     AdjustmentIn,
@@ -16,13 +16,22 @@ from hr_agent.modules.payroll.schemas import (
     BonusIn,
     BonusOut,
     DiscrepancyReport,
+    EncashmentIn,
+    EncashmentOut,
+    PaymentDetailsOut,
+    PaymentDetailsProposed,
+    PaymentFileIn,
+    PaymentFileRequested,
+    PaymentFileRow,
     Period,
     PfReturnIn,
+    PfReturnProposed,
     PfReturnRow,
     PolicyOut,
     PolicySaved,
     PreviewOut,
     ProvidentFundOut,
+    ReconcileOut,
     RevisionIn,
     RevisionOut,
     RunStep,
@@ -39,6 +48,9 @@ from hr_agent.modules.payroll.schemas import (
     TaxProjection,
     TaxYearRow,
     TaxYearSaved,
+    WppfIn,
+    WppfRow,
+    WppfShare,
 )
 
 router = APIRouter(prefix="/api/v1", tags=["payroll"])
@@ -137,6 +149,19 @@ async def policy_preset(name: str, ctx: HRRequestContext = Depends(current_ctx))
     return policy.read_preset(ctx, name)
 
 
+@router.get("/payroll/leave-encashment", response_model=EncashmentOut)
+async def leave_encashment(year: int, response: Response, ctx: HRRequestContext = Depends(current_ctx)):
+    """Read-only: each person's encashable days and amount for a closed leave year."""
+    response.headers.update(_NO_STORE)
+    return await encashment.calculate(ctx, year)
+
+
+@router.post("/payroll/leave-encashment", status_code=201, response_model=AdjustmentProposed)
+async def send_leave_encashment(body: EncashmentIn, ctx: HRRequestContext = Depends(current_ctx)):
+    """Sends the lines as one adjustment for a draft month; the HR manager approves it."""
+    return await encashment.send(ctx, body.year, body.pay_year, body.pay_month)
+
+
 @router.post("/payroll/bonuses/calculate", response_model=BonusOut)
 async def calculate_bonus(body: BonusIn, response: Response, ctx: HRRequestContext = Depends(current_ctx)):
     """Read-only: works out each person's bonus under the pay policy. Sending it is a separate adjustment request."""
@@ -170,9 +195,91 @@ async def pf_returns(ctx: HRRequestContext = Depends(current_ctx)):
     return await fund.returns(ctx)
 
 
-@router.post("/payroll/pf-returns", status_code=201, response_model=PfReturnRow)
-async def credit_pf_return(body: PfReturnIn, ctx: HRRequestContext = Depends(current_ctx)):
-    return await fund.credit_year(ctx, body.fund_year, body.rate)
+@router.post("/payroll/pf-returns", status_code=201, response_model=PfReturnProposed)
+async def propose_pf_return(body: PfReturnIn, ctx: HRRequestContext = Depends(current_ctx)):
+    """Sends the year's return to an HR manager; it is credited only once approved."""
+    return await fund.propose_return(ctx, body.fund_year, body.rate)
+
+
+def _file(name: str, data: bytes | str, media: str, inline: bool = False) -> Response:
+    return Response(data, media_type=media, headers={**_NO_STORE, "Content-Disposition": f'{"inline" if inline else "attachment"}; filename="{name}"'})
+
+
+@router.get("/payroll/payment-details/{code}", response_model=PaymentDetailsOut)
+async def payment_details(code: str, response: Response, ctx: HRRequestContext = Depends(current_ctx)):
+    """How the person is paid; account and wallet numbers to the last four."""
+    response.headers.update(_NO_STORE)
+    return await payments.view(ctx, code)
+
+
+@router.post("/payroll/payment-details/{code}", status_code=201, response_model=PaymentDetailsProposed)
+async def change_payment_details(code: str, body: payments.DetailsIn, ctx: HRRequestContext = Depends(current_ctx)):
+    """A change is a request for the HR manager; nothing changes until it is approved."""
+    return await payments.propose_change(ctx, code, body)
+
+
+@router.get("/payroll/payment-files", response_model=list[PaymentFileRow])
+async def payment_files(year: int, month: int, ctx: HRRequestContext = Depends(current_ctx)):
+    return await payments.files(ctx, year, month)
+
+
+@router.post("/payroll/payment-files", status_code=201, response_model=PaymentFileRequested)
+async def request_payment_file(body: PaymentFileIn, ctx: HRRequestContext = Depends(current_ctx)):
+    return await payments.request_file(ctx, body.year, body.month, body.kind)
+
+
+@router.get("/payroll/payment-files/{file_id}/download")
+async def download_payment_file(file_id: int, ctx: HRRequestContext = Depends(current_ctx)):
+    """Once, by the requester, after approval."""
+    name, data = await payments.download(ctx, file_id)
+    return _file(name, data, "text/csv")
+
+
+@router.get("/payroll/tax-certificates/{tax_year}/{code}")
+async def tax_certificate(tax_year: str, code: str, ctx: HRRequestContext = Depends(current_ctx)):
+    name, data = await statutory.certificate(ctx, tax_year, code)
+    return _file(name, data, "application/pdf", inline=True)
+
+
+@router.get("/payroll/tax-statement")
+async def tax_statement(tax_year: str, month: int | None = Query(default=None, ge=1, le=12), ctx: HRRequestContext = Depends(current_ctx)):
+    name, data = await statutory.statement(ctx, tax_year, month)
+    return _file(name, data, "text/csv")
+
+
+@router.get("/payroll/journal")
+async def journal(year: int, month: int, ctx: HRRequestContext = Depends(current_ctx)):
+    name, data = await statutory.journal(ctx, year, month)
+    return _file(name, data, "text/csv")
+
+
+@router.post("/payroll/reconcile", response_model=ReconcileOut)
+async def reconcile(request: Request, year: int, month: int, tolerance: int = 0, ctx: HRRequestContext = Depends(current_ctx)):
+    """Body is the old payroll's CSV (Content-Type: text/csv): employee_code and any of gross, tax, net_pay... Nothing is stored."""
+    return await statutory.reconcile(ctx, year, month, await read_capped(request, statutory.MAX_UPLOAD), tolerance)
+
+
+@router.get("/payroll/wppf", response_model=list[WppfRow])
+async def wppf_years(ctx: HRRequestContext = Depends(current_ctx)):
+    return await wppf.listing(ctx)
+
+
+@router.post("/payroll/wppf", status_code=201, response_model=WppfRow)
+async def propose_wppf(body: WppfIn, ctx: HRRequestContext = Depends(current_ctx)):
+    """Sends the year's fund to an HR manager; shares are recorded only once approved. Nothing is paid here."""
+    return await wppf.propose(ctx, body.fund_year, body.net_profit)
+
+
+@router.get("/payroll/wppf/{wppf_id}/shares", response_model=list[WppfShare])
+async def wppf_shares(wppf_id: int, response: Response, ctx: HRRequestContext = Depends(current_ctx)):
+    response.headers.update(_NO_STORE)
+    return await wppf.shares(ctx, wppf_id)
+
+
+@router.get("/payslips/me/tax-certificate/{tax_year}")
+async def my_tax_certificate(tax_year: str, ctx: HRRequestContext = Depends(current_ctx)):
+    name, data = await statutory.certificate(ctx, tax_year)
+    return _file(name, data, "application/pdf", inline=True)
 
 
 @router.get("/payslips/me/tax", response_model=TaxProjection)

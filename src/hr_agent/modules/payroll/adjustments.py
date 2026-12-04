@@ -24,10 +24,11 @@ from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import policy
 from hr_agent.modules.payroll.compensation import _approver
 
-EARNINGS = ("festival_bonus", "performance_bonus", "profit_bonus", "arrear", "other_earning")
+EARNINGS = ("festival_bonus", "performance_bonus", "profit_bonus", "leave_encashment", "arrear", "other_earning")
 DEDUCTIONS = ("recovery",)
 KINDS = EARNINGS + DEDUCTIONS
-GATED = ("festival_bonus", "performance_bonus", "profit_bonus")  # only when the pay policy offers them
+GATED = ("festival_bonus", "performance_bonus", "profit_bonus", "leave_encashment")  # only when the pay policy offers them
+ALWAYS_APPROVED_BY_HR = ("leave_encashment",)  # the HR manager decides these whatever the amount
 MAX_LINES = 500
 MAX_AMOUNT = 10_000_000
 
@@ -77,14 +78,17 @@ async def propose(ctx: HRRequestContext, year: int, month: int, kind: str, note:
             raise NotAllowed("You cannot ask for an adjustment to your own pay.")
         amounts = [{"code": c, "amount": a} for (_, a), c in zip(lines, codes)]
         payload = {"year": year, "month": month, "kind": kind, "note": note, "lines": amounts, "total": sum(a for _, a in lines)}
-        needs_approval = pol.adjustment_approval_above == 0 or any(a > pol.adjustment_approval_above for _, a in lines)
+        # the limit is per person per month across requests, so splitting an amount does not avoid approval
+        before = dict((await s.execute(text("select employee_id, sum(amount) from hr.payroll_adjustments where year=:y and month=:m and status in ('pending','approved') "
+                                            "and employee_id = any(:ids) group by 1"), {"y": year, "m": month, "ids": list(rows.values())})).all())
+        approvers = {eid: await _approver(s, eid) for eid in rows.values()}
+        if any(approvers.values()) and len(rows) > 1:
+            raise Invalid("Put an HR manager's adjustment in a request of its own: it goes to their reporting manager.")
+        needs_approval = (pol.adjustment_approval_above == 0 or kind in ALWAYS_APPROVED_BY_HR or any(approvers.values())  # an HR manager's pay change is always decided by another person
+                          or any(before.get(rows[c], 0) + a > pol.adjustment_approval_above for (_, a), c in zip(lines, codes)))
         req, approver = None, None
         if needs_approval:
-            for eid in rows.values():
-                if (a := await _approver(s, eid)) is not None:
-                    if len(rows) > 1:
-                        raise Invalid("Put an HR manager's adjustment in a request of its own: it goes to their reporting manager.")
-                    approver = a
+            approver = next((a for a in approvers.values() if a is not None), None)
             req = await approvals.create(s, type_="payroll_adjustment", payload=payload, requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=approver)
         now = clock.now()
         await s.execute(text("insert into hr.payroll_adjustments (employee_id, year, month, kind, amount, note, status, approval_id, created_by_id, created_at) "
@@ -132,13 +136,13 @@ async def bonus_lines(ctx: HRRequestContext, year: int, month: int, kind: str, p
                 "select distinct on (f.employee_id) f.employee_id, f.final_rating from hr.review_forms f join hr.review_cycles c on c.id=f.cycle_id "
                 "where f.final_rating is not null and c.status='closed' order by f.employee_id, c.period_end desc"))).all())
     st, out = pol.salary_structure, []
-    eligible = [e for e in emps if e[4] and e[0] != ctx.employee_id]
+    eligible = [e for e in emps if e[4]]  # the officer is counted (a pool is shared by everyone), then left out of the list below
     if kind == "profit_bonus" and rule.method == "equal_share_of_pool":
         if not pool or pool <= 0:
             raise Invalid("Give the profit pool to share.")
         eligible = [e for e in eligible if _service_months(e[3], last) >= rule.min_service_months]
         share = pool // len(eligible) if eligible else 0
-        out = [{"employee_code": e[1], "employee_name": e[2], "amount": share, "detail": f"equal share of {pool:,}"} for e in eligible]
+        out = [{"employee_code": e[1], "employee_name": e[2], "amount": share, "detail": f"equal share of {pool:,} among {len(eligible)}"} for e in eligible]
     else:
         for eid, code, name, join, gross in eligible:
             if kind == "performance_bonus":
@@ -153,11 +157,13 @@ async def bonus_lines(ctx: HRRequestContext, year: int, month: int, kind: str, p
             if amount > 0:
                 out.append({"employee_code": code, "employee_name": name, "amount": amount, "detail": detail})
     ids = {e[1]: e[0] for e in eligible}
-    separate = [x for x in out if ids[x["employee_code"]] in hr_managers]  # their pay change goes to their own manager, so a request of its own
-    out = [x for x in out if ids[x["employee_code"]] not in hr_managers]
+    own = [x for x in out if ids[x["employee_code"]] == ctx.employee_id]  # nobody asks for an adjustment to their own pay
+    separate = [x for x in out if ids[x["employee_code"]] in hr_managers and ids[x["employee_code"]] != ctx.employee_id]  # their pay change goes to their own manager
+    out = [x for x in out if ids[x["employee_code"]] not in hr_managers and ids[x["employee_code"]] != ctx.employee_id]
     return {"kind": kind, "year": year, "month": month, "people": len(out), "total": sum(x["amount"] for x in out), "lines": out, "separate": separate,
             "approval_limit": pol.adjustment_approval_above,
-            "note": "Check the list, then send it as one adjustment request. You are left out: nobody asks for an adjustment to their own pay."
+            "note": "Check the list, then send it as one adjustment request."
+                    + (f" Your own share ({own[0]['amount']:,} BDT) is left out: another payroll person or HR asks for it." if own else "")
                     + (" HR managers are listed apart: send each one's as a request of its own." if separate else "")}
 
 

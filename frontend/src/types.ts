@@ -201,7 +201,17 @@ export interface PayPolicy {
   separation_pay_base: PayBase;
   separation_pay_months: Partial<Record<Separation, number>>;
   adjustment_approval_above: number;
+  payment_files: { delimiter: "," | ";" | "|" | "tab"; header_row: boolean; reference: string; bank_columns: FileColumn[]; wallet_columns: FileColumn[] };
+  journal_accounts: Record<JournalAccount, string>;
+  wppf: { enabled: boolean; percent_of_profit: number; participation_percent: number; welfare_percent: number; foundation_percent: number;
+    cash_percent_of_participation: number; min_service_months: number; excluded_codes: string[] };
+  overtime: { enabled: boolean; max_level: number; base: PayBase; multiplier: number; hours_per_month: number; daily_cap_minutes: number;
+    weekly_cap_minutes: number; requires_approval: boolean };
+  leave_encashment: { enabled: boolean; leave_type: string; max_days: number; base: PayBase; days_per_month: number };
 }
+export type FileField = "employee_code" | "account_name" | "account_number" | "routing_number" | "wallet_provider" | "wallet_number" | "amount" | "reference";
+export interface FileColumn { header: string; field: FileField }
+export type JournalAccount = "salary_expense" | "employer_pf_expense" | "net_pay_payable" | "tax_payable" | "pf_payable" | "other_deductions";
 export interface PolicyView { version: number; policy: PayPolicy; presets: string[]; set_by: string | null; set_at: string | null }
 export interface AdjustmentRow { id: number; employee_code: string; employee_name: string; kind: string; amount: number; deduction: boolean; note: string; status: string; approval_id: number | null }
 export interface SettlementLine { item: string; amount: number; detail: string }
@@ -225,7 +235,41 @@ export interface TaxYear { code: string; rules: TaxRules; source: string; set_by
 export interface TaxProfile { employee_code: string; employee_name?: string | null; tax_year?: string | null; category: TaxCategory | null; parent_of_disabled: boolean; declared_investment: number }
 export interface TaxProjection { tax_year: string; available: boolean; note: string; category?: TaxCategory; income?: number; exempt?: number; taxable?: number;
   threshold?: number; rebate?: number; tax?: number; deducted_so_far?: number; months_paid?: number; declared_investment?: number }
-export interface PfReturn { fund_year: string; rate: number; members: number; total: number; credited_by: string | null; credited_at: string | null }
+export interface PfReturn { fund_year: string; rate: number; members: number; total: number; credited_by: string | null; credited_at: string | null; status: "pending" | "credited" }
 export type TerminationReason = "misconduct" | "performance" | "redundancy" | "other";
 export interface Termination { id: number; employee_code: string; employee_name: string; reason: TerminationReason; details: string; last_working_day: string;
   notice: "worked" | "paid"; status: string; hr_note: string | null; requested_by: string; reviewed_by: string | null; created_at: string; mine: boolean; separation_type: Separation }
+export interface PaymentDetails { employee_code: string; method: "bank" | "bkash" | "nagad" | "rocket" | null; routing_number: string | null;
+  account_number: string | null; wallet_number: string | null; updated_at: string | null; pending_approval_id: number | null }
+export interface PaymentFile { id: number; kind: "bank" | "wallet"; status: "pending" | "approved" | "rejected" | "downloaded"; people: number; total: number;
+  requested_by: string; created_at: string; downloaded_at: string | null; sha256: string | null; mine: boolean }
+export interface Reconciliation { period: string; fields: string[]; tolerance: number; compared: number; people_with_differences: number;
+  differences: { employee_code: string; field: string; old: number; run: number; difference: number }[]; only_in_old: string[]; only_in_run: string[];
+  reconciled: boolean; totals: Record<string, { old: number; run: number }> }
+export interface WppfYear { id: number; fund_year: string; net_profit: number; contribution: number; participation: number; welfare: number; foundation: number;
+  cash: number; members: number; share: number; status: "pending" | "approved" | "rejected"; proposed_by?: string | null; created_at?: string | null; approval_id?: number | null }
+export interface JobOn { employee_code: string; full_name?: string | null; department_code?: string | null; department?: string | null; designation?: string | null;
+  manager_code?: string | null; manager?: string | null; shift?: string | null; work_location?: string | null; since?: string | null; change?: string | null; gross?: number | null }
+export interface PersonOn extends JobOn { date: string; employed: boolean; pay_policy_version?: number | null; note?: string | null }
+export interface OrgOn { date: string; people: JobOn[]; pay_policy_version: number | null; note: string }
+export interface JobRecord { valid_from: string; valid_to: string | null; department: string | null; designation: string | null; manager_code: string | null;
+  manager: string | null; shift: string | null; work_location: string; change: string }
+
+// ---- S1: rosters, overtime approval, leave encashment ----
+export interface RosterDay { date: string; shift_id: number | null; shift: string | null; day_off: boolean; rostered: boolean }
+export interface ShiftOption { id: number; name: string; start: string | null; end: string | null }
+export interface RosterWeek { start: string; end: string; dates: string[]; shifts: ShiftOption[]; closed_months: string[];
+  people: { employee_code: string; employee_name: string; days: RosterDay[] }[] }
+export interface RosterEntry { employee_code: string; work_date: string; shift_id: number | null; day_off: boolean }
+export interface MyRoster { start: string; days: { date: string; shift: string | null; start: string | null; end: string | null; day_off: boolean }[] }
+export interface OvertimeRow { employee_code: string; employee_name: string; recorded: number; approved: number; counted: number; eligible: boolean; waiting: number }
+export interface OvertimeMonth { month: string; closed: boolean; requires_approval: boolean; rule: string; people: OvertimeRow[] }
+export interface EncashLine { employee_code: string; employee_name: string; days: number; amount: number; detail: string }
+export interface Encashment { year: number; leave_type: string; carry_forward_max: number; max_days: number; people: number; total: number;
+  already_sent: boolean; lines: EncashLine[]; separate: EncashLine[]; note: string }
+
+// ---- leave credits: compensatory days, HR manual credits ----
+export interface LeaveCredit { id: number; employee_code: string; employee_name: string; leave_type: string; kind: "worked_day" | "manual"; days: number;
+  year: number | null; work_date: string | null; expires_on: string | null; reason: string; status: string; created_at: string; days_left?: number | null }
+export interface MyCredits { offered: boolean; expires_after_days: number | null; min_worked_minutes: number | null; credits: LeaveCredit[] }
+export interface CreditSent { credit_id: number; approval_id: number; status: string; approver: string; expires_on: string | null }

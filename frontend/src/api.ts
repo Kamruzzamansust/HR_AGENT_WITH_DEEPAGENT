@@ -1,5 +1,5 @@
 import { parseSSE } from "./sse";
-import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason } from "./types";
+import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason, PaymentDetails, PaymentFile, Reconciliation, WppfYear, OrgOn, PersonOn, JobRecord, RosterWeek, RosterEntry, MyRoster, OvertimeMonth, Encashment, LeaveCredit, MyCredits, CreditSent } from "./types";
 
 /**
  * The access token lives in sessionStorage: it is gone when the tab closes, and never in localStorage.
@@ -70,6 +70,9 @@ export const createEmployee = (b: NewEmployee) => post<{ employee_code: string; 
 export const editEmployee = (code: string, changes: Record<string, unknown>) =>
   json<Profile>(`/api/v1/employees/${encodeURIComponent(code)}`, { method: "PATCH", body: JSON.stringify(changes) });
 export const orgChart = () => json<OrgNode[]>("/api/v1/org/chart");
+export const orgAsOf = (day: string) => json<OrgOn>(`/api/v1/org/as-of?date=${day}`);
+export const jobAsOf = (code: string, day: string) => json<PersonOn>(`/api/v1/employees/${encodeURIComponent(code)}/as-of?date=${day}`);
+export const jobHistory = (code: string) => json<JobRecord[]>(`/api/v1/employees/${encodeURIComponent(code)}/job-history`);
 export const masterData = () => json<MasterData>("/api/v1/masterdata");
 /** Master data: no id adds a row, an id replaces that row. */
 const save = (kind: string, id: number | null, body: object) =>
@@ -359,8 +362,26 @@ export const taxProfiles = (year: string) => json<TaxProfile[]>(`/api/v1/payroll
 export const saveTaxProfile = (code: string, year: string, p: { category: TaxCategory | null; parent_of_disabled: boolean; declared_investment: number }) =>
   json<TaxProfile>(`/api/v1/payroll/tax-profiles/${encodeURIComponent(code)}/${encodeURIComponent(year)}`, { method: "PUT", body: JSON.stringify(p) });
 export const pfReturns = () => json<PfReturn[]>("/api/v1/payroll/pf-returns");
-export const creditPfReturn = (fund_year: string, rate: number) => post<PfReturn>("/api/v1/payroll/pf-returns", { fund_year, rate });
+export const proposePfReturn = (fund_year: string, rate: number) =>
+  post<{ fund_year: string; rate: number; members: number; total: number; status: string; approval_id: number }>("/api/v1/payroll/pf-returns", { fund_year, rate });
 export const myTax = () => json<TaxProjection>("/api/v1/payslips/me/tax");
+const enc = encodeURIComponent;
+export const paymentDetails = (code: string) => json<PaymentDetails>(`/api/v1/payroll/payment-details/${enc(code)}`);
+export const changePaymentDetails = (code: string, b: { method: string; routing_number?: string; account_number?: string; wallet_number?: string; reason: string }) =>
+  post<{ approval_id: number; status: string }>(`/api/v1/payroll/payment-details/${enc(code)}`, b);
+export const paymentFiles = (year: number, month: number) => json<PaymentFile[]>(`/api/v1/payroll/payment-files?year=${year}&month=${month}`);
+export const requestPaymentFile = (year: number, month: number, kind: "bank" | "wallet") =>
+  post<{ file_id: number; approval_id: number; people: number; total: number; exceptions: string[] }>("/api/v1/payroll/payment-files", { year, month, kind });
+export const paymentFilePath = (id: number) => `/api/v1/payroll/payment-files/${id}/download`;
+export const myTaxCertificatePath = (year: string) => `/api/v1/payslips/me/tax-certificate/${enc(year)}`;
+export const taxCertificatePath = (year: string, code: string) => `/api/v1/payroll/tax-certificates/${enc(year)}/${enc(code)}`;
+export const taxStatementPath = (year: string, month?: number) => `/api/v1/payroll/tax-statement?tax_year=${enc(year)}${month ? `&month=${month}` : ""}`;
+export const journalPath = (year: number, month: number) => `/api/v1/payroll/journal?year=${year}&month=${month}`;
+export const reconcile = (year: number, month: number, csv: string, tolerance: number) =>
+  json<Reconciliation>(`/api/v1/payroll/reconcile?year=${year}&month=${month}&tolerance=${tolerance}`, { method: "POST", body: csv, headers: { "Content-Type": "text/csv" } });
+export const wppfYears = () => json<WppfYear[]>("/api/v1/payroll/wppf");
+export const proposeWppf = (fund_year: string, net_profit: number) => post<WppfYear>("/api/v1/payroll/wppf", { fund_year, net_profit });
+export const wppfShares = (id: number) => json<{ employee_code: string; employee_name: string; amount: number }[]>(`/api/v1/payroll/wppf/${id}/shares`);
 export const terminations = () => json<Termination[]>("/api/v1/terminations");
 export const requestTermination = (b: { employee_code: string; reason: TerminationReason; details: string; last_working_day: string; notice: "worked" | "paid" }) =>
   post<{ id: number; status: string }>("/api/v1/terminations", b);
@@ -376,3 +397,24 @@ export const settlements = () => json<SettlementRow[]>("/api/v1/payroll/settleme
 export const proposeSettlement = (employee_code: string, separation_type?: Separation, last_working_day?: string) =>
   post<{ settlement_id: number; approval_id: number; total: number; approver: string }>("/api/v1/payroll/settlements", { employee_code, separation_type: separation_type ?? null, last_working_day: last_working_day || null });
 export const myProvidentFund = () => json<ProvidentFund>("/api/v1/payslips/me/provident-fund");
+
+// ---- S1: rosters, overtime approval, leave encashment ----
+export const rosterWeek = (start: string, department?: string) =>
+  json<RosterWeek>(`/api/v1/rosters?start=${start}${department ? `&department_code=${encodeURIComponent(department)}` : ""}`);
+export const saveRoster = (entries: RosterEntry[]) =>
+  json<{ saved: number; cleared: number; people: number }>("/api/v1/rosters", { method: "PUT", body: JSON.stringify({ entries }) });
+export const myRoster = (start: string) => json<MyRoster>(`/api/v1/rosters/me?start=${start}`);
+export const overtimeMonth = (month: string) => json<OvertimeMonth>(`/api/v1/attendance/overtime?month=${month}`);
+export const approveOvertime = (employee_code: string, month: string) =>
+  post<{ employee_code: string; month: string; days: number; minutes: number }>("/api/v1/attendance/overtime/approve", { employee_code, month });
+export const leaveEncashment = (year: number) => json<Encashment>(`/api/v1/payroll/leave-encashment?year=${year}`);
+export const sendLeaveEncashment = (b: { year: number; pay_year: number; pay_month: number }) =>
+  post<{ approval_id: number | null; status: "pending" | "approved"; people: number; total: number; approver: string | null }>("/api/v1/payroll/leave-encashment", b);
+
+// ---- leave credits ----
+export const myCredits = () => json<MyCredits>("/api/v1/leave/credits/me");
+export const claimCompDay = (b: { work_date: string; note?: string }) => post<CreditSent>("/api/v1/leave/credits/claim", b);
+export const recentCredits = () => json<LeaveCredit[]>("/api/v1/leave/credits");
+export const creditLeave = (b: { employee_code: string; leave_type: string; days: number; year?: number; reason: string }) => post<CreditSent>("/api/v1/leave/credits", b);
+export const setCompRules = (b: { expires_after_days: number; min_worked_minutes: number }) =>
+  json<{ expires_after_days: number; min_worked_minutes: number }>("/api/v1/leave/policies/compensatory", { method: "PUT", body: JSON.stringify(b) });

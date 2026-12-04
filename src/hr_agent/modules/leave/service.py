@@ -16,14 +16,16 @@ from hr_agent.modules.approvals.models import ApprovalRequest
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.leave import balances as leave_balances
+from hr_agent.modules.leave import credits
 from hr_agent.modules.notifications import service as notifications
+from hr_agent.modules.payroll import locks
 
 TEAM_CAP = 0.30  # Leave Policy §Approval: at most 30% of a team on leave on one working day
 CASUAL_NOTICE_WORKDAYS = 1
 ANNUAL_NOTICE_DAYS = 7
 SICK_CERT_AFTER_DAYS = 3
 UNPAID_EXCEPTION_AFTER_DAYS = 3
-LEAVE_TYPES = ("annual", "casual", "sick", "maternity", "paternity", "unpaid")
+LEAVE_TYPES = ("annual", "casual", "sick", "maternity", "paternity", "unpaid", "compensatory")
 MAX_SPAN_DAYS = 400
 
 
@@ -81,6 +83,9 @@ async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: da
         return out
     if start < t:
         errors.append("Start date is in the past. Backdated leave must go through HR.")
+    closed = await locks.closed_months(s, start, end)
+    if closed:
+        errors.append(locks.message("This leave", closed))
     hol = await _holidays(s, start, end)
     days = counted_days(start, end, leave_type, hol)
     out["days"] = len(days)
@@ -111,6 +116,10 @@ async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: da
             out["available"] = bal[0] - bal[1] - bal[2]
             if len(days) > out["available"]:
                 exception.append(f"Requested {len(days)} days but only {out['available']} available.")
+    elif leave_type == credits.COMP:  # earned days, not a yearly balance; never an exception: there is nothing to lend
+        out["available"] = await credits.available_for(s, employee_id, start, end)
+        if len(days) > out["available"]:
+            errors.append(f"You have {out['available']} compensatory day(s) usable for these dates (earned before the leave starts and not lapsing before it ends).")
     elif leave_type == "unpaid" and len(days) > UNPAID_EXCEPTION_AFTER_DAYS:
         exception.append(f"Unpaid leave beyond {UNPAID_EXCEPTION_AFTER_DAYS} days.")
     if leave_type == "unpaid":
@@ -146,7 +155,9 @@ async def balances(ctx: HRRequestContext, year: int | None = None) -> list[dict]
     async with db.session() as s:
         rows = (await s.execute(text("select b.leave_type, b.entitled, b.used, b.pending from hr.leave_balances b where b.employee_id=:e and b.year=:y order by 1"),
                                 {"e": employee_id, "y": y})).all()
-    return [{"leave_type": r[0], "year": y, "entitled": r[1], "used": r[2], "pending_or_upcoming": r[3], "available": r[1] - r[2] - r[3]} for r in rows]
+        comp = await credits.summary(s, employee_id) if y == clock.today().year else None
+    out = [{"leave_type": r[0], "year": y, "entitled": r[1], "used": r[2], "pending_or_upcoming": r[3], "available": r[1] - r[2] - r[3]} for r in rows]
+    return out + ([comp] if comp else [])
 
 
 async def my_requests(ctx: HRRequestContext, limit: int = 10) -> list[dict]:
@@ -251,6 +262,7 @@ async def _lock_request(s: AsyncSession, req) -> dict:
 async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     lr = await _lock_request(s, req)
     start, end = lr["start"], lr["end"]
+    await locks.ensure_open(s, start, end, "This leave")
     hol = await _holidays(s, start, end)
     await s.execute(text("update hr.leave_requests set status='approved', approver_id=:a, decided_at=:n where id=:i"),
                     {"a": approver_id, "n": clock.now(), "i": req.payload["leave_request_id"]})
