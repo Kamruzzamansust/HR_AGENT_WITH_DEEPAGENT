@@ -17,6 +17,8 @@ const ApprovalsPage = lazy(() => import("../pages/ApprovalsPage"));
 const AssetsPage = lazy(() => import("../pages/AssetsPage"));
 const AssistantPage = lazy(() => import("../pages/AssistantPage"));
 const AttendancePage = lazy(() => import("../pages/AttendancePage"));
+const BenefitsPage = lazy(() => import("../pages/BenefitsPage"));
+const BenefitsAdminPage = lazy(() => import("../pages/BenefitsAdminPage"));
 const DevelopmentPage = lazy(() => import("../pages/DevelopmentPage"));
 const FeedbackPage = lazy(() => import("../pages/FeedbackPage"));
 const ColleagueFeedbackPage = lazy(() => import("../pages/ColleagueFeedbackPage"));
@@ -76,7 +78,7 @@ export default function AppShell({ user, onSignOut }: { user: Me; onSignOut: () 
     "/letters": <LettersPage user={user} />, "/development": <DevelopmentPage user={user} />, "/training": <TrainingPage user={user} />,
     "/grievances": <GrievancesPage user={user} />, "/grievances/:code": <GrievanceCasePage user={user} />, "/feedback": <FeedbackPage />, "/colleague-feedback": <ColleagueFeedbackPage />,
     "/analytics": <AnalyticsPage user={user} />, "/monitoring": <MonitoringPage user={user} />, "/announcements": <AnnouncementsPage user={user} />,
-    "/payslips": <MyPayslipsPage />, "/payroll": <PayrollPage user={user} />,
+    "/payslips": <MyPayslipsPage />, "/benefits": <BenefitsPage />, "/benefits-admin": <BenefitsAdminPage />, "/payroll": <PayrollPage user={user} />,
     "/admin/audit": <AuditPage />, "/admin/users": <UsersPage user={user} />,
   };
 

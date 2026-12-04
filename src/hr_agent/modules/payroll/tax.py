@@ -129,7 +129,7 @@ async def monthly(s: AsyncSession, year: int, month: int, people: dict[int, dict
     ids = list(people)
     earlier: dict[int, tuple[int, int, set]] = {}
     for eid, y, m, income, tax_paid in await s.execute(text(
-            "select p.employee_id, u.year, u.month, p.gross + p.overtime_pay + p.additions - p.absence_deduction" + (" + p.pf_employer" if r.employer_pf_taxable else "") +
+            "select p.employee_id, u.year, u.month, " + rules.TAXABLE_SQL + (" + p.pf_employer" if r.employer_pf_taxable else "") +
             ", p.tax from hr.payroll_records p join hr.payroll_runs u on u.id=p.run_id where p.employee_id = any(:ids) and (u.year, u.month) >= (:fy, :fm) and (u.year, u.month) < (:y, :m)"),
             {"ids": ids, "fy": months[0][0], "fm": months[0][1], "y": year, "m": month}):
         inc, paid, seen = earlier.get(eid, (0, 0, set()))
@@ -224,7 +224,7 @@ async def my_projection(ctx: HRRequestContext) -> dict:
             return {"tax_year": code, "available": False, "note": "The tax rules for this income year are not entered yet." if r is None else "No salary on record."}
         months = rules.fiscal_months(code)
         paid_income, paid_tax, n, last_y, last_m = (await s.execute(text(
-            "select coalesce(sum(p.gross + p.overtime_pay + p.additions - p.absence_deduction" + (" + p.pf_employer" if r.employer_pf_taxable else "") + "),0), coalesce(sum(p.tax),0), count(*), "
+            "select coalesce(sum(" + rules.TAXABLE_SQL + (" + p.pf_employer" if r.employer_pf_taxable else "") + "),0), coalesce(sum(p.tax),0), count(*), "
             "max(u.year * 100 + u.month) / 100, max(u.year * 100 + u.month) % 100 "
             "from hr.payroll_records p join hr.payroll_runs u on u.id=p.run_id where p.employee_id=:i and u.status='handed_to_finance' "
             "and (u.year, u.month) >= (:fy, :fm) and (u.year, u.month) <= (:ey, :em)"),

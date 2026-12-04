@@ -1,6 +1,8 @@
 """Assets: register, hand to a person, take back, retire. Every move is kept in `asset_assignments` and audited.
 
-An asset is in_stock -> assigned -> in_stock ... -> retired. Only HR (`asset.manage`) moves assets; a person sees what they hold.
+An asset is in_stock -> assigned -> in_stock ... -> retired. Taking it back records its condition: good, damaged (back in stock; HR
+decides on repair or retiring) or lost (status lost, the person no longer holds it). Any charge to the person is a payroll recovery
+adjustment that HR asks for separately, never automatic. Only HR (`asset.manage`) moves assets; a person sees what they hold.
 """
 from sqlalchemy import text
 
@@ -9,7 +11,8 @@ from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import Conflict, Invalid, NotFound
 from hr_agent.modules.audit.models import AuditEvent
 
-CATEGORIES = ("laptop", "phone", "id_card", "access_card", "other")
+CATEGORIES = ("laptop", "phone", "id_card", "access_card", "licence", "other")
+CONDITIONS = ("good", "damaged", "lost")
 _SELECT = ("select a.id, a.asset_tag, a.category, a.description, a.serial_no, a.status, e.code, e.full_name, x.assigned_on "
            "from hr.assets a left join hr.employees e on e.id=a.assigned_to_id "
            "left join hr.asset_assignments x on x.asset_id=a.id and x.returned_on is null ")
@@ -87,17 +90,22 @@ async def assign(ctx: HRRequestContext, asset_id: int, employee_code: str, note:
     return {"id": asset_id, "status": "assigned", "holder_code": employee_code}
 
 
-async def take_back(ctx: HRRequestContext, asset_id: int, note: str | None) -> dict:
+async def take_back(ctx: HRRequestContext, asset_id: int, note: str | None, condition: str = "good") -> dict:
     rbac.authorize(ctx, "asset.manage")
+    if condition not in CONDITIONS:
+        raise Invalid(f"Condition is one of: {', '.join(CONDITIONS)}.")
+    if condition != "good" and not (note or "").strip():
+        raise Invalid("Say what happened to the asset.")
     async with db.session() as s, s.begin():
         a = await _locked(s, asset_id)
         if a[1] != "assigned":
             raise Conflict("The asset is not with anyone.")
-        await s.execute(text("update hr.asset_assignments set returned_on=:d, note=coalesce(:n, note) where asset_id=:a and returned_on is null"),
-                        {"d": clock.today(), "n": (note or "").strip()[:200] or None, "a": asset_id})
-        await s.execute(text("update hr.assets set status='in_stock', assigned_to_id=null where id=:i"), {"i": asset_id})
-        s.add(_audit(ctx, "asset.return", asset_id))
-    return {"id": asset_id, "status": "in_stock"}
+        await s.execute(text("update hr.asset_assignments set returned_on=:d, note=coalesce(:n, note), condition=:c where asset_id=:a and returned_on is null"),
+                        {"d": clock.today(), "n": (note or "").strip()[:200] or None, "c": condition, "a": asset_id})
+        status = "lost" if condition == "lost" else "in_stock"
+        await s.execute(text("update hr.assets set status=:st, assigned_to_id=null where id=:i"), {"st": status, "i": asset_id})
+        s.add(_audit(ctx, "asset.return", asset_id, {"condition": condition}))
+    return {"id": asset_id, "status": status}
 
 
 async def retire(ctx: HRRequestContext, asset_id: int) -> dict:

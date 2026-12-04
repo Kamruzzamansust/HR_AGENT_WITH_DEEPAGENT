@@ -5,7 +5,7 @@ import * as api from "../api";
 import { errorText, humanize } from "../format";
 import type { Asset } from "../types";
 
-const CATEGORIES = ["laptop", "phone", "id_card", "access_card", "other"];
+const CATEGORIES = ["laptop", "phone", "id_card", "access_card", "licence", "other"];
 
 export default function AssetsPage() {
   const qc = useQueryClient();
@@ -29,7 +29,7 @@ export default function AssetsPage() {
         {add.isError && <p className="error wide">{errorText(add.error)}</p>}
       </form>
       <label className="inline">Show<select value={status} onChange={(e) => setStatus(e.target.value)}>
-        <option value="">All</option><option value="in_stock">In stock</option><option value="assigned">Assigned</option><option value="retired">Retired</option></select></label>
+        <option value="">All</option><option value="in_stock">In stock</option><option value="assigned">Assigned</option><option value="retired">Retired</option><option value="lost">Lost</option></select></label>
       {list.isPending ? <p className="muted">Loading…</p> : list.isError ? <p className="error">{errorText(list.error)}</p> : list.data.length === 0 ? <p className="muted">No assets.</p> : (
         <table className="grid"><thead><tr><th>Tag</th><th>Category</th><th>Description</th><th>Status</th><th>Held by</th><th></th></tr></thead>
           <tbody>{list.data.map((a) => <AssetRow key={a.id} asset={a} />)}</tbody></table>
@@ -41,10 +41,11 @@ export default function AssetsPage() {
 function AssetRow({ asset }: { asset: Asset }) {
   const qc = useQueryClient();
   const [to, setTo] = useState("");
+  const [back, setBack] = useState({ condition: "good" as "good" | "damaged" | "lost", note: "" });
   const act = useMutation({
     mutationFn: (what: "assign" | "return" | "retire") =>
-      what === "assign" ? api.assignAsset(asset.id, to.trim().toUpperCase()) : what === "return" ? api.returnAsset(asset.id) : api.retireAsset(asset.id),
-    onSuccess: () => { setTo(""); qc.invalidateQueries({ queryKey: ["assets"] }); },
+      what === "assign" ? api.assignAsset(asset.id, to.trim().toUpperCase()) : what === "return" ? api.returnAsset(asset.id, { condition: back.condition, note: back.note.trim() || undefined }) : api.retireAsset(asset.id),
+    onSuccess: () => { setTo(""); setBack({ condition: "good", note: "" }); qc.invalidateQueries({ queryKey: ["assets"] }); },
   });
   return (
     <tr>
@@ -59,7 +60,15 @@ function AssetRow({ asset }: { asset: Asset }) {
             <button type="button" disabled={act.isPending} onClick={() => act.mutate("retire")}>Retire</button>
           </form>
         )}
-        {asset.status === "assigned" && <button disabled={act.isPending} onClick={() => act.mutate("return")}>Take back</button>}
+        {asset.status === "assigned" && (
+          <form className="inline-form" onSubmit={(e) => { e.preventDefault(); act.mutate("return"); }}>
+            <select aria-label={`Condition of ${asset.asset_tag}`} value={back.condition} onChange={(e) => setBack({ ...back, condition: e.target.value as typeof back.condition })}>
+              <option value="good">Good</option><option value="damaged">Damaged</option><option value="lost">Lost</option></select>
+            <input aria-label={`Note on ${asset.asset_tag}`} placeholder={back.condition === "good" ? "Note (optional)" : "What happened"} required={back.condition !== "good"}
+              maxLength={200} value={back.note} onChange={(e) => setBack({ ...back, note: e.target.value })} />
+            <button disabled={act.isPending}>{back.condition === "lost" ? "Record as lost" : "Take back"}</button>
+          </form>
+        )}
         {act.isError && <p className="error">{errorText(act.error)}</p>}
       </td>
     </tr>

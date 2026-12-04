@@ -17,7 +17,7 @@ class AssetOut(BaseModel):
 
 class AssetIn(BaseModel):
     asset_tag: str = Field(min_length=2, max_length=30, pattern=r"^[A-Za-z0-9_-]+$")
-    category: Literal["laptop", "phone", "id_card", "access_card", "other"]
+    category: Literal["laptop", "phone", "id_card", "access_card", "licence", "other"]
     description: str = Field(min_length=2, max_length=120)
     serial_no: str | None = Field(default=None, max_length=60)
 
@@ -29,6 +29,7 @@ class AssignIn(BaseModel):
 
 class ReturnIn(BaseModel):
     note: str | None = Field(default=None, max_length=200)
+    condition: Literal["good", "damaged", "lost"] = "good"
 
 
 class Moved(BaseModel):

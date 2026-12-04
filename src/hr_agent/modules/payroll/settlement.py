@@ -28,7 +28,7 @@ from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.leave import balances
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import fund, policy, rules
-from hr_agent.modules.payroll.adjustments import DEDUCTIONS
+from hr_agent.modules.payroll.adjustments import ALL_DEDUCTIONS
 from hr_agent.modules.payroll.compensation import _approver
 
 NOTE = "Before tax. Finance calculates the tax and pays the settlement. The policy numbers are the company's and need HR/legal confirmation."
@@ -100,7 +100,7 @@ async def compute(s: AsyncSession, emp, separation_type: str | None, lwd: date |
             "select a.kind, a.amount, a.year, a.month from hr.payroll_adjustments a where a.employee_id=:i and a.status='approved' and (a.year, a.month) " + (">" if month_end else ">=") + " (:y, :m) "  # a month-end leaver is in the exit month's run, which pays its adjustments
             "and not exists (select 1 from hr.payroll_records p join hr.payroll_runs r on r.id=p.run_id where p.employee_id=a.employee_id and r.year=a.year and r.month=a.month) "
             "order by a.year, a.month, a.id"), {"i": emp[0], "y": lwd.year, "m": lwd.month}):
-        line(kind, -amount if kind in DEDUCTIONS else amount, f"approved adjustment for {y}-{m:02d}")
+        line(kind, -amount if kind in ALL_DEDUCTIONS else amount, f"approved adjustment for {y}-{m:02d}")
     return {"employee_code": emp[1], "separation_type": separation_type, "last_working_day": lwd.isoformat(), "completed_years": years, "gross": gross,
             "lines": lines, "total": sum(x["amount"] for x in lines), "policy_version": version, "rules_version": rules.RULES_VERSION, "note": NOTE}
 

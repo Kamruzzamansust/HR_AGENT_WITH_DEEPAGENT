@@ -78,3 +78,11 @@ def fiscal_months(code: str) -> list[tuple[int, int]]:
     if len(code) != 7 or code[4] != "-" or int(code[5:]) != (start + 1) % 100:
         raise ValueError("An income year is written like 2026-27.")
     return [(start, m) for m in range(7, 13)] + [(start + 1, m) for m in range(1, 7)]
+
+
+# Paid with salary but not income: claim reimbursements and loan money (`adjustments.NON_TAXABLE`). Records keep them inside `additions`
+# (and so inside the run's hash), so taxable income subtracts the month's approved ones. Needs aliases `p` (payroll_records) and `u` (payroll_runs).
+NON_TAXABLE = ("reimbursement", "loan_disbursement")
+UNTAXED_SQL = ("(select coalesce(sum(a.amount),0)::int from hr.payroll_adjustments a where a.employee_id=p.employee_id and a.year=u.year "
+               f"and a.month=u.month and a.status='approved' and a.kind in ({', '.join(repr(k) for k in NON_TAXABLE)}))")
+TAXABLE_SQL = f"(p.gross + p.overtime_pay + p.additions - {UNTAXED_SQL} - p.absence_deduction)"

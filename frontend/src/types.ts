@@ -208,10 +208,12 @@ export interface PayPolicy {
   overtime: { enabled: boolean; max_level: number; base: PayBase; multiplier: number; hours_per_month: number; daily_cap_minutes: number;
     weekly_cap_minutes: number; requires_approval: boolean };
   leave_encashment: { enabled: boolean; leave_type: string; max_days: number; base: PayBase; days_per_month: number };
+  claims: { enabled: boolean; hr_approval_above: number; expense_max_per_claim: number; medical_yearly_cap: number; claim_within_days: number };
+  loans: { enabled: boolean; max_multiple_of_basic: number; max_months: number; max_instalment_percent_of_gross: number };
 }
 export type FileField = "employee_code" | "account_name" | "account_number" | "routing_number" | "wallet_provider" | "wallet_number" | "amount" | "reference";
 export interface FileColumn { header: string; field: FileField }
-export type JournalAccount = "salary_expense" | "employer_pf_expense" | "net_pay_payable" | "tax_payable" | "pf_payable" | "other_deductions";
+export type JournalAccount = "salary_expense" | "employer_pf_expense" | "net_pay_payable" | "tax_payable" | "pf_payable" | "other_deductions" | "reimbursement_expense" | "staff_loans_receivable";
 export interface PolicyView { version: number; policy: PayPolicy; presets: string[]; set_by: string | null; set_at: string | null }
 export interface AdjustmentRow { id: number; employee_code: string; employee_name: string; kind: string; amount: number; deduction: boolean; note: string; status: string; approval_id: number | null }
 export interface SettlementLine { item: string; amount: number; detail: string }
@@ -277,3 +279,14 @@ export interface MyHomeOffice { enabled: boolean; max_days_per_month: number; us
 export interface HomeOfficeSent { home_office_id: number; approval_id: number; status: string; days: number; approver: string }
 export interface HomeOfficePolicy { enabled: boolean; max_days_per_month: number }
 export interface CreditSent { credit_id: number; approval_id: number; status: string; approver: string; expires_on: string | null }
+// ---- S3: dependants, claims, loans ----
+export interface Dependant { id: number; full_name: string; relation: string; birth_date: string; status: string }
+export interface DependantPending extends Dependant { employee_code: string; employee_name: string }
+export interface Claim { id: number; kind: string; category: string; spent_on: string; amount: number; description: string; status: string;
+  waiting_for: string | null; paid_with: string | null; created_at: string; for_whom: string; employee_code: string; employee_name: string }
+export interface MyBenefits { offered: boolean; expense_max_per_claim: number; medical_yearly_cap: number; medical_used_this_year: number; claim_within_days: number;
+  categories: { expense: string[]; medical: string[] }; dependants: Dependant[]; claims: Claim[] }
+export interface ClaimIn { kind: "expense" | "medical"; category: string; spent_on: string; amount: number; description: string; dependant_id: number | null }
+export interface Loan { id: number; employee_code: string; employee_name: string; amount: number; months: number; instalment: number; reason: string;
+  status: string; paid_with: string | null; created_at: string; repaid: number; remaining: number }
+export interface MyLoans { offered: boolean; max_amount: number; max_months: number; max_instalment: number; loans: Loan[] }

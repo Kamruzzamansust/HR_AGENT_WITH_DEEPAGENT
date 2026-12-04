@@ -27,7 +27,8 @@ from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.payroll import policy, rules, slip, tax
 
 COMPANY = "Meghna Digital Ltd."
-_INCOME = "p.gross + p.overtime_pay + p.additions - p.absence_deduction"
+_PAID = "p.gross + p.overtime_pay + p.additions - p.absence_deduction"  # everything paid before deductions (the net-pay identity)
+_INCOME = rules.TAXABLE_SQL  # taxable salary: without reimbursements and loan money
 COMPARED = ("gross", "overtime_pay", "absence_deduction", "additions", "other_deduction", "tax", "pf_employee", "net_pay")
 MAX_UPLOAD = 2_000_000
 
@@ -124,16 +125,26 @@ async def journal(ctx: HRRequestContext, year: int, month: int) -> tuple[str, st
         acc = (await policy.at_version(s, run[2])).journal_accounts
         wrong = (await s.execute(text(
             f"select e.code from hr.payroll_records p join hr.employees e on e.id=p.employee_id where p.run_id=:r "
-            f"and p.net_pay <> {_INCOME} - p.tax - p.pf_employee - p.other_deduction order by e.code"), {"r": run[0]})).scalars().all()
+            f"and p.net_pay <> {_PAID} - p.tax - p.pf_employee - p.other_deduction order by e.code"), {"r": run[0]})).scalars().all()
         if wrong:  # the journal must balance; a stored record that does not add up is a payroll error to fix first
             raise Conflict(f"Net pay does not add up for {', '.join(wrong[:20])}; the journal would not balance. Fix the run first.")
-        salary, er_pf, net, tx, pf, other = (await s.execute(text(
-            f"select coalesce(sum({_INCOME}),0), coalesce(sum(p.pf_employer),0), coalesce(sum(p.net_pay),0), coalesce(sum(p.tax),0), "
+        paid, er_pf, net, tx, pf, other = (await s.execute(text(
+            f"select coalesce(sum({_PAID}),0), coalesce(sum(p.pf_employer),0), coalesce(sum(p.net_pay),0), coalesce(sum(p.tax),0), "
             "coalesce(sum(p.pf_employee + p.pf_employer),0), coalesce(sum(p.other_deduction),0) from hr.payroll_records p where p.run_id=:r"), {"r": run[0]})).one()
+        # claims and loans are not salary: their own accounts (the run's approved adjustments of those kinds, for the people in it)
+        kinds = dict((await s.execute(text(
+            "select a.kind, sum(a.amount) from hr.payroll_adjustments a join hr.payroll_records p on p.employee_id=a.employee_id and p.run_id=:r "
+            "where a.year=:y and a.month=:m and a.status='approved' and a.kind in ('reimbursement','loan_disbursement','loan_recovery') group by 1"),
+            {"r": run[0], "y": year, "m": month})).all())
+        reimbursed, lent, repaid = (int(kinds.get(k, 0)) for k in ("reimbursement", "loan_disbursement", "loan_recovery"))
+        salary, other = paid - reimbursed - lent, other - repaid
         s.add(_audit(ctx, "payroll.journal_export", f"{year}-{month:02d}"))
     lines = [(acc.salary_expense, "Salaries and allowances", salary, 0), (acc.employer_pf_expense, "Provident fund, company share", er_pf, 0),
              (acc.net_pay_payable, "Net salary payable", 0, net), (acc.tax_payable, "Tax deducted at source payable", 0, tx),
-             (acc.pf_payable, "Provident fund payable", 0, pf), (acc.other_deductions, "Recoveries and other deductions", 0, other)]
+             (acc.pf_payable, "Provident fund payable", 0, pf), (acc.other_deductions, "Recoveries and other deductions", 0, other),
+             (acc.reimbursement_expense, "Expense and medical claims reimbursed", reimbursed, 0)]
+    if lent or repaid:  # one receivable account: net of money lent and instalments recovered this month
+        lines.append((acc.staff_loans_receivable, "Staff loans (lent less recovered)", max(lent - repaid, 0), max(repaid - lent, 0)))
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(["date", "account", "description", "debit", "credit", "reference"])

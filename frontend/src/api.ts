@@ -1,5 +1,5 @@
 import { parseSSE } from "./sse";
-import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason, PaymentDetails, PaymentFile, Reconciliation, WppfYear, OrgOn, PersonOn, JobRecord, RosterWeek, RosterEntry, MyRoster, OvertimeMonth, Encashment, LeaveCredit, MyCredits, CreditSent, MyHomeOffice, HomeOfficeSent, HomeOfficePolicy } from "./types";
+import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason, PaymentDetails, PaymentFile, Reconciliation, WppfYear, OrgOn, PersonOn, JobRecord, RosterWeek, RosterEntry, MyRoster, OvertimeMonth, Encashment, LeaveCredit, MyCredits, CreditSent, MyHomeOffice, HomeOfficeSent, HomeOfficePolicy, Dependant, DependantPending, Claim, ClaimIn, MyBenefits, Loan, MyLoans } from "./types";
 
 /**
  * The access token lives in sessionStorage: it is gone when the tab closes, and never in localStorage.
@@ -97,7 +97,7 @@ export const assets = (params: { status?: string; employee_code?: string } = {})
 export const myAssets = () => json<Asset[]>("/api/v1/assets/mine");
 export const registerAsset = (b: { asset_tag: string; category: string; description: string; serial_no?: string }) => post<{ id: number }>("/api/v1/assets", b);
 export const assignAsset = (id: number, employee_code: string) => post<{ status: string }>(`/api/v1/assets/${id}/assign`, { employee_code });
-export const returnAsset = (id: number) => post<{ status: string }>(`/api/v1/assets/${id}/return`, {});
+export const returnAsset = (id: number, b: { note?: string; condition: "good" | "damaged" | "lost" }) => post<{ status: string }>(`/api/v1/assets/${id}/return`, b);
 export const retireAsset = (id: number) => post<{ status: string }>(`/api/v1/assets/${id}/retire`);
 /** The file is the request body (the server does not take multipart forms). */
 export async function uploadDocument(code: string, docType: string, file: File, expiresOn?: string): Promise<{ id: number }> {
@@ -423,3 +423,20 @@ export const cancelHomeOffice = (id: number) => post<{ cancelled: boolean }>(`/a
 export const setHomeOfficePolicy = (b: HomeOfficePolicy) => json<HomeOfficePolicy>("/api/v1/attendance/home-office/policy", { method: "PUT", body: JSON.stringify(b) });
 export const setCompRules = (b: { expires_after_days: number; min_worked_minutes: number }) =>
   json<{ expires_after_days: number; min_worked_minutes: number }>("/api/v1/leave/policies/compensatory", { method: "PUT", body: JSON.stringify(b) });
+// ---- S3: dependants, claims, loans ----
+export const myBenefits = () => json<MyBenefits>("/api/v1/benefits/me");
+export const addDependant = (b: { full_name: string; relation: "spouse" | "child"; birth_date: string }) => post<Dependant>("/api/v1/benefits/dependants", b);
+export const removeDependant = (id: number) => json<{ id: number; status: string }>(`/api/v1/benefits/dependants/${id}`, { method: "DELETE" });
+export const pendingDependants = () => json<DependantPending[]>("/api/v1/benefits/dependants/pending");
+export const verifyDependant = (id: number, verified: boolean) => post<{ status: string }>(`/api/v1/benefits/dependants/${id}/verify`, { verified });
+/** The receipt goes base64 encoded in the JSON body (the server does not take multipart forms). */
+export const submitClaim = async (b: ClaimIn, receipt: File) =>
+  post<{ claim_id: number; approval_id: number; status: string; approver: string }>("/api/v1/claims", { ...b, receipt: await base64(receipt) });
+export const cancelClaim = (id: number) => post<{ status: string }>(`/api/v1/claims/${id}/cancel`, {});
+export const claims = (status?: string) => json<Claim[]>(`/api/v1/claims${status ? `?status=${encodeURIComponent(status)}` : ""}`);
+export const receiptPath = (id: number) => `/api/v1/claims/${id}/receipt`;
+export const myLoans = () => json<MyLoans>("/api/v1/loans/me");
+export const askLoan = (b: { amount: number; months: number; reason: string }) =>
+  post<{ loan_id: number; approval_id: number; status: string; instalment: number; approver: string }>("/api/v1/loans", b);
+export const cancelLoan = (id: number) => post<{ status: string }>(`/api/v1/loans/${id}/cancel`, {});
+export const loans = () => json<Loan[]>("/api/v1/loans");

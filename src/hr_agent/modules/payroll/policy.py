@@ -10,6 +10,7 @@ to many), so every formula is data: a base (basic or gross) and an amount in mon
 - Festival, performance and profit bonus: months of the base (performance by final review rating); profit bonus may instead share a pool
   equally. The payroll screen works the amounts out and sends them as an adjustment request.
 - Separation pay: months of the base by how the person left (for example 2 months for a termination).
+- Claims: expense and medical claims with policy limits, paid with salary (`modules/benefits`). Loans: interest-free, repaid from salary (`loans.py`).
 - Adjustments above `adjustment_approval_above` (per person) need the HR manager's approval; smaller ones count at once.
 
 Only the HR manager changes the policy. Each change is a new version (the old ones stay); runs and settlements record the version they used.
@@ -129,6 +130,8 @@ class JournalAccounts(BaseModel):
     tax_payable: str = Field("2110", min_length=1, max_length=20)
     pf_payable: str = Field("2120", min_length=1, max_length=20)
     other_deductions: str = Field("2130", min_length=1, max_length=20)
+    reimbursement_expense: str = Field("5120", min_length=1, max_length=20)  # expense and medical claims
+    staff_loans_receivable: str = Field("1150", min_length=1, max_length=20)  # loans paid out less instalments recovered
 
 
 class Wppf(BaseModel):
@@ -177,6 +180,23 @@ class LeaveEncashment(BaseModel):
     days_per_month: int = Field(30, ge=26, le=31)
 
 
+class Claims(BaseModel):
+    """Expense and medical claims (`modules/benefits`): paid with salary as a non-taxable reimbursement once approved."""
+    enabled: bool = False
+    hr_approval_above: int = Field(5_000, ge=0)  # BDT per claim; above this the HR manager approves after the line manager
+    expense_max_per_claim: int = Field(20_000, ge=1, le=1_000_000)
+    medical_yearly_cap: int = Field(30_000, ge=0, le=5_000_000)  # per employee and calendar year, shared with registered dependants
+    claim_within_days: int = Field(60, ge=7, le=365)  # a claim must be made this soon after the money was spent
+
+
+class Loans(BaseModel):
+    """Staff loans and salary advances (`payroll/loans.py`): confirmed staff only, interest-free, repaid in equal monthly deductions."""
+    enabled: bool = False
+    max_multiple_of_basic: float = Field(3, gt=0, le=12)
+    max_months: int = Field(12, ge=1, le=36)
+    max_instalment_percent_of_gross: float = Field(25, gt=0, le=50)  # HR/legal confirm against the Labour Act limit on deductions from wages
+
+
 class Policy(BaseModel):
     salary_structure: SalaryStructure = SalaryStructure()
     provident_fund: ProvidentFund = ProvidentFund()
@@ -192,6 +212,8 @@ class Policy(BaseModel):
     wppf: Wppf = Wppf()
     overtime: Overtime = Overtime()
     leave_encashment: LeaveEncashment = LeaveEncashment()
+    claims: Claims = Claims()
+    loans: Loans = Loans()
 
     @model_validator(mode="after")
     def _check(self):

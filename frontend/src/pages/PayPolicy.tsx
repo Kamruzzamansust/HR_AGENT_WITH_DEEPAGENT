@@ -8,7 +8,13 @@ export const SEPARATIONS: Separation[] = ["resignation", "termination", "dismiss
 const RATINGS = ["5", "4", "3", "2", "1"] as const;
 const FIELDS: FileField[] = ["routing_number", "account_number", "account_name", "wallet_provider", "wallet_number", "amount", "reference", "employee_code"];
 const ACCOUNTS: [JournalAccount, string][] = [["salary_expense", "Salaries (expense)"], ["employer_pf_expense", "Company's provident fund share (expense)"],
-  ["net_pay_payable", "Net salary payable"], ["tax_payable", "Tax deducted payable"], ["pf_payable", "Provident fund payable"], ["other_deductions", "Recoveries and other deductions"]];
+  ["net_pay_payable", "Net salary payable"], ["tax_payable", "Tax deducted payable"], ["pf_payable", "Provident fund payable"], ["other_deductions", "Recoveries and other deductions"],
+  ["reimbursement_expense", "Claims reimbursed (expense)"], ["staff_loans_receivable", "Staff loans (receivable)"]];
+// Policies saved before claims and loans existed lack these sections.
+const withDefaults = (p: Policy): Policy => ({ ...p,
+  journal_accounts: { reimbursement_expense: "5120", staff_loans_receivable: "1150", ...(p.journal_accounts as Partial<Record<JournalAccount, string>>) } as Record<JournalAccount, string>,
+  claims: p.claims ?? { enabled: false, hr_approval_above: 5000, expense_max_per_claim: 20000, medical_yearly_cap: 30000, claim_within_days: 60 },
+  loans: p.loans ?? { enabled: false, max_multiple_of_basic: 3, max_months: 12, max_instalment_percent_of_gross: 25 } });
 type Section = "salary_structure" | "provident_fund" | "gratuity" | "festival_bonus" | "performance_bonus" | "profit_bonus";
 
 /** The company's pay policy: salary structure, which benefits it offers and how each is worked out. The HR manager edits it; the payroll
@@ -18,19 +24,19 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
   const q = useQuery({ queryKey: ["pay-policy"], queryFn: api.payPolicy });
   const [p, setP] = useState<Policy | null>(null);
   const [preset, setPreset] = useState("");
-  useEffect(() => { if (q.data) setP(q.data.policy); }, [q.data]);
+  useEffect(() => { if (q.data) setP(withDefaults(q.data.policy)); }, [q.data]);
   const save = useMutation({
     mutationFn: () => api.savePayPolicy(p!),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ["pay-policy"] }); qc.invalidateQueries({ queryKey: ["payroll"] }); },
   });
-  const load = useMutation({ mutationFn: () => api.payPolicyPreset(preset), onSuccess: (x) => { save.reset(); setP(x); } });
+  const load = useMutation({ mutationFn: () => api.payPolicyPreset(preset), onSuccess: (x) => { save.reset(); setP(withDefaults(x)); } });
   if (q.isPending) return <p className="muted">Loading the pay policy…</p>;
   if (q.isError) return <p className="error">{errorText(q.error)}</p>;
   if (!p) return null;
   const num = (v: string) => Number(v) || 0;
   const set = <K extends Section>(k: K, v: Partial<Policy[K]>) => setP({ ...p, [k]: { ...p[k], ...v } });
   const off = !canEdit;  // also set on the legend checkboxes: a fieldset does not disable what is inside its <legend>
-  const w = p.wppf, pfl = p.payment_files, ot = p.overtime, le = p.leave_encashment;
+  const w = p.wppf, pfl = p.payment_files, ot = p.overtime, le = p.leave_encashment, cl = p.claims, ln = p.loans;
   const st = p.salary_structure, pf = p.provident_fund, g = p.gratuity, fb = p.festival_bonus, pb = p.performance_bonus, rb = p.profit_bonus;
   const base = (value: PayBase, onChange: (b: PayBase) => void, label = "Worked out on") => (
     <label>{label}<select value={value} onChange={(e) => onChange(e.target.value as PayBase)}><option value="basic">Basic salary</option><option value="gross">Gross salary</option></select></label>
@@ -152,6 +158,26 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
             <label>At most (days a year)<input type="number" min={0} max={60} value={le.max_days} onChange={(e) => setP({ ...p, leave_encashment: { ...le, max_days: num(e.target.value) } })} /></label>
             {base(le.base, (b) => setP({ ...p, leave_encashment: { ...le, base: b } }), "A day is worth")}
             <label>Days in a month (a day = base ÷ this)<input type="number" min={26} max={31} value={le.days_per_month} onChange={(e) => setP({ ...p, leave_encashment: { ...le, days_per_month: num(e.target.value) } })} /></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend><label className="check"><input type="checkbox" disabled={off} checked={cl.enabled} onChange={(e) => setP({ ...p, claims: { ...cl, enabled: e.target.checked } })} /> Expense and medical claims</label></legend>
+          {cl.enabled && <>
+            <p className="muted wide">Staff claim with a receipt; the line manager approves, and approved claims are paid with the next salary.</p>
+            <label>The HR manager also approves above (BDT per claim)<input type="number" min={0} step={500} value={cl.hr_approval_above} onChange={(e) => setP({ ...p, claims: { ...cl, hr_approval_above: num(e.target.value) } })} /></label>
+            <label>Expense: at most a claim (BDT)<input type="number" min={0} step={500} value={cl.expense_max_per_claim} onChange={(e) => setP({ ...p, claims: { ...cl, expense_max_per_claim: num(e.target.value) } })} /></label>
+            <label>Medical: at most a calendar year (BDT per employee, shared with dependants)<input type="number" min={0} step={1000} value={cl.medical_yearly_cap} onChange={(e) => setP({ ...p, claims: { ...cl, medical_yearly_cap: num(e.target.value) } })} /></label>
+            <label>Claim within (days of spending)<input type="number" min={7} max={365} value={cl.claim_within_days} onChange={(e) => setP({ ...p, claims: { ...cl, claim_within_days: num(e.target.value) } })} /></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend><label className="check"><input type="checkbox" disabled={off} checked={ln.enabled} onChange={(e) => setP({ ...p, loans: { ...ln, enabled: e.target.checked } })} /> Salary loans</label></legend>
+          {ln.enabled && <>
+            <p className="muted wide">Interest-free, repaid in equal monthly salary deductions; the HR manager approves. Any balance at exit is deducted from the final settlement.
+              Confirm with legal against the Labour Act limit on deductions from wages.</p>
+            <label>At most (times basic salary)<input type="number" min={0.5} max={12} step={0.5} value={ln.max_multiple_of_basic} onChange={(e) => setP({ ...p, loans: { ...ln, max_multiple_of_basic: num(e.target.value) } })} /></label>
+            <label>Repaid over at most (months)<input type="number" min={1} max={36} value={ln.max_months} onChange={(e) => setP({ ...p, loans: { ...ln, max_months: num(e.target.value) } })} /></label>
+            <label>Instalment at most (% of gross)<input type="number" min={0.5} max={50} step={0.5} value={ln.max_instalment_percent_of_gross} onChange={(e) => setP({ ...p, loans: { ...ln, max_instalment_percent_of_gross: num(e.target.value) } })} /></label>
           </>}
         </fieldset>
         <fieldset className="wide" disabled={off}>

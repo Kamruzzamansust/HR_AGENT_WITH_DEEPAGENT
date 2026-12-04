@@ -6,6 +6,7 @@ request runs its handler's clean-up. Add a module here when it registers a new r
 from hr_agent.modules.admin import service as _admin  # noqa: F401  role_grant
 from hr_agent.modules.announcements import service as _announcements  # noqa: F401  announcement_publish
 from hr_agent.modules.attendance import home_office as _home_office  # noqa: F401  home_office
+from hr_agent.modules.benefits import service as _benefits  # noqa: F401  claim
 from hr_agent.modules.leave import credits as _leave_credits  # noqa: F401  leave_credit
 from hr_agent.modules.leave import service as _leave  # noqa: F401  leave_request
 from hr_agent.modules.lifecycle import service as _lifecycle  # noqa: F401  offboarding_start, transfer
@@ -13,6 +14,7 @@ from hr_agent.modules.lifecycle import terminations as _terminations  # noqa: F4
 from hr_agent.modules.payroll import adjustments as _adjustments  # noqa: F401  payroll_adjustment
 from hr_agent.modules.payroll import compensation as _compensation  # noqa: F401  salary_revision
 from hr_agent.modules.payroll import fund as _fund  # noqa: F401  provident_fund_return
+from hr_agent.modules.payroll import loans as _loans  # noqa: F401  loan
 from hr_agent.modules.payroll import payments as _payments  # noqa: F401  payment_details, payment_file
 from hr_agent.modules.payroll import service as _payroll  # noqa: F401  payroll_run
 from hr_agent.modules.payroll import settlement as _settlement  # noqa: F401  final_settlement

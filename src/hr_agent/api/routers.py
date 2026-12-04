@@ -9,6 +9,7 @@ from hr_agent.modules.approvals import handlers as _handlers  # noqa: F401  (reg
 from hr_agent.modules.approvals.router import router as approvals
 from hr_agent.modules.assets.router import router as assets
 from hr_agent.modules.attendance.router import router as attendance
+from hr_agent.modules.benefits.router import router as benefits
 from hr_agent.modules.dashboard.router import router as dashboard
 from hr_agent.modules.employees.router import router as employees
 from hr_agent.modules.feedback.router import router as feedback
@@ -30,4 +31,4 @@ from hr_agent.modules.system.router import router as system
 from hr_agent.modules.threads.router import router as threads
 from hr_agent.modules.voice.router import router as voice
 
-ROUTERS = (system, identity, dashboard, employees, leave, relations, assets, threads, approvals, attendance, recruitment, analytics, lifecycle, grievances, announcements, notifications, payroll, performance, monitoring, insights, feedback, voice, interviews, recruitment_public, knowledge, admin)
+ROUTERS = (system, identity, dashboard, employees, leave, relations, assets, benefits, threads, approvals, attendance, recruitment, analytics, lifecycle, grievances, announcements, notifications, payroll, performance, monitoring, insights, feedback, voice, interviews, recruitment_public, knowledge, admin)

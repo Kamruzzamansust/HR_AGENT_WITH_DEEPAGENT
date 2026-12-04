@@ -30,7 +30,7 @@ async def assign(asset_id: int, body: AssignIn, ctx: HRRequestContext = Depends(
 
 @router.post("/{asset_id}/return", response_model=Moved)
 async def take_back(asset_id: int, body: ReturnIn, ctx: HRRequestContext = Depends(current_ctx)):
-    return await service.take_back(ctx, asset_id, body.note)
+    return await service.take_back(ctx, asset_id, body.note, body.condition)
 
 
 @router.post("/{asset_id}/retire", response_model=Moved)

@@ -24,3 +24,11 @@ export function saveCsv(name: string, rows: unknown[][]): void {
 
 /** "the HR manager", but "their reporting manager" as is. */
 export const approverText = (a: string) => (a.startsWith("their") ? a : `the ${a}`);
+
+const RECEIPT_TYPES = ["application/pdf", "image/png", "image/jpeg"];
+/** Why a receipt cannot be sent (PDF, PNG or JPEG, up to 5 MB), or null. The server checks again. */
+export const receiptProblem = (f: { type: string; size: number }) =>
+  !RECEIPT_TYPES.includes(f.type) ? "The receipt must be a PDF, PNG or JPEG file." : f.size > 5 * 1024 * 1024 ? "The receipt must be 5 MB or smaller." : null;
+
+/** Only a claim's own receipt link becomes a download button; any other value stays text. */
+export const isReceipt = (v: unknown): v is string => typeof v === "string" && /^\/api\/v1\/claims\/\d+\/receipt$/.test(v);

@@ -23,7 +23,7 @@ def render(slip: dict, company: str = "Meghna Digital Ltd.") -> bytes:
         "<h2>Earnings (BDT)</h2><table width='100%'>"
         + _rows([("Basic", e["basic"]), ("House rent", e["house_rent"]), ("Medical", e["medical"]), ("Conveyance", e["conveyance"])])
         + f"<tr class='total'><td>Gross</td><td class='r'>{_money(e['gross'])}</td></tr>"
-        + _rows([(f"Overtime ({slip['overtime_hours']} h)", e["overtime_pay"])] + ([("Bonuses and arrears", e["additions"])] if e.get("additions") else []))
+        + _rows([(f"Overtime ({slip['overtime_hours']} h)", e["overtime_pay"])] + ([("Bonuses, arrears, claims and loans", e["additions"])] if e.get("additions") else []))
         + "</table><h2>Deductions (BDT)</h2><table width='100%'>"
         + _rows([(f"Unpaid days ({slip['days_unpaid']:g})", d["absence"]), ("Income tax", d["tax"])]
                 + ([("Provident fund", d["provident_fund"])] if d.get("provident_fund") else []) + [("Other", d["other"])])

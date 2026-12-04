@@ -89,6 +89,22 @@ class PayrollAdjustment(HrTable, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class Loan(HrTable, Base):
+    """A staff loan or salary advance: paid with salary, repaid in equal monthly deductions (`loans.py`). Interest-free."""
+    __tablename__ = "loans"
+    employee_id: Mapped[int] = mapped_column(Integer, ForeignKey("hr.employees.id"), index=True)
+    amount: Mapped[int] = mapped_column(Integer)
+    months: Mapped[int] = mapped_column(Integer)
+    instalment: Mapped[int] = mapped_column(Integer)  # the last instalment takes the rounding remainder
+    reason: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(10))  # pending | approved | rejected | cancelled | expired
+    approval_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    first_year: Mapped[int | None] = mapped_column(Integer)  # the month the money is paid; instalments start the month after
+    first_month: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class FinalSettlement(HrTable, Base):
     """A leaver's final settlement statement, worked out from the pay policy and approved by the HR manager. Finance pays it."""
     __tablename__ = "final_settlements"

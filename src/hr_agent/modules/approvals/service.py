@@ -125,7 +125,7 @@ async def decide(ctx: HRRequestContext, approval_id: int, decision: str, reason:
     return status
 
 
-AGENT_HIDDEN = {"candidate_name", "email_draft", "offer_terms"}  # shown to the human approver, never to the assistant/LLM provider (offer_terms: pay)
+AGENT_HIDDEN = {"candidate_name", "email_draft", "offer_terms", "claim_details", "loan_terms"}  # shown to the human approver, never to the assistant/LLM provider (offer_terms: pay; claim_details: what was bought, for whom: may be health data; loan_terms: pay)
 
 
 async def list_pending(ctx: HRRequestContext, *, for_agent: bool = False) -> list[dict]:

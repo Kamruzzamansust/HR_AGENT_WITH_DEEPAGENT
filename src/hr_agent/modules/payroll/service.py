@@ -29,7 +29,7 @@ from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.leave.service import counted_days
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import fund, overtime, policy, rules, settlement, tax
-from hr_agent.modules.payroll.adjustments import DEDUCTIONS, approved_for
+from hr_agent.modules.payroll.adjustments import ALL_DEDUCTIONS, NON_TAXABLE, approved_for
 
 MONEY = ("gross", "overtime_pay", "additions", "absence_deduction", "tax", "pf_employee", "other_deduction", "net_pay", "pf_employer")
 _FIELDS = ("gross", "days_unpaid", "overtime_minutes", "overtime_pay", "absence_deduction", "tax", "other_deduction", "additions", "pf_employee", "pf_employer", "net_pay")
@@ -88,11 +88,12 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
         pf_base = policy.base_amount(g, pf.base, st)
         pf_e, pf_c = (rules.percent_of(pf_base, pf.employee_percent), rules.percent_of(pf_base, pf.employer_percent)) if member else (0, 0)
         lines = adj.get(eid, [])
-        add = sum(a for k, a in lines if k not in DEDUCTIONS)
-        other = sum(a for k, a in lines if k in DEDUCTIONS)
+        add = sum(a for k, a in lines if k not in ALL_DEDUCTIONS)
+        other = sum(a for k, a in lines if k in ALL_DEDUCTIONS)
+        untaxed = sum(a for k, a in lines if k in NON_TAXABLE)  # claim reimbursements and loan money are not income
         out[eid] = {"employee_id": eid, "code": code, "gross": g, "days_unpaid": unpaid, "overtime_minutes": otm, "overtime_pay": ot, "absence_deduction": ab, "tax": 0,
                     "other_deduction": other, "additions": add, "pf_employee": pf_e, "pf_employer": pf_c}
-        people[eid] = {"income": g + ot + add - ab, "regular": g, "pf_employer": pf_c, "join": join, "exit": exit_, "gender": gender, "born": born}
+        people[eid] = {"income": g + ot + add - untaxed - ab, "regular": g, "pf_employer": pf_c, "join": join, "exit": exit_, "gender": gender, "born": born}
     year_rules = await tax.rules_for(s, rules.fiscal_year(year, month))
     if year_rules is not None and year_rules.employer_pf_taxable:
         for p_ in people.values():

@@ -21,12 +21,17 @@ from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.notifications import service as notifications
-from hr_agent.modules.payroll import policy
+from hr_agent.modules.payroll import policy, rules
 from hr_agent.modules.payroll.compensation import _approver
 
 EARNINGS = ("festival_bonus", "performance_bonus", "profit_bonus", "leave_encashment", "arrear", "other_earning")
 DEDUCTIONS = ("recovery",)
-KINDS = EARNINGS + DEDUCTIONS
+KINDS = EARNINGS + DEDUCTIONS  # what the payroll officer may ask for
+# written only by their own approved workflows (claims, loans), never asked for here; not taxable income
+SYSTEM_EARNINGS = rules.NON_TAXABLE
+SYSTEM_DEDUCTIONS = ("loan_recovery",)
+ALL_DEDUCTIONS = DEDUCTIONS + SYSTEM_DEDUCTIONS
+NON_TAXABLE = SYSTEM_EARNINGS
 GATED = ("festival_bonus", "performance_bonus", "profit_bonus", "leave_encashment")  # only when the pay policy offers them
 ALWAYS_APPROVED_BY_HR = ("leave_encashment",)  # the HR manager decides these whatever the amount
 MAX_LINES = 500
@@ -36,6 +41,16 @@ MAX_AMOUNT = 10_000_000
 async def _run_status(s: AsyncSession, year: int, month: int) -> str | None:
     # locked so a validate in another session waits for this transaction instead of racing it
     return (await s.execute(text("select status from hr.payroll_runs where year=:y and month=:m for update"), {"y": year, "m": month})).scalar()
+
+
+async def next_open_month(s: AsyncSession) -> tuple[int, int]:
+    """The first month from this one whose run is not started or still a draft: where an approved claim or loan is paid."""
+    y, m = clock.today().year, clock.today().month
+    for _ in range(24):
+        if await _run_status(s, y, m) in (None, "draft"):
+            return y, m
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    raise Conflict("No open payroll month in the next two years.")
 
 
 async def approved_for(s: AsyncSession, year: int, month: int, employee_ids: list[int]) -> dict[int, list[tuple[str, int]]]:
@@ -107,7 +122,7 @@ async def listing(ctx: HRRequestContext, year: int, month: int) -> list[dict]:
     async with db.session() as s:
         rows = (await s.execute(text("select a.id, e.code, e.full_name, a.kind, a.amount, a.note, a.status, a.approval_id from hr.payroll_adjustments a "
                                      "join hr.employees e on e.id=a.employee_id where a.year=:y and a.month=:m order by a.id desc"), {"y": year, "m": month})).all()
-    return [{"id": r[0], "employee_code": r[1], "employee_name": r[2], "kind": r[3], "amount": r[4], "deduction": r[3] in DEDUCTIONS, "note": r[5],
+    return [{"id": r[0], "employee_code": r[1], "employee_name": r[2], "kind": r[3], "amount": r[4], "deduction": r[3] in ALL_DEDUCTIONS, "note": r[5],
              "status": r[6], "approval_id": r[7]} for r in rows]
 
 
@@ -194,7 +209,7 @@ async def _describe(s: AsyncSession, req) -> dict:
     p = req.payload
     names = dict((await s.execute(text("select code, full_name from hr.employees where code = any(:c)"), {"c": [x["code"] for x in p["lines"]]})).all())
     shown = p["lines"][:50]
-    return {"period": f"{p['year']}-{p['month']:02d}", "kind": p["kind"].replace("_", " "), "paid_or_deducted": "deducted" if p["kind"] in DEDUCTIONS else "paid",
+    return {"period": f"{p['year']}-{p['month']:02d}", "kind": p["kind"].replace("_", " "), "paid_or_deducted": "deducted" if p["kind"] in ALL_DEDUCTIONS else "paid",
             "reason": p["note"], "people": len(p["lines"]), "total": p["total"],
             "amounts": {f"{x['code']} {names.get(x['code'], '')}".strip(): x["amount"] for x in shown},
             "note": ("" if len(p["lines"]) <= 50 else f"The first 50 of {len(p['lines'])} people are shown. ") +
