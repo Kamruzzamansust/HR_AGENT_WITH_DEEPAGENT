@@ -4,7 +4,7 @@
 compliance findings, the anomaly findings need their own permission, and findings about pay need the payroll permission as well. Reads that name people are audited.
 """
 import logging
-from datetime import date, datetime
+from datetime import date
 
 from sqlalchemy import text
 
@@ -55,7 +55,7 @@ async def run_monitor(name: str, today: date | None = None) -> dict:
     if name not in REGISTRY:
         raise Invalid(f"Unknown monitor '{name}'")
     today = today or clock.today()
-    started = datetime.now()
+    started = clock.now()
     try:
         async with db.session() as s, s.begin():
             found: list[Finding] = await REGISTRY[name](s, today)
@@ -69,13 +69,13 @@ async def run_monitor(name: str, today: date | None = None) -> dict:
                 for f in fresh:
                     await apply_effects(s, name, f)
             await s.execute(text("insert into hr.monitor_runs (monitor, started_at, finished_at, status, found, new, resolved) values (:m,:a,:b,'ok',:f,:n,:r)"),
-                            {"m": name, "a": started, "b": datetime.now(), "f": len(found), "n": len(fresh), "r": resolved})
+                            {"m": name, "a": started, "b": clock.now(), "f": len(found), "n": len(fresh), "r": resolved})
             s.add(AuditEvent(actor_id=None, role="system", action="monitor.run", target=name, status="ok", meta={"found": len(found), "new": len(fresh), "resolved": resolved}))
     except Exception as exc:
         log.exception("monitor %s failed", name)
         async with db.session() as s, s.begin():
             await s.execute(text("insert into hr.monitor_runs (monitor, started_at, finished_at, status, found, new, resolved, error) values (:m,:a,:b,'failed',0,0,0,:e)"),
-                            {"m": name, "a": started, "b": datetime.now(), "e": type(exc).__name__})
+                            {"m": name, "a": started, "b": clock.now(), "e": type(exc).__name__})
         raise
     return {"monitor": name, "found": len(found), "new": len(fresh), "resolved": resolved}
 
@@ -143,7 +143,7 @@ async def acknowledge(ctx: HRRequestContext, finding_id: int, note: str | None =
         if row[1] == "resolved":
             raise Invalid("This finding is already resolved")
         await s.execute(text("update hr.monitor_findings set status='acknowledged', acknowledged_by_id=:u, acknowledged_at=:n, note=:t where id=:i"),
-                        {"u": ctx.employee_id, "n": datetime.now(), "t": (note or "")[:200] or None, "i": finding_id})
+                        {"u": ctx.employee_id, "n": clock.now(), "t": (note or "")[:200] or None, "i": finding_id})
         s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="monitor.acknowledge", target=f"finding:{finding_id}", status="ok", meta={"monitor": row[0]}))
     return {"id": finding_id, "status": "acknowledged"}
 

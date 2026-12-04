@@ -1,0 +1,30 @@
+I generated a dev key and added FIELD_ENCRYPTION_KEY to your .env. Without that key those three fields cannot be read. In production it belongs in a secrets manager with a backup.
+
+
+
+Built in phase R (2026-12-03), formerly not built in H4: public careers page (off until CAREERS_ENABLED=true), offer letters with an accept/decline link, hire to employee record, AI interview reminders and no-shows.
+
+Not built in H5b
+Not built (still open in the plan):
+
+(built in phase D, 2026-12-03: 360 and continuous feedback, goal check-ins and cascading goals, course enrolment, certificates and training budgets)
+(built in phase P, 2026-12-04: pay policy with each benefit on or off per company (provident fund, gratuity, performance and profit bonus, separation pay by exit type), payroll adjustments with HR manager approval, final settlement statements)
+staff loans and salary advances: left out by choice (not needed now; a one-off advance can be recovered with a 'recovery' adjustment).
+
+Pending test (2026-12-01): voice and AI interview, end to end in the browser
+- Blocked: Ollama on the GPU server (http://192.168.68.246:11434) is not answering. The voice and interview workers use only
+  MODEL_SUPERVISOR (no fallback), so spoken replies fail until it is back. STT (:8000) and TTS (:8880) on the same server are up.
+- Already passed in the browser: every page for all six roles, 7 workflows, and the background jobs (CV screening, monthly
+  report, policy upload + indexing).
+- When Ollama is up, ask Claude to run the voice test. It needs:
+    docker compose up -d livekit
+    .venv/bin/python -m hr_agent.voice.worker dev
+    .venv/bin/python -m hr_agent.interview.worker dev
+  and enough free memory (the last run hit out-of-memory and the kernel killed VS Code).
+  Test script (scratchpad, may be cleared): e2e_voice.py. Fake microphone audio is made by TTS; fake seed users only.
+- Open decision: should the voice and interview workers fall back to Groq like the text chat? That would send spoken transcripts to an outside service.
+
+
+
+
+Careers notice: the privacy text says "48 hours" in the page itself. If you change CAREERS_CONFIRM_HOURS, update that text too.

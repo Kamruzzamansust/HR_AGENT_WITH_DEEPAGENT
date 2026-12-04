@@ -15,3 +15,22 @@ class AnnouncementOut(BaseModel):
     body: str
     audience: str
     published_at: datetime | None
+
+
+class Drafted(BaseModel):
+    submitted: bool
+    approval_id: int
+    status: str
+    approver: str
+    audience: str
+
+
+class DraftRow(BaseModel):
+    id: int
+    title: str
+    body: str
+    audience: str
+    status: str  # pending | rejected
+    created_at: datetime
+    author: str
+    approval_id: int | None

@@ -17,7 +17,7 @@ from fakes import scripted, tool_call
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.agents.subagents.employee_ops import tools_for as ops_tools_for
 from hr_agent.core import clock
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.main import create_app
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.attendance import service as attendance

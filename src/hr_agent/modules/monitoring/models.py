@@ -23,19 +23,19 @@ class MonitorFinding(HrTable, Base):
     data: Mapped[dict | None] = mapped_column(JSON)  # numbers and dates only
     rules_version: Mapped[str | None] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(14))  # open | acknowledged | resolved
-    first_seen: Mapped[datetime] = mapped_column(DateTime)
-    last_seen: Mapped[datetime] = mapped_column(DateTime)
-    resolved_at: Mapped[datetime | None] = mapped_column(DateTime)
+    first_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     acknowledged_by_id: Mapped[int | None] = fk("hr.employees.id")
-    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     note: Mapped[str | None] = mapped_column(String(200))
 
 
 class MonitorRun(HrTable, Base):
     __tablename__ = "monitor_runs"
     monitor: Mapped[str] = mapped_column(String(40), index=True)
-    started_at: Mapped[datetime] = mapped_column(DateTime)
-    finished_at: Mapped[datetime | None] = mapped_column(DateTime)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(10))  # ok | failed
     found: Mapped[int] = mapped_column(Integer, default=0)  # conditions present now
     new: Mapped[int] = mapped_column(Integer, default=0)  # raised for the first time

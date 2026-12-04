@@ -14,7 +14,7 @@ from sqlalchemy import text
 from fakes import scripted
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app

@@ -3,7 +3,7 @@
 A detector never writes. `service.run_monitor` records the findings, sends the notices once, creates the tasks and resolves what has cleared.
 Notices carry employee codes and dates only; grievance notices carry the case code and nothing else.
 """
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -94,7 +94,7 @@ async def attendance(s: AsyncSession, today: date) -> list[Finding]:
 
 async def approvals_pending(s: AsyncSession, today: date) -> list[Finding]:
     """Pending approvals older than 48 hours remind the approver; older than 96 hours also tell the HR manager."""
-    now = datetime.now()
+    now = clock.now()
     rows = (await s.execute(text(
         "select id, type, required_role, approver_id, created_at from approval.requests where status='pending' and created_at <= :t order by created_at, id"),
         {"t": now - timedelta(hours=rules.APPROVAL_REMIND_HOURS)})).all()

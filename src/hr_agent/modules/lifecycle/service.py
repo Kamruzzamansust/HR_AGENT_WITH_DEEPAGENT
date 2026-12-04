@@ -4,11 +4,11 @@ Who does what:
 - Onboarding starts after an HR executive confirms in chat (it only creates tasks). Offboarding and transfers are *proposals*: the HR manager approves
   through the approval engine, and the approved payload is what runs. The assistant has no tool that completes a task or changes an employee record.
 - Tasks are completed by people in the owning department (IT, Finance, HR, Admin). The last completed task completes the workflow, and only then does the
-  completion step change the employee (onboarding: becomes probation and gets a login; offboarding: becomes resigned; transfer: department and manager change).
+  completion step change the employee (onboarding: becomes probation and gets a login; offboarding: becomes resigned, or terminated after a termination; transfer: department and manager change).
 - Everything the assistant sees is an employee code and task titles; names appear only in the approver view.
 """
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +18,7 @@ from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
+from hr_agent.modules.assets import service as assets
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.lifecycle.templates import NOTICE_DAYS, OWNER_DEPARTMENTS, PROBATION_DAYS, TEMPLATES
 from hr_agent.modules.notifications import service as notifications
@@ -121,7 +122,7 @@ async def _create(s: AsyncSession, kind: str, emp, started_by: int, params: dict
     if dup:
         raise Conflict(f"{emp['code']} already has an open {kind} workflow.")
     wid = (await s.execute(text("insert into hr.workflows (kind, employee_id, status, started_by_id, started_at, params, approval_id) values (:k,:e,'open',:b,:n,cast(:p as json),:a) returning id"),
-                           {"k": kind, "e": emp["id"], "b": started_by, "n": datetime.now(), "p": json.dumps(params), "a": approval_id})).scalar_one()
+                           {"k": kind, "e": emp["id"], "b": started_by, "n": clock.now(), "p": json.dumps(params), "a": approval_id})).scalar_one()
     await s.execute(text("insert into hr.hr_tasks (workflow, workflow_id, title, owner_department, related_employee_id, due_date, status) values (:w,:wid,:t,:o,:e,:d,'open')"),
                     [{"w": f"{kind}:{emp['code']}", "wid": wid, "t": sp.title, "o": sp.owner, "e": emp["id"], "d": anchor + timedelta(days=sp.offset_days)} for sp in specs])
     return wid
@@ -156,9 +157,10 @@ async def preview_offboarding(ctx: HRRequestContext, employee_code: str, resigna
             raise Invalid(f"{emp['code']} is '{emp['status']}', not an active employee.")
         bal = (await s.execute(text("select entitled-used-pending from hr.leave_balances where employee_id=:e and leave_type='annual' and year=:y"), {"e": emp["id"], "y": clock.today().year})).scalar()
         open_wf = (await s.execute(text("select 1 from hr.workflows where kind='offboarding' and employee_id=:e and status='open'"), {"e": emp["id"]})).first() is not None
+        held = await assets.count_held(s, emp["id"])
     n = _notice(emp)
     return {"employee_code": emp["code"], "notice_days": n, "tentative_last_working_day": None if n is None else resignation_date + timedelta(days=n),
-            "annual_leave_days_available": bal, "has_open_offboarding": open_wf,
+            "annual_leave_days_available": bal, "has_open_offboarding": open_wf, "assets_to_return": held,
             "note": ("Contract staff follow their contract: give the last working day explicitly." if n is None else
                      f"Notice is {n} days ({'probation' if emp['status'] == 'probation' else 'confirmed permanent employee'}). The settlement estimate is prepared by Finance.")}
 
@@ -243,7 +245,7 @@ async def complete_task(ctx: HRRequestContext, task_id: int, note: str | None = 
             raise Conflict(f"The {kind} workflow is already {wstatus}.")
         if tstatus != "open":
             raise Conflict("That task is already done.")
-        await s.execute(text("update hr.hr_tasks set status='done', completed_at=:n, completed_by_id=:b where id=:i"), {"n": datetime.now(), "b": ctx.employee_id, "i": task_id})
+        await s.execute(text("update hr.hr_tasks set status='done', completed_at=:n, completed_by_id=:b where id=:i"), {"n": clock.now(), "b": ctx.employee_id, "i": task_id})
         left = (await s.execute(text("select count(*) from hr.hr_tasks where workflow_id=:w and status='open'"), {"w": wid})).scalar_one()
         total = (await s.execute(text("select count(*) from hr.hr_tasks where workflow_id=:w"), {"w": wid})).scalar_one()
         s.add(_audit(ctx, "lifecycle.complete_task", f"{kind}:{code}", {"task_id": task_id, "task": title, "note": (note or "")[:200] or None}))
@@ -255,7 +257,7 @@ async def complete_task(ctx: HRRequestContext, task_id: int, note: str | None = 
 
 async def _complete_workflow(s: AsyncSession, ctx: HRRequestContext, wid: int, kind: str, emp_id: int, params: dict) -> None:
     """Completion step: the only place a workflow changes the employee record."""
-    await s.execute(text("update hr.workflows set status='completed', completed_at=:n where id=:w"), {"n": datetime.now(), "w": wid})
+    await s.execute(text("update hr.workflows set status='completed', completed_at=:n where id=:w"), {"n": clock.now(), "w": wid})
     emp = (await s.execute(text("select id, code, status, employment_type, join_date, manager_id, department_id, email from hr.employees where id=:i for update"), {"i": emp_id})).mappings().one()
     if kind == "onboarding":
         if emp["status"] == "onboarding":
@@ -267,7 +269,11 @@ async def _complete_workflow(s: AsyncSession, ctx: HRRequestContext, wid: int, k
             await s.execute(text("insert into hr.employment_history (employee_id, event_type, effective_date, note) values (:i,'join',:d,'Onboarding completed')"), {"i": emp_id, "d": emp["join_date"]})
         msg = f"Onboarding for {emp['code']} is complete. They can now sign in."
     elif kind == "offboarding":
-        await s.execute(text("update hr.employees set status='resigned', exit_date=coalesce(exit_date, :d) where id=:i"), {"d": date.fromisoformat(params["last_working_day"]), "i": emp_id})
+        held = await assets.count_held(s, emp_id)
+        if held:  # raised inside the task's transaction, so the last task stays open too
+            raise Conflict(f"{emp['code']} still holds {held} company asset(s). Take them back on the Assets page before completing the exit.")
+        final = "terminated" if params.get("separation_type") in ("termination", "dismissal") else "resigned"
+        await s.execute(text("update hr.employees set status=:st, exit_date=coalesce(exit_date, :d) where id=:i"), {"st": final, "d": date.fromisoformat(params["last_working_day"]), "i": emp_id})
         msg = f"Offboarding for {emp['code']} is complete. Their access to this system has ended."
     else:  # transfer
         to_dept = (await s.execute(text("select id from hr.departments where code=:c"), {"c": params["to_department"]})).scalar()

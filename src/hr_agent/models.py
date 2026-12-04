@@ -5,18 +5,31 @@ from hr_agent.core.db import SCHEMAS, Base  # noqa: F401
 from hr_agent.modules.analytics.models import ReportJob  # noqa: F401
 from hr_agent.modules.announcements.models import Announcement  # noqa: F401
 from hr_agent.modules.approvals.models import ApprovalRequest  # noqa: F401
+from hr_agent.modules.assets.models import Asset, AssetAssignment  # noqa: F401
 from hr_agent.modules.attendance.models import AttendanceRecord  # noqa: F401
 from hr_agent.modules.audit.models import AuditEvent  # noqa: F401
 from hr_agent.modules.employees.models import AppUser, Department, Designation, Employee, EmployeeDocument, EmploymentHistory, Holiday, Shift  # noqa: F401
 from hr_agent.modules.feedback.models import Feedback, FeedbackReceipt  # noqa: F401
-from hr_agent.modules.grievances.models import Grievance  # noqa: F401
-from hr_agent.modules.knowledge.models import EMBED_DIM, RagChunk, RagDocument  # noqa: F401
+from hr_agent.modules.grievances.models import Grievance, GrievanceNote  # noqa: F401
+from hr_agent.modules.interviews.models import AiInterview, AiInterviewTurn  # noqa: F401
+from hr_agent.modules.knowledge.models import EMBED_DIM, PolicyAck, RagChunk, RagDocument  # noqa: F401
 from hr_agent.modules.leave.models import LeaveBalance, LeavePolicy, LeaveRequest  # noqa: F401
-from hr_agent.modules.lifecycle.models import HrTask, Workflow  # noqa: F401
+from hr_agent.modules.lifecycle.models import HrTask, Termination, Workflow  # noqa: F401
 from hr_agent.modules.monitoring.models import MonitorFinding, MonitorRun  # noqa: F401
 from hr_agent.modules.notifications.models import Notification  # noqa: F401
-from hr_agent.modules.payroll.models import PayrollRecord, PayrollRun, SalaryHistory, SalaryStructure  # noqa: F401
-from hr_agent.modules.performance.models import DesignationSkill, EmployeeSkill, PerformanceReview, Pip, Skill, TrainingProgram, TrainingRecord  # noqa: F401
+from hr_agent.modules.payroll.models import FinalSettlement, PayPolicy, PayrollAdjustment, PayrollRecord, PayrollRun, SalaryHistory, SalaryStructure  # noqa: F401
+from hr_agent.modules.performance.models import (  # noqa: F401
+    DesignationSkill,
+    EmployeeSkill,
+    Goal,
+    PerformanceReview,
+    Pip,
+    ReviewCycle,
+    ReviewForm,
+    Skill,
+    TrainingProgram,
+    TrainingRecord,
+)
 from hr_agent.modules.recruitment.models import Application, Candidate, CandidateMessage, Interview, JobVacancy, ScreeningBatch  # noqa: F401
-from hr_agent.modules.relations.models import HrTicket  # noqa: F401
+from hr_agent.modules.relations.models import HrTicket, TicketComment  # noqa: F401
 from hr_agent.modules.threads.models import Thread  # noqa: F401

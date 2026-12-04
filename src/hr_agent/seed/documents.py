@@ -16,7 +16,7 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 from sqlalchemy import text
 
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine
 from hr_agent.seed import company as c
 from hr_agent.seed.policies import POLICIES
 
@@ -192,7 +192,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     manifest, cv_manifest = [], []
     policies(manifest)
-    with get_engine().begin() as conn:
+    with get_admin_engine().begin() as conn:
         personal = employee_docs(conn, manifest)
         cvs(conn, cv_manifest)
     (OUT / "manifest.json").write_text(json.dumps({"documents": manifest, "cvs": cv_manifest}, indent=2))

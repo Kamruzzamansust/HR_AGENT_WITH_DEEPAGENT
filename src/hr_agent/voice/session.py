@@ -16,6 +16,25 @@ def build_tts():
     return openai.TTS(model=settings.TTS_MODEL, voice=settings.TTS_VOICE, base_url=settings.TTS_BASE_URL, api_key="not-needed", response_format="pcm")
 
 
+def build_interview_stt(lang: str):
+    """English: the same STT as the HR voice. Bangla: the NeMo FastConformer server (also OpenAI-compatible, utterance by utterance)."""
+    if lang == "bn":
+        return openai.STT(model=settings.STT_BN_MODEL, base_url=settings.STT_BN_BASE_URL, api_key=settings.STT_BN_API_KEY or "not-needed", language="bn")
+    return build_stt()
+
+
+def build_interview_tts(lang: str):
+    """Maya2 (INTERVIEW_TTS_*) for each language whose voice is set; the voice name tells the server which language to speak.
+    English without INTERVIEW_TTS_VOICE_EN keeps the HR voice's TTS (Kokoro)."""
+    voice = settings.INTERVIEW_TTS_VOICE_BN if lang == "bn" else settings.INTERVIEW_TTS_VOICE_EN
+    if not (settings.INTERVIEW_TTS_BASE_URL and voice):
+        if lang != "en":
+            raise RuntimeError("a Bangla interview needs INTERVIEW_TTS_BASE_URL and INTERVIEW_TTS_VOICE_BN")  # join() never offers Bangla without them
+        return build_tts()
+    return openai.TTS(model=settings.INTERVIEW_TTS_MODEL, voice=voice, base_url=settings.INTERVIEW_TTS_BASE_URL,
+                      api_key=settings.INTERVIEW_TTS_API_KEY or "not-needed", response_format="pcm")
+
+
 def build_session(graph, ctx: HRRequestContext, thread_id: str, vad) -> AgentSession:
     return AgentSession(
         stt=build_stt(),

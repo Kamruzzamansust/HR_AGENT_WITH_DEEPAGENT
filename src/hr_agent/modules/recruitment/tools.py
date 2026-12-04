@@ -56,7 +56,7 @@ async def get_screening_status(batch_id: int, runtime: ToolRuntime[HRRequestCont
 @tool
 @guarded
 async def schedule_interview(application_ref: str, start: str, mode: str, runtime: ToolRuntime[HRRequestContext]) -> dict:
-    """Book a 60-minute interview with the vacancy's hiring manager for a SHORTLISTED applicant. start is 'YYYY-MM-DDTHH:MM' (Sunday-Thursday, 09:00-17:00); mode is 'onsite' or 'online'. The user confirms first."""
+    """Book a 60-minute HUMAN interview with the vacancy's hiring manager for a SHORTLISTED applicant (it sends no email; for the AI voice interview use invite_candidate_to_ai_interview). start is 'YYYY-MM-DDTHH:MM' (Sunday-Thursday, 09:00-17:00); mode is 'onsite' or 'online'. The user confirms first."""
     try:
         when = datetime.fromisoformat(start)
     except ValueError:
@@ -74,5 +74,6 @@ async def draft_candidate_email(application_ref: str, decision: str, runtime: To
 @tool
 @guarded
 async def propose_candidate_decision(application_ref: str, decision: str, reason: str, runtime: ToolRuntime[HRRequestContext]) -> dict:
-    """Propose 'reject' or 'offer' for an application, with a job-related reason. This only creates an approval request for the HR manager; nothing changes until they approve. The user confirms first."""
+    """Propose 'reject' for an application, with a job-related reason. This only creates an approval request for the HR manager; nothing changes until they approve.
+    The user confirms first. An offer carries pay and a start date, so HR proposes it on the application page, not here."""
     return await recruitment.propose_decision(runtime.context, application_ref, decision, reason)

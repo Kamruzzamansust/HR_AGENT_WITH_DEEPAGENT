@@ -41,3 +41,13 @@ async def rate_limited(request: Request, ctx: HRRequestContext = Depends(chat_ct
 
 def agent_for(request: Request, ctx: HRRequestContext):
     return request.app.state.agents[ctx.role]
+
+
+async def read_capped(request: Request, limit: int) -> bytes:
+    """The request body, refused with 413 as soon as it passes `limit` bytes, whatever Content-Length says (it may be missing, wrong or not a number)."""
+    body = bytearray()
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > limit:
+            raise HTTPException(413, "File too large")
+    return bytes(body)

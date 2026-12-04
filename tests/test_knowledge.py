@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import db
 from hr_agent.core.config import settings
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.rbac import CHAT_ROLES
 from hr_agent.modules.knowledge import letters
 from hr_agent.modules.knowledge import service as rag

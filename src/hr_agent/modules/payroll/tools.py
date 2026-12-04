@@ -49,7 +49,10 @@ async def get_salary_slip(year: int, month: int, runtime: ToolRuntime[HRRequestC
 
 @tool
 @guarded
-async def estimate_final_settlement(employee_code: str, runtime: ToolRuntime[HRRequestContext], last_working_day: str | None = None) -> dict:
-    """Rough final-settlement estimate for a leaver (pay for days worked in the last month plus unused annual leave), for planning only. Finance calculates and authorises the real
-    amount. last_working_day is YYYY-MM-DD; default is the employee's recorded exit date. Payroll officer only."""
-    return _j(await service.estimate_settlement(runtime.context, employee_code, date.fromisoformat(last_working_day.strip()) if last_working_day else None))
+async def estimate_final_settlement(employee_code: str, runtime: ToolRuntime[HRRequestContext], last_working_day: str | None = None,
+                                    separation_type: str | None = None) -> dict:
+    """Final-settlement estimate for a leaver from the company's pay policy, line by line: days worked in the last month, unused annual leave, and whatever the
+    policy offers (separation pay, gratuity, provident fund, approved adjustments). For planning only: the payroll officer prepares the real one in the payroll
+    screen, the HR manager approves it and Finance pays it. last_working_day is YYYY-MM-DD (default: the recorded exit date). separation_type is one of
+    resignation, termination, dismissal, retirement, death, contract_end (default: from an approved termination, else resignation). Payroll officer only."""
+    return _j(await service.estimate_settlement(runtime.context, employee_code, date.fromisoformat(last_working_day.strip()) if last_working_day else None, separation_type))

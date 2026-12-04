@@ -6,12 +6,12 @@ A job only runs from `queued`: a redelivered message cannot run it twice. A job 
 import asyncio
 import json
 import logging
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from sqlalchemy import text
 
 from hr_agent.agents.context import HRRequestContext
-from hr_agent.core import db
+from hr_agent.core import clock, db
 from hr_agent.core.config import settings
 from hr_agent.core.errors import DomainError, NotFound, Unavailable
 from hr_agent.modules.analytics import report
@@ -31,7 +31,7 @@ async def start(ctx: HRRequestContext, month: str | None = None) -> dict:
     report.sections_for(ctx)  # authorizes report.monthly before anything is queued
     year, mon = report.parse_month(month)
     key = f"{year}-{mon:02d}"
-    now = datetime.now()
+    now = clock.now()
     async with db.session() as s, s.begin():
         active = (await s.execute(text("select id, status from hr.report_jobs where user_id=:u and month=:m and status in ('queued','running') and created_at>:c order by id desc limit 1"),
                                   {"u": int(ctx.user_id), "m": key, "c": now - timedelta(minutes=STALE_MINUTES)})).first()
@@ -51,7 +51,7 @@ async def start(ctx: HRRequestContext, month: str | None = None) -> dict:
 async def _finish(job_id: int, status: str, *, result: dict | None = None, error: str | None = None, notice: tuple[int, str] | None = None) -> None:
     async with db.session() as s, s.begin():
         await s.execute(text("update hr.report_jobs set status=:st, result=cast(:r as json), error=:e, finished_at=:n where id=:i"),
-                        {"st": status, "r": None if result is None else json.dumps(result), "e": error, "n": datetime.now(), "i": job_id})
+                        {"st": status, "r": None if result is None else json.dumps(result), "e": error, "n": clock.now(), "i": job_id})
         if notice:
             await notifications.notify(s, notice[0], "report", notice[1], "Ask the assistant for the report status to get the download links.", f"report_job:{job_id}")
 
@@ -85,6 +85,14 @@ async def status(ctx: HRRequestContext, job_id: int) -> dict:
     if not r:
         raise NotFound("Report job not found")  # someone else's job looks the same as a missing one
     state, error = r[2], r[4]
-    if state in ("queued", "running") and r[5] < datetime.now() - timedelta(minutes=STALE_MINUTES):
+    if state in ("queued", "running") and r[5] < clock.now() - timedelta(minutes=STALE_MINUTES):
         state, error = "failed", "The job did not finish. Ask for the report again."
     return {"job_id": r[0], "month": r[1], "status": state, "report": r[3] if state == "done" else None, "error": error}
+
+
+async def recent(ctx: HRRequestContext, limit: int = 10) -> list[dict]:
+    """The caller's latest report jobs, newest first, so a page reload finds them again."""
+    report.sections_for(ctx)
+    async with db.session() as s:
+        ids = (await s.execute(text("select id from hr.report_jobs where user_id=:u order by created_at desc, id desc limit :n"), {"u": int(ctx.user_id), "n": max(1, min(limit, 20))})).scalars().all()
+    return [await status(ctx, i) for i in ids]

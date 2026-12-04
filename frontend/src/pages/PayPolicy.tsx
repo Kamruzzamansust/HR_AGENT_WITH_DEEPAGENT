@@ -1,0 +1,149 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import * as api from "../api";
+import { errorText, humanize } from "../format";
+import type { PayBase, PayPolicy as Policy, Separation } from "../types";
+
+export const SEPARATIONS: Separation[] = ["resignation", "termination", "dismissal", "retirement", "death", "contract_end"];
+const RATINGS = ["5", "4", "3", "2", "1"] as const;
+type Section = "salary_structure" | "provident_fund" | "gratuity" | "festival_bonus" | "performance_bonus" | "profit_bonus";
+
+/** The company's pay policy: salary structure, which benefits it offers and how each is worked out. The HR manager edits it; the payroll
+ *  officer reads it. Each save is a new version. A preset only fills the form; nothing changes until it is saved. */
+export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["pay-policy"], queryFn: api.payPolicy });
+  const [p, setP] = useState<Policy | null>(null);
+  const [preset, setPreset] = useState("");
+  useEffect(() => { if (q.data) setP(q.data.policy); }, [q.data]);
+  const save = useMutation({
+    mutationFn: () => api.savePayPolicy(p!),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["pay-policy"] }); qc.invalidateQueries({ queryKey: ["payroll"] }); },
+  });
+  const load = useMutation({ mutationFn: () => api.payPolicyPreset(preset), onSuccess: (x) => { save.reset(); setP(x); } });
+  if (q.isPending) return <p className="muted">Loading the pay policy…</p>;
+  if (q.isError) return <p className="error">{errorText(q.error)}</p>;
+  if (!p) return null;
+  const num = (v: string) => Number(v) || 0;
+  const set = <K extends Section>(k: K, v: Partial<Policy[K]>) => setP({ ...p, [k]: { ...p[k], ...v } });
+  const off = !canEdit;  // also set on the legend checkboxes: a fieldset does not disable what is inside its <legend>
+  const st = p.salary_structure, pf = p.provident_fund, g = p.gratuity, fb = p.festival_bonus, pb = p.performance_bonus, rb = p.profit_bonus;
+  const base = (value: PayBase, onChange: (b: PayBase) => void, label = "Worked out on") => (
+    <label>{label}<select value={value} onChange={(e) => onChange(e.target.value as PayBase)}><option value="basic">Basic salary</option><option value="gross">Gross salary</option></select></label>
+  );
+  const enable = (k: Section & keyof Policy, label: string) => {
+    const s = p[k] as { enabled: boolean };
+    return <legend><label className="check"><input type="checkbox" disabled={off} checked={s.enabled} onChange={(e) => set(k, { enabled: e.target.checked } as never)} /> {label}</label></legend>;
+  };
+  return (
+    <section>
+      <h3>Pay policy <span className="muted">· version {q.data.version}{q.data.set_by && `, set by ${q.data.set_by} on ${q.data.set_at?.slice(0, 10)}`}</span></h3>
+      <p className="muted">Turn on only what your company offers. The numbers are the company's decision; HR/legal confirm them against the Labour Act.</p>
+      {canEdit && (
+        <div className="form">
+          <label>Start from a preset<select value={preset} onChange={(e) => setPreset(e.target.value)}>
+            <option value="">Choose…</option>{q.data.presets.map((n) => <option key={n} value={n}>{humanize(n)}</option>)}</select></label>
+          <div className="buttons"><button type="button" disabled={!preset || load.isPending} onClick={() => load.mutate()}>Load into the form</button></div>
+          {load.isSuccess && <p className="wide muted" role="status">Preset loaded. Check every number, then save.</p>}
+          {load.isError && <p className="error wide">{errorText(load.error)}</p>}
+        </div>
+      )}
+      <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <fieldset className="wide" disabled={off}>
+          <legend>Salary structure (how a gross salary splits)</legend>
+          <label>Method<select value={st.method} onChange={(e) => set("salary_structure", { method: e.target.value as Policy["salary_structure"]["method"] })}>
+            <option value="percent_of_gross">Percentages of gross</option><option value="fixed_allowances">Fixed allowances, house rent on basic</option></select></label>
+          {st.method === "percent_of_gross" ? <>
+            <label>Basic (% of gross)<input type="number" min={1} max={100} step={0.5} value={st.basic_percent} onChange={(e) => set("salary_structure", { basic_percent: num(e.target.value) })} /></label>
+            <label>House rent (% of gross)<input type="number" min={0} max={100} step={0.5} value={st.house_rent_percent} onChange={(e) => set("salary_structure", { house_rent_percent: num(e.target.value) })} /></label>
+            <label>Medical (% of gross)<input type="number" min={0} max={100} step={0.5} value={st.medical_percent} onChange={(e) => set("salary_structure", { medical_percent: num(e.target.value) })} /></label>
+            <p className="muted wide">Conveyance is the rest: {Math.max(100 - st.basic_percent - st.house_rent_percent - st.medical_percent, 0)}%.</p>
+          </> : <>
+            <label>House rent (% of basic)<input type="number" min={0} max={200} step={0.5} value={st.house_rent_percent_of_basic} onChange={(e) => set("salary_structure", { house_rent_percent_of_basic: num(e.target.value) })} /></label>
+            <label>Medical (BDT a month)<input type="number" min={0} value={st.fixed_medical} onChange={(e) => set("salary_structure", { fixed_medical: num(e.target.value) })} /></label>
+            <label>Conveyance and food (BDT a month)<input type="number" min={0} value={st.fixed_conveyance} onChange={(e) => set("salary_structure", { fixed_conveyance: num(e.target.value) })} /></label>
+            <p className="muted wide">Basic = (gross − medical − conveyance) ÷ (1 + house rent %).</p>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          {enable("provident_fund", "Provident fund")}
+          {pf.enabled && <>
+            {base(pf.base, (b) => set("provident_fund", { base: b }))}
+            <label>Employee share (%)<input type="number" min={0} max={20} step={0.5} value={pf.employee_percent} onChange={(e) => set("provident_fund", { employee_percent: num(e.target.value) })} /></label>
+            <label>Company share (%)<input type="number" min={0} max={20} step={0.5} value={pf.employer_percent} onChange={(e) => set("provident_fund", { employer_percent: num(e.target.value) })} /></label>
+            <label>Company share is paid out after (years)<input type="number" min={0} max={10} value={pf.employer_share_vests_after_years} onChange={(e) => set("provident_fund", { employer_share_vests_after_years: num(e.target.value) })} /></label>
+            <label>Members<select value={pf.members} onChange={(e) => set("provident_fund", { members: e.target.value as "all" | "confirmed" })}>
+              <option value="confirmed">Confirmed staff (not on probation)</option><option value="all">Everyone</option></select></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          {enable("gratuity", "Gratuity")}
+          {g.enabled && <>
+            {base(g.base, (b) => set("gratuity", { base: b }))}
+            <label>From (years of service)<input type="number" min={0} max={10} value={g.min_service_years} onChange={(e) => set("gratuity", { min_service_years: num(e.target.value) })} /></label>
+            <label>A part year counts as a year after (months; empty = never)<input type="number" min={1} max={11} value={g.count_part_year_over_months ?? ""}
+              onChange={(e) => set("gratuity", { count_part_year_over_months: e.target.value ? num(e.target.value) : null })} /></label>
+            <fieldset className="wide"><legend>Months of the base per year of service (the tier reached applies to every year)</legend>
+              {g.tiers.map((t, i) => (
+                <span key={i} className="row">
+                  <label>From year<input type="number" min={0} max={40} value={t.from_years} onChange={(e) => set("gratuity", { tiers: g.tiers.map((x, j) => j === i ? { ...x, from_years: num(e.target.value) } : x) })} /></label>
+                  <label>Months a year<input type="number" min={0.5} max={6} step={0.5} value={t.months_per_year} onChange={(e) => set("gratuity", { tiers: g.tiers.map((x, j) => j === i ? { ...x, months_per_year: num(e.target.value) } : x) })} /></label>
+                  {g.tiers.length > 1 && <button type="button" onClick={() => set("gratuity", { tiers: g.tiers.filter((_, j) => j !== i) })}>Remove</button>}
+                </span>))}
+              {g.tiers.length < 5 && <button type="button" onClick={() => set("gratuity", { tiers: [...g.tiers, { from_years: (g.tiers.at(-1)?.from_years ?? 0) + 5, months_per_year: 1.5 }] })}>Add tier</button>}
+            </fieldset>
+            <fieldset><legend>Not paid on</legend>{SEPARATIONS.map((s) => (
+              <label key={s} className="check"><input type="checkbox" checked={g.not_for.includes(s)}
+                onChange={(e) => set("gratuity", { not_for: e.target.checked ? [...g.not_for, s] : g.not_for.filter((x) => x !== s) })} /> {humanize(s)}</label>))}
+            </fieldset>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          {enable("festival_bonus", "Festival bonus")}
+          {fb.enabled && <>
+            {base(fb.base, (b) => set("festival_bonus", { base: b }))}
+            <label>Months of the base, per festival<input type="number" min={0.5} max={3} step={0.5} value={fb.months} onChange={(e) => set("festival_bonus", { months: num(e.target.value) })} /></label>
+            <label>After (months of service)<input type="number" min={0} max={24} value={fb.min_service_months} onChange={(e) => set("festival_bonus", { min_service_months: num(e.target.value) })} /></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          {enable("performance_bonus", "Performance bonus")}
+          {pb.enabled && <>
+            {base(pb.base, (b) => set("performance_bonus", { base: b }))}
+            {RATINGS.map((r) => (
+              <label key={r}>Rating {r} (months)<input type="number" min={0} max={12} step={0.5} value={pb.months_by_rating[r] ?? 0}
+                onChange={(e) => set("performance_bonus", { months_by_rating: { ...pb.months_by_rating, [r]: num(e.target.value) } })} /></label>))}
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          {enable("profit_bonus", "Profit bonus")}
+          {rb.enabled && <>
+            <label>How<select value={rb.method} onChange={(e) => set("profit_bonus", { method: e.target.value as Policy["profit_bonus"]["method"] })}>
+              <option value="months_of_base">Months of the base</option><option value="equal_share_of_pool">Equal share of a pool</option></select></label>
+            {rb.method === "months_of_base" && <>
+              {base(rb.base, (b) => set("profit_bonus", { base: b }))}
+              <label>Months<input type="number" min={0.5} max={12} step={0.5} value={rb.months} onChange={(e) => set("profit_bonus", { months: num(e.target.value) })} /></label>
+            </>}
+            <label>After (months of service)<input type="number" min={0} max={24} value={rb.min_service_months} onChange={(e) => set("profit_bonus", { min_service_months: num(e.target.value) })} /></label>
+          </>}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend>Separation pay (paid at exit)</legend>
+          {base(p.separation_pay_base, (b) => setP({ ...p, separation_pay_base: b }), "Months of")}
+          {SEPARATIONS.map((s) => (
+            <label key={s}>{humanize(s)}<input type="number" min={0} max={24} step={0.5} value={p.separation_pay_months[s] ?? 0}
+              onChange={(e) => setP({ ...p, separation_pay_months: { ...p.separation_pay_months, [s]: num(e.target.value) } })} /></label>
+          ))}
+        </fieldset>
+        <fieldset className="wide" disabled={off}>
+          <legend>Adjustments</legend>
+          <label>Need the HR manager's approval above (BDT per person; 0 = always)<input type="number" min={0} step={500} value={p.adjustment_approval_above}
+            onChange={(e) => setP({ ...p, adjustment_approval_above: num(e.target.value) })} /></label>
+        </fieldset>
+        {canEdit && <div className="buttons"><button className="primary" disabled={save.isPending}>Save policy</button></div>}
+        {save.isError && <p className="error wide">{errorText(save.error)}</p>}
+        {save.isSuccess && <p className="wide" role="status">{save.data.changed ? `Saved as version ${save.data.version}.` : "No change."}</p>}
+      </form>
+    </section>
+  );
+}

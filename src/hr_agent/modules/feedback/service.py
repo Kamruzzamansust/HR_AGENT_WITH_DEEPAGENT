@@ -59,7 +59,8 @@ async def summary(ctx: HRRequestContext, *, months: int = 6, department_code: st
     rbac.authorize(ctx, "feedback.read")
     if not 1 <= months <= 24:
         raise Invalid("months must be between 1 and 24")
-    since = (clock.today().replace(day=1) - timedelta(days=31 * (months - 1))).replace(day=1)
+    i = clock.today().year * 12 + clock.today().month - 1 - (months - 1)  # exactly `months` calendar months, this one included
+    since = date(i // 12, i % 12 + 1, 1)
     async with db.session() as s:
         dept_id = None
         if department_code:

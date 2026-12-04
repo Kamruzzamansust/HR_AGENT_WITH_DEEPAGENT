@@ -10,7 +10,6 @@ from langgraph.checkpoint.memory import InMemorySaver
 from livekit import agents
 from livekit.agents import Agent, AgentServer, JobContext, JobProcess
 from livekit.plugins import silero
-from sqlalchemy.ext.asyncio import create_async_engine
 
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import db
@@ -20,8 +19,9 @@ from hr_agent.modules.employees import service as employees
 from hr_agent.voice.graph import SpeechOnlyGraph, build_voice_graph
 from hr_agent.voice.session import build_session
 
+AGENT_NAME = "hr-voice"  # dispatched by the voice token; the interview worker has another name
 log = logging.getLogger("hr_agent.voice")
-server = AgentServer(initialize_process_timeout=60)  # warm-up loads the VAD model, the graph and the database; the default of 10 s is too tight on a busy machine
+server = AgentServer(initialize_process_timeout=60, num_idle_processes=1)  # one warm process; the production default (8) holds ~4 GB idle  # warm-up loads the VAD model, the graph and the database; the default of 10 s is too tight on a busy machine
 
 
 def prewarm(proc: JobProcess) -> None:
@@ -29,7 +29,7 @@ def prewarm(proc: JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load()
     proc.userdata["model"] = make_model(settings.MODEL_SUPERVISOR, LLM_LIMITS)
     proc.userdata["checkpointer"] = InMemorySaver()
-    db.configure(create_async_engine(settings.DATABASE_URL))
+    db.configure(db.make_async_engine(None))
 
 
 server.setup_fnc = prewarm
@@ -42,7 +42,7 @@ async def context_for(identity: str) -> HRRequestContext | None:
     return HRRequestContext(tenant_id=settings.TENANT_ID, user_id=str(row["uid"]), employee_id=row["eid"], role=row["role"], department_id=row["did"], email=row["email"]) if row else None
 
 
-@server.rtc_session()
+@server.rtc_session(agent_name=AGENT_NAME)
 async def entrypoint(ctx: JobContext) -> None:
     await ctx.connect()
     participant = await ctx.wait_for_participant()

@@ -13,6 +13,14 @@ class DecideOut(BaseModel):
     status: str
 
 
+class MyRequest(BaseModel):
+    id: int
+    type: str
+    status: str
+    created_at: str
+    decided_at: str | None
+
+
 class ApprovalView(BaseModel):
     """Common fields plus whatever the request type's handler shows the approver (leave dates, candidate summary, ...)."""
     model_config = ConfigDict(extra="allow")

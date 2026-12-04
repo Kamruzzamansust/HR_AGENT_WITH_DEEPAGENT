@@ -5,7 +5,7 @@ is independent of the screening code. DB state is snapshotted and restored after
 """
 import inspect
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -20,7 +20,7 @@ from fakes import scripted, tool_call
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.agents.subagents.talent import tools_for as ta_tools_for
 from hr_agent.core import clock
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
 from hr_agent.modules.approvals import service as approvals
@@ -176,10 +176,11 @@ def sandbox(monkeypatch):
     apps = q("select id, status, match_score, missing_skills, screening_summary, rubric_version, screened_at, extracted, screening_flags from hr.applications")
     ivs = q("select id, status from hr.interviews")
     cvfiles = q("select id, cv_file from hr.candidates")
-    mx = {t: q(f"select coalesce(max(id),0) from {t}")[0][0] for t in ("hr.screening_batches", "hr.candidate_messages", "hr.interviews", "approval.requests")}
+    mx = {t: q(f"select coalesce(max(id),0) from {t}")[0][0] for t in ("hr.screening_batches", "hr.candidate_messages", "hr.interviews", "approval.requests", "hr.offers")}
     yield
     worker.app.conf.task_always_eager = False
     with get_engine().begin() as c:
+        c.execute(text("delete from hr.offers where id > :i"), {"i": mx["hr.offers"]})
         c.execute(text("delete from approval.requests where id > :i"), {"i": mx["approval.requests"]})
         c.execute(text("delete from hr.candidate_messages where id > :i"), {"i": mx["hr.candidate_messages"]})
         c.execute(text("delete from hr.interviews where id > :i"), {"i": mx["hr.interviews"]})
@@ -419,13 +420,22 @@ def test_only_the_hr_executive_can_propose_and_the_hr_manager_cannot_approve_wha
             propose(c, ref, who=who)
 
 
-def test_offer_flow_prepares_next_steps_email_without_salary(c):
+def test_offer_flow_writes_the_offer_and_keeps_its_pay_from_the_assistant(c):
     ref = _app("shortlisted", vacancy=1)
-    ap = propose(c, ref, "offer", "Meets all required skills and experience")["approval_id"]
+    dg = q("select d.id, d.gross_min from hr.designations d join hr.job_vacancies v on v.department_id=d.department_id join hr.applications a on a.vacancy_id=v.id "
+           "where a.id=:i order by d.level limit 1", i=int(ref[4:]))[0]
+    day = date.today() + timedelta(days=14)
+    while day.weekday() in (4, 5) or q("select 1 from hr.holidays where holiday_date=:d", d=day):
+        day += timedelta(days=1)
+    terms = {"designation_id": dg[0], "monthly_gross": dg[1], "start_date": day.isoformat(), "probation_months": 3}
+    r = c.post(f"/api/v1/applications/{ref}/decision", headers=hdr(c, HR_EXEC), json={"decision": "offer", "reason": "Meets all required skills and experience", "terms": terms})
+    ap = r.json()["approval_id"]
+    agent_view = [x for x in call(c, approvals.list_pending, ctx_of(HR_MANAGER), for_agent=True) if x["id"] == ap]
+    assert agent_view and "offer_terms" not in agent_view[0] and str(dg[1]) not in str(agent_view[0])  # the assistant never sees the pay
     assert c.post(f"/api/v1/approvals/{ap}/decide", json={"decision": "approve"}, headers=hdr(c, HR_MANAGER)).json()["status"] == "approved"
     assert q("select status from hr.applications where id=:i", i=int(ref[4:]))[0][0] == "offered"
-    body = q("select body from hr.candidate_messages where approval_id=:a", a=ap)[0][0]
-    assert "not a contract" in body and "BDT" not in body and "salary" not in body.lower()
+    letter, status = q("select letter, status from hr.offers where approval_id=:a", a=ap)[0]
+    assert status in ("approved", "sent") and "not itself a contract" in letter and "/offer/" not in letter  # the link is only in the email
 
 
 def test_agent_approval_list_hides_candidate_personal_data_but_the_human_view_has_it(c):

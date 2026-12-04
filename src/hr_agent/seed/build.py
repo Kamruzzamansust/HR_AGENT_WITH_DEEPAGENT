@@ -8,6 +8,7 @@ from datetime import date, datetime, time, timedelta
 from sqlalchemy import Integer, insert, text
 
 from hr_agent import models as m
+from hr_agent.core import crypto
 from hr_agent.seed import company as c
 
 AS_OF = c.AS_OF
@@ -109,8 +110,8 @@ def build(s, seed=42):
             "department_id": depts.get(dept_code), "designation_id": dg["id"], "manager_id": manager,
             "shift_id": 1, "work_location": loc, "join_date": join, "employment_type": "permanent",
             "status": "active", "probation_end": None, "contract_end": None, "exit_date": None,
-            "nid_number": f"[FAKE-NID-{eid:04d}]", "tin_number": f"[FAKE-TIN-{eid:04d}]",
-            "bank_account": f"[FAKE-ACCT-{eid:04d}]",
+            "nid_number": crypto.encrypt(f"[FAKE-NID-{eid:04d}]"), "tin_number": crypto.encrypt(f"[FAKE-TIN-{eid:04d}]"),
+            "bank_account": crypto.encrypt(f"[FAKE-ACCT-{eid:04d}]"), "bank_account_index": crypto.blind_index(f"[FAKE-ACCT-{eid:04d}]"),
             "_dept": dept_code, "_title": title, "_level": dg["level"], "_gross": gross, "_reports": 0,
         }
         emps.append(e)
@@ -457,8 +458,8 @@ def build(s, seed=42):
         rid = i + 1
         runs.append({"id": rid, "year": YEAR, "month": mo, "status": "draft" if mo == 11 else "handed_to_finance"})
         for e in emps:
-            if e["status"] == "onboarding" or e["join_date"] > first or (e["exit_date"] and e["exit_date"] < first):
-                continue
+            if e["status"] == "onboarding" or e["join_date"] > first or (e["exit_date"] and e["exit_date"] < last):
+                continue  # mid-month joiners and leavers are paid by hand (leavers in the final settlement), as payroll.calculate does
             rows = [r for r in att_by_emp[e["id"]] if first <= r[0] <= last]
             unpaid = sum(1 for r in rows if r[1] == "absent") + sum(1 for d, t in leave_days[e["id"]].items() if first <= d <= last and t == "unpaid")
             otm = sum(r[5] for r in rows)

@@ -17,6 +17,7 @@ import httpx
 from livekit import api, rtc
 from sqlalchemy import create_engine, text
 
+from hr_agent.core import db
 from hr_agent.core.config import settings
 
 RATE = 24000
@@ -54,7 +55,7 @@ def transcribe(client: httpx.Client, pcm: bytes) -> str:
 
 
 async def run(email: str, question: str) -> int:
-    with create_engine(settings.sync_url).connect() as c:
+    with create_engine(settings.sync_url, connect_args=db.SYNC_ARGS).connect() as c:
         uid = c.execute(text("select id from hr.users where lower(email)=:e"), {"e": email.lower()}).scalar()
     if uid is None:
         print("unknown fake user")
@@ -68,7 +69,7 @@ async def run(email: str, question: str) -> int:
         url, token = t.json()["url"], t.json()["token"]
     else:  # no API running: mint a token with the local LiveKit keys
         url = settings.LIVEKIT_URL
-        token = api.AccessToken(settings.LIVEKIT_API_KEY, settings.LIVEKIT_API_SECRET).with_identity(str(uid)).with_grants(api.VideoGrants(room_join=True, room=f"selftest-{uuid.uuid4().hex[:8]}")).to_jwt()
+        token = api.AccessToken(settings.LIVEKIT_API_KEY, settings.LIVEKIT_API_SECRET).with_identity(str(uid)).with_grants(api.VideoGrants(room_join=True, room=f"selftest-{uuid.uuid4().hex[:8]}")).with_room_config(api.RoomConfiguration(agents=[api.RoomAgentDispatch(agent_name="hr-voice")])).to_jwt()
 
     heard: list[tuple[float, bytes]] = []  # (arrival time, PCM chunk) of everything the assistant says
     room = rtc.Room()

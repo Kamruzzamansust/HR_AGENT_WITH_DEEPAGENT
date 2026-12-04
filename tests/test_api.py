@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage
 from sqlalchemy import text
 
 from fakes import BrokenModel, ScriptedModel, scripted, tool_call  # noqa: F401
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.rbac import CHAT_ROLES, PERMISSIONS, ROLES
 from hr_agent.main import create_app
 
@@ -115,8 +115,9 @@ def test_company_context_is_read_only_for_the_agent():
 
 def test_rbac_matrix_shape():
     assert set(PERMISSIONS) == set(ROLES) and "sysadmin" not in CHAT_ROLES
-    # the sysadmin has no HR data access. The only permissions are their own concerns and notices, and completing IT tasks of their own department
-    assert PERMISSIONS["sysadmin"] == {"lifecycle.complete_task", "grievance.register_self", "grievance.read_self", "notification.read_self"}
+    # the sysadmin has no HR data access. Their permissions: own concerns, own requests, notices, IT tasks of their department, logins and the audit log
+    assert PERMISSIONS["sysadmin"] == {"lifecycle.complete_task", "grievance.register_self", "grievance.read_self", "notification.read_self", "approval.read_self",
+                                       "user.manage", "audit.read"}  # H7: logins and the audit log (who did what, never the content)
 
 
 def test_execute_tool_is_not_offered_to_the_model():

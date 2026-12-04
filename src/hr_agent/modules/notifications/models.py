@@ -14,5 +14,5 @@ class Notification(HrTable, Base):
     title: Mapped[str] = mapped_column(String(120))
     body: Mapped[str] = mapped_column(String(300))
     ref: Mapped[str | None] = mapped_column(String(40))  # e.g. leave_request:12, GRV-009, workflow:5
-    created_at: Mapped[datetime] = mapped_column(DateTime)
-    read_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

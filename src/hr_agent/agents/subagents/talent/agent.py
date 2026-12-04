@@ -3,6 +3,7 @@ from hr_agent.agents.middleware import guard_middleware
 from hr_agent.agents.subagents.talent.prompt import PROMPT
 from hr_agent.agents.toolkit import get_current_date, skills_for
 from hr_agent.core import rbac
+from hr_agent.modules.interviews.tools import invite_candidate_to_ai_interview
 from hr_agent.modules.recruitment.tools import (
     draft_candidate_email,
     get_application_screening,
@@ -16,8 +17,8 @@ from hr_agent.modules.recruitment.tools import (
 )
 
 READ_TOOLS = [get_current_date, list_vacancies, get_vacancy, search_candidates, get_application_screening]
-HR_TOOLS = READ_TOOLS + [start_cv_screening, get_screening_status, schedule_interview, draft_candidate_email]
-CONFIRM = ("start_cv_screening", "schedule_interview", "propose_candidate_decision")
+HR_TOOLS = READ_TOOLS + [start_cv_screening, get_screening_status, schedule_interview, invite_candidate_to_ai_interview, draft_candidate_email]
+CONFIRM = ("start_cv_screening", "schedule_interview", "invite_candidate_to_ai_interview", "propose_candidate_decision")
 
 def tools_for(role: str) -> list:
     """Empty for roles with no recruitment access (the subagent is not offered to them)."""

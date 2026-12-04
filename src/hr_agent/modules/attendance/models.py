@@ -12,8 +12,8 @@ class AttendanceRecord(HrTable, Base):
     __table_args__ = (UniqueConstraint("employee_id", "work_date"), {"schema": "hr"})
     employee_id: Mapped[int] = fk("hr.employees.id")
     work_date: Mapped[date] = mapped_column(Date, index=True)
-    check_in: Mapped[datetime | None] = mapped_column(DateTime)  # naive, Asia/Dhaka local time
-    check_out: Mapped[datetime | None] = mapped_column(DateTime)
+    check_in: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # naive, Asia/Dhaka local time
+    check_out: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     status: Mapped[str] = mapped_column(String(20))  # present|late|absent|leave|missing_checkout
     worked_minutes: Mapped[int] = mapped_column(Integer, default=0)
     overtime_minutes: Mapped[int] = mapped_column(Integer, default=0)

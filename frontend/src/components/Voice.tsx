@@ -1,10 +1,10 @@
 import { Room, RoomEvent, Track } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import * as api from "../api";
+import { follow, upsert, type Line } from "../transcript";
 
 type Phase = "idle" | "connecting" | "live";
 type Who = "you" | "assistant";
-interface Line { id: string; who: Who; text: string }
 
 const friendly = (e: unknown) =>
   e instanceof api.ApiError && e.status === 503 ? "Voice is not available right now."
@@ -21,7 +21,7 @@ export default function Voice({ onClose }: { onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [muted, setMuted] = useState(false);
   const [speaker, setSpeaker] = useState<Who | null>(null);
-  const [lines, setLines] = useState<Line[]>([]);
+  const [lines, setLines] = useState<Line<Who>[]>([]);
   const [error, setError] = useState("");
   const room = useRef<Room | null>(null);
   const audio = useRef<HTMLDivElement>(null);
@@ -38,13 +38,8 @@ export default function Voice({ onClose }: { onClose: () => void }) {
       r.on(RoomEvent.TrackUnsubscribed, (track) => track.detach().forEach((el) => el.remove()));
       r.on(RoomEvent.ActiveSpeakersChanged, (all) => setSpeaker(all.some((s) => !s.isLocal) ? "assistant" : all.length ? "you" : null));
       r.on(RoomEvent.Disconnected, () => { room.current = null; setPhase("idle"); setSpeaker(null); });
-      r.registerTextStreamHandler("lk.transcription", async (reader, from) => {
-        const text = (await reader.readAll()).trim();
-        if (!text) return;
-        // one speech segment can arrive as more than one stream: the same segment id replaces the line instead of adding a copy
-        const line: Line = { id: reader.info.attributes?.["lk.segment_id"] ?? reader.info.id, who: from.identity === r.localParticipant.identity ? "you" : "assistant", text };
-        setLines((l) => (l.some((x) => x.id === line.id) ? l.map((x) => (x.id === line.id ? line : x)) : [...l, line]));
-      });
+      r.registerTextStreamHandler("lk.transcription", (reader, from) =>
+        follow(reader, from.identity === r.localParticipant.identity ? ("you" as const) : ("assistant" as const), (line) => setLines((l) => upsert(l, line))));
       await r.connect(t.url, t.token);
       await r.startAudio(); // browsers play sound only after a click: this runs inside the click
       await r.localParticipant.setMicrophoneEnabled(true);

@@ -18,4 +18,9 @@ BEAT_SCHEDULE = {
     "anomalies": {"task": "hr.anomalies", "schedule": crontab(hour=7, minute=0, day_of_week="sun")},
     "monthly-digest": {"task": "hr.monthly_digest", "schedule": crontab(hour=7, minute=30, day_of_month=1)},
     "purge-feedback-comments": {"task": "hr.purge_feedback", "schedule": crontab(hour=3, minute=0, day_of_month=2)},
+    "retention": {"task": "hr.retention", "schedule": crontab(hour=2, minute=30, day_of_month=3)},  # counts only until RETENTION_ENABLED
+    "fail-stuck-indexing": {"task": "hr.fail_stuck_indexing", "schedule": crontab(minute="*/15")},  # policy uploads whose worker died
+    "interview-reminders": {"task": "hr.interview_reminders", "schedule": crontab(minute="*/15")},  # the day-before email, once
+    "interview-no-shows": {"task": "hr.interview_no_shows", "schedule": crontab(minute="*/10")},
+    "purge-career-applications": {"task": "hr.purge_career_applications", "schedule": crontab(minute=20)},  # unconfirmed, with their CV
 }

@@ -26,6 +26,7 @@ async def start_session(ctx: HRRequestContext) -> dict:
              .with_identity(ctx.user_id)  # opaque id: LiveKit writes identities to its logs
              .with_ttl(TTL)
              .with_grants(api.VideoGrants(room_join=True, room=room, can_publish=True, can_subscribe=True, can_publish_data=False, can_publish_sources=["microphone"]))
+             .with_room_config(api.RoomConfiguration(agents=[api.RoomAgentDispatch(agent_name="hr-voice")]))  # explicit: no worker joins a room it was not sent to
              .to_jwt())
     await audit.record(ctx, "voice.token_issued", target=room)
     return {"url": settings.LIVEKIT_URL, "token": token, "room": room, "expires_in": int(TTL.total_seconds())}

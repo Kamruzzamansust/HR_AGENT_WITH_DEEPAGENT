@@ -1,0 +1,17 @@
+"""Every approval handler, registered in one place. Importing a module below registers its request types with the approval engine.
+
+Both the API (`api/routers.py`) and the Celery worker (`worker.py`) import this file. The worker needs the handlers too: expiring a
+request runs its handler's clean-up. Add a module here when it registers a new request type.
+"""
+from hr_agent.modules.admin import service as _admin  # noqa: F401  role_grant
+from hr_agent.modules.announcements import service as _announcements  # noqa: F401  announcement_publish
+from hr_agent.modules.leave import service as _leave  # noqa: F401  leave_request
+from hr_agent.modules.lifecycle import service as _lifecycle  # noqa: F401  offboarding_start, transfer
+from hr_agent.modules.lifecycle import terminations as _terminations  # noqa: F401  termination
+from hr_agent.modules.payroll import adjustments as _adjustments  # noqa: F401  payroll_adjustment
+from hr_agent.modules.payroll import compensation as _compensation  # noqa: F401  salary_revision
+from hr_agent.modules.payroll import service as _payroll  # noqa: F401  payroll_run
+from hr_agent.modules.payroll import settlement as _settlement  # noqa: F401  final_settlement
+from hr_agent.modules.performance import development as _development  # noqa: F401  training_enrolment
+from hr_agent.modules.performance import service as _performance  # noqa: F401  pip_update, promotion
+from hr_agent.modules.recruitment import service as _recruitment  # noqa: F401  application_decision

@@ -1,0 +1,23 @@
+Subject: Offer of employment: {{ designation }} at {{ company }}
+
+Dear {{ name }},
+
+Following your application for the {{ title }} position, {{ company }} is pleased to offer you employment on the terms below.
+
+Position: {{ designation }}
+Department: {{ department }}
+Reporting to: {{ manager }}
+Start date: {{ start_date }}
+Monthly gross salary: BDT {{ monthly_gross }}
+Probation: {% if probation_months %}{{ probation_months }} month(s) from the start date{% else %}none{% endif %}
+
+This offer depends on the documents and checks HR asks you for before your start date (identity, education and previous employment).
+The full terms are in the employment contract you will sign on your first day. This letter is not itself a contract of employment.
+
+Please accept or decline this offer by {{ respond_by }} using your personal link:
+{{ link }}
+
+The link is personal: please do not share it. If you have any questions about the offer, reply to this email.
+
+Human Resources
+{{ company }}

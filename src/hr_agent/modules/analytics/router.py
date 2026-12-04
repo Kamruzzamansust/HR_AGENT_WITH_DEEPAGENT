@@ -31,6 +31,12 @@ async def start_monthly_report_job(body: MonthlyRequest, ctx: HRRequestContext =
     return await jobs.start(ctx, body.month)
 
 
+@router.get("/reports/jobs", response_model=list[ReportJobOut])
+async def my_report_jobs(ctx: HRRequestContext = Depends(current_ctx)):
+    """The caller's latest report jobs (to find a report again after leaving the page)."""
+    return await jobs.recent(ctx)
+
+
 @router.get("/reports/jobs/{job_id}", response_model=ReportJobOut)
 async def report_job_status(job_id: int, ctx: HRRequestContext = Depends(current_ctx)):
     return await jobs.status(ctx, job_id)
@@ -39,4 +45,4 @@ async def report_job_status(job_id: int, ctx: HRRequestContext = Depends(current
 @router.get("/reports/monthly/{name}")
 async def download_monthly_report(name: str, ctx: HRRequestContext = Depends(current_ctx)):
     path, media_type = await report.open_file(ctx, name)
-    return FileResponse(path, media_type=media_type, filename=name)
+    return FileResponse(path, media_type=media_type, filename=name, headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})

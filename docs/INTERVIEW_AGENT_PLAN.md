@@ -1,8 +1,26 @@
 # AI interview agent: production plan
 
-Status: plan only. Nothing in this document is built. It builds on the voice work already done (`docs/VOICE_PLAN.md`: local LiveKit, STT on vLLM, TTS on Kokoro, `gemma4:12b` through LangChain) and on the recruitment module that exists today (`src/hr_agent/modules/recruitment/`).
+Status: version 0 is built (see section 0). Sections 1 to 18 are still the full plan; section 0 says what exists and what is skipped. It builds on the voice work already done (`docs/VOICE_PLAN.md`: local LiveKit, STT on vLLM, TTS on Kokoro, `gemma4:12b` through LangChain) and on the recruitment module that exists today (`src/hr_agent/modules/recruitment/`).
 
 Statements marked **unverified** were not confirmed by running code or reading a page. Nothing here is legal advice; items for Legal are marked **Legal**.
+
+## 0. What is built (2026-11-30)
+
+Built and tested without audio (`tests/test_interviews.py` 15 tests, `tests/test_interview_flow.py` 24 tests, frontend 8 tests):
+
+- **Email through your SMTP:** `core/mail.py` sends plain-text mail over TLS only (port 465 implicit TLS, otherwise STARTTLS is required; no TLS, no login). Settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `INTERVIEW_BASE_URL` in `.env`. A real test message and a real test invitation (made-up link, clearly marked TEST) were sent to the sender's own mailbox only.
+- **Invitation:** new assistant tool `invite_candidate_to_ai_interview(application_ref, start)` in the talent specialist, a confirm-card action (so the HR person approves, and voice never offers it). Rules in code: shortlisted applicant, future working day, Sunday to Thursday 09:00 to 17:00, no holiday, no double booking, a cap on simultaneous interviews (`AI_INTERVIEW_MAX_CONCURRENT`, default 2). The assistant never sees the email address or the link.
+- **Email sending:** Celery task `hr.send_interview_invite` (3 retries with backoff, idempotent). Tables `hr.ai_interviews` and `hr.ai_interview_turns` (migration 0009, applied).
+- **Personal link:** `<id>.<HMAC>` from the server secret; nothing secret is stored; the same answer for a wrong or unknown code. Open from 10 minutes before to 15 minutes after the start; a running interview can be rejoined only while it lasts.
+- **Join:** public endpoints `POST /api/v1/interviews/info` and `/join` (rate limited by address). Consent is required and stored. The token is microphone-only, identity `cand-<id>`, and dispatches the worker named `ai-interviewer`. The HR voice worker is now named `hr-voice` and is dispatched only by its own token, so neither worker can join the other's rooms.
+- **Interview worker:** `python -m hr_agent.interview.worker dev`. The conversation is run by the model (`interview/brain.py`): on every candidate turn, and after about 15 s of silence, it reads the conversation so far and returns a short reasoning plus one action: listen, reply, next_question or end_interview. Its rules are the plain-language `SYSTEM_PROMPT` in `brain.py`. The guardrails stay in code (`interview/controller.py`): fixed intro (AI, length, what is kept, "say human"), the questions and their order are read out by the system and never written by the model, anything the model says passes a filter (at most 45 words and one question, no personal topics, no decision, score or praise words, no digits or links) or is dropped, at most 4 replies per question, one-minute warning, hard stop at the time limit, fixed closing and goodbye. If the model is slow or fails, the interviewer asks once for a repeat. The model has no tools and no data; its words are logged only as the action.
+- **Transcript:** saved turn by turn; HR reads it at `GET /api/v1/interviews/{id}/transcript` (permission `recruit.read_all`, every view audited).
+- **Candidate page:** public route `/interview/<code>` (notice, consent, join, captions, timer, mute, end). The code is removed from the address bar.
+- **Fake-candidate end-to-end tool:** `AI_INTERVIEW_MINUTES=2 python -m hr_agent.interview.selftest` (synthetic speech, no email, removes its rows).
+
+**Not run:** the live voice interview itself. When it was time to test, this machine was off the GPU server's network and Docker was stopped, so the worker, LiveKit and the speech models were unreachable. The controller logic, rules, email and token are tested; the audio loop is not.
+
+**Skipped on purpose (still in the plan above):** hiring-manager approval of the question set (questions come from the vacancy's required skills by fixed templates), reminders and the no-show job, the calendar file, the draft assessment, a review screen (only the transcript API), the retention and deletion jobs, candidate-rights requests, pre-joining the agent before the candidate (the agent joins when the candidate does), production LiveKit (TLS, TURN, firewall zones), the Bengali version, and the bias checklist sign-off. None of these is optional before real candidates.
 
 ## 1. What we are building
 

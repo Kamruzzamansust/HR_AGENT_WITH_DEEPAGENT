@@ -1,5 +1,5 @@
 import { parseSSE } from "./sse";
-import type { Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken } from "./types";
+import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason } from "./types";
 
 /**
  * The access token lives in sessionStorage: it is gone when the tab closes, and never in localStorage.
@@ -37,7 +37,118 @@ export async function devLogin(email: string): Promise<void> {
   const out = await json<{ access_token: string }>("/api/v1/auth/dev-token", { method: "POST", body: JSON.stringify({ email }) });
   setToken(out.access_token);
 }
+export interface AuthConfig { dev_login: boolean; oidc: { authorization_endpoint: string; client_id: string; redirect_uri: string; scope: string } | null }
+export const authConfig = () => json<AuthConfig>("/api/v1/auth/config");
+/** Finish company sign-in: the API exchanges the code with the IdP and returns the verified ID token as our bearer token. */
+export async function oidcSignIn(code: string, code_verifier: string, nonce: string): Promise<void> {
+  const out = await json<{ access_token: string }>("/api/v1/auth/oidc/token", { method: "POST", body: JSON.stringify({ code, code_verifier, nonce }) });
+  setToken(out.access_token);
+}
 export const me = () => json<Me>("/api/v1/me");
+export const dashboard = () => json<DashboardCard[]>("/api/v1/dashboard");
+
+const post = <T>(path: string, body?: unknown) => json<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) });
+export const leaveBalances = () => json<LeaveBalance[]>("/api/v1/leave/balances/me");
+export const leaveRequests = () => json<LeaveRow[]>("/api/v1/leave/requests/me");
+export const checkLeave = (b: LeaveIn) => post<LeaveCheck>("/api/v1/leave/requests/check", b);
+export const submitLeave = (b: LeaveIn) => post<LeaveSubmit>("/api/v1/leave/requests", b);
+export const cancelLeave = (id: number) => post<{ cancelled: boolean; reason?: string }>(`/api/v1/leave/requests/${id}/cancel`);
+export const teamCalendar = (start: string, end: string) => json<Away[]>(`/api/v1/leave/calendar?start=${start}&end=${end}`);
+export const myRequests = () => json<MyRequest[]>("/api/v1/approvals/mine");
+export const pendingApprovals = () => json<PendingApproval[]>("/api/v1/approvals/pending");
+export const decide = (id: number, decision: "approve" | "reject", reason?: string) => post<{ id: number; status: string }>(`/api/v1/approvals/${id}/decide`, { decision, reason });
+export const myRecord = () => json<MyRecord>("/api/v1/employees/me");
+export const updatePhone = (phone: string) => json<MyRecord>("/api/v1/employees/me/phone", { method: "PATCH", body: JSON.stringify({ phone }) });
+export const myTickets = () => json<Ticket[]>("/api/v1/tickets/me");
+export const createTicket = (subject: string, details: string, category = "policy") => post<{ ticket_id: number; status: string }>("/api/v1/tickets", { subject, details, category });
+export const people = (params: Record<string, string | number | undefined>) => {
+  const q = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+  return json<Page<PersonCard>>(`/api/v1/employees?${q}`);
+};
+export const person = (code: string) => json<Profile>(`/api/v1/employees/${encodeURIComponent(code)}`);
+export const createEmployee = (b: NewEmployee) => post<{ employee_code: string; status: string; warnings: string[]; next_step: string }>("/api/v1/employees", b);
+export const editEmployee = (code: string, changes: Record<string, unknown>) =>
+  json<Profile>(`/api/v1/employees/${encodeURIComponent(code)}`, { method: "PATCH", body: JSON.stringify(changes) });
+export const orgChart = () => json<OrgNode[]>("/api/v1/org/chart");
+export const masterData = () => json<MasterData>("/api/v1/masterdata");
+/** Master data: no id adds a row, an id replaces that row. */
+const save = (kind: string, id: number | null, body: object) =>
+  json<{ id: number }>(`/api/v1/masterdata/${kind}${id ? `/${id}` : ""}`, { method: id ? "PUT" : "POST", body: JSON.stringify(body) });
+export const saveDepartment = (id: number | null, b: { code: string; name: string }) => save("departments", id, b);
+export const saveDesignation = (id: number | null, b: { title: string; department_code: string | null; level: number; gross_min: number; gross_max: number }) => save("designations", id, b);
+export const saveShift = (id: number | null, b: { name: string; start_time: string; end_time: string }) => save("shifts", id, b);
+export const addHoliday = (day: string, name: string) => post<{ date: string }>("/api/v1/masterdata/holidays", { day, name });
+export const addSkill = (name: string, category: string) => post<{ name: string }>("/api/v1/masterdata/skills", { name, category });
+export const removeHoliday = (day: string) => json<{ removed: string }>(`/api/v1/masterdata/holidays/${day}`, { method: "DELETE" });
+export const workflows = (status?: string) => json<Workflow[]>(`/api/v1/workflows${status ? `?status=${status}` : ""}`);
+export const workflow = (id: number) => json<WorkflowDetail>(`/api/v1/workflows/${id}`);
+export const startOnboarding = (employee_code: string) => post<{ workflow_id: number; tasks: number }>("/api/v1/workflows/onboarding", { employee_code });
+export const proposeTransfer = (b: { employee_code: string; to_department_code: string; effective_date: string; to_manager_code?: string }) =>
+  post<{ approval_id: number }>("/api/v1/workflows/transfer/propose", b);
+export const proposeOffboarding = (b: { employee_code: string; resignation_date: string; last_working_day?: string }) =>
+  post<{ approval_id: number; last_working_day: string }>("/api/v1/workflows/offboarding/propose", b);
+export const tasks = (scope: "mine" | "all") => json<Task[]>(`/api/v1/tasks?scope=${scope}`);
+export const completeTask = (id: number, note?: string) => post<{ workflow_completed: boolean }>(`/api/v1/tasks/${id}/complete`, { note });
+export const assets = (params: { status?: string; employee_code?: string } = {}) =>
+  json<Asset[]>(`/api/v1/assets?${new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][])}`);
+export const myAssets = () => json<Asset[]>("/api/v1/assets/mine");
+export const registerAsset = (b: { asset_tag: string; category: string; description: string; serial_no?: string }) => post<{ id: number }>("/api/v1/assets", b);
+export const assignAsset = (id: number, employee_code: string) => post<{ status: string }>(`/api/v1/assets/${id}/assign`, { employee_code });
+export const returnAsset = (id: number) => post<{ status: string }>(`/api/v1/assets/${id}/return`, {});
+export const retireAsset = (id: number) => post<{ status: string }>(`/api/v1/assets/${id}/retire`);
+/** The file is the request body (the server does not take multipart forms). */
+export async function uploadDocument(code: string, docType: string, file: File, expiresOn?: string): Promise<{ id: number }> {
+  const q = new URLSearchParams({ doc_type: docType, file_name: file.name, ...(expiresOn ? { expires_on: expiresOn } : {}) });
+  const res = await request(`/api/v1/employees/${encodeURIComponent(code)}/documents?${q}`, { method: "POST", body: file, headers: { "Content-Type": "application/octet-stream" } });
+  return res.json();
+}
+export const documentPath = (code: string, id: number) => `/api/v1/employees/${encodeURIComponent(code)}/documents/${id}/file`;
+export const vacancies = () => json<VacancyRow[]>("/api/v1/vacancies");
+export const vacancy = (code: string) => json<VacancyDetail>(`/api/v1/vacancies/${encodeURIComponent(code)}`);
+export const saveVacancy = (b: VacancyIn, code?: string) =>
+  json<{ code: string }>(`/api/v1/vacancies${code ? `/${encodeURIComponent(code)}` : ""}`, { method: code ? "PUT" : "POST", body: JSON.stringify(b) });
+export const startScreening = (code: string) => post<{ batch_id: number; total: number }>(`/api/v1/vacancies/${encodeURIComponent(code)}/screening`);
+/** The candidate's details and the CV go in the JSON body, never the URL (proxies and access logs record URLs). */
+export async function addCandidate(code: string, who: { full_name: string; email: string; phone: string; source: string }, cv: File): Promise<{ application_ref: string }> {
+  return post(`/api/v1/vacancies/${encodeURIComponent(code)}/applications`, { ...who, cv: await base64(cv) });
+}
+function base64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(",", 2)[1] ?? ""); // drop the "data:...;base64," prefix
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+export const screeningBatch = (id: number) => json<{ status: string; total: number; done: number; failed: number }>(`/api/v1/screening/batches/${id}`);
+export const application = (ref: string) => json<ApplicationDetail>(`/api/v1/applications/${encodeURIComponent(ref)}`);
+export const candidate = (ref: string) => json<CandidateView>(`/api/v1/applications/${encodeURIComponent(ref)}/candidate`);
+export const cvPath = (ref: string) => `/api/v1/applications/${encodeURIComponent(ref)}/cv`;
+export const shortlist = (ref: string, shortlisted: boolean) => post<{ status: string }>(`/api/v1/applications/${encodeURIComponent(ref)}/shortlist`, { shortlisted });
+export const scheduleInterview = (ref: string, start: string, mode: string) => post<{ interview_id: number }>(`/api/v1/applications/${encodeURIComponent(ref)}/interviews`, { start, mode });
+export const inviteAiInterview = (ref: string, start: string) => post<{ interview_id: number }>(`/api/v1/applications/${encodeURIComponent(ref)}/ai-interview`, { start });
+export const proposeDecision = (ref: string, decision: string, reason: string, terms?: OfferTerms) =>
+  post<{ approval_id: number }>(`/api/v1/applications/${encodeURIComponent(ref)}/decision`, { decision, reason, terms });
+export const offer = (ref: string) => json<OfferView | null>(`/api/v1/applications/${encodeURIComponent(ref)}/offer`);
+export const withdrawOffer = (ref: string, reason: string) => post<{ offer_status: string }>(`/api/v1/applications/${encodeURIComponent(ref)}/offer/withdraw`, { reason });
+export const hire = (ref: string, b: HireIn) =>
+  post<{ employee_code: string; status: string; warnings: string[]; next_step: string }>(`/api/v1/applications/${encodeURIComponent(ref)}/hire`, b);
+export const transcript = (id: number) => json<Transcript>(`/api/v1/interviews/${id}/transcript`);
+export const myInterviews = () => json<MyInterview[]>("/api/v1/hiring/interviews/mine");
+export const interviewFeedback = (id: number, rating: number, feedback: string) => post<{ status: string }>(`/api/v1/hiring/interviews/${id}/feedback`, { rating, feedback });
+export const payrollRuns = () => json<PayrollRun[]>("/api/v1/payroll/runs");
+export const payrollPreview = (year: number, month: number) => json<PayrollPreview>(`/api/v1/payroll/preview?year=${year}&month=${month}`);
+export const payrollDiscrepancies = (year: number, month: number) => json<Discrepancies>(`/api/v1/payroll/discrepancies?year=${year}&month=${month}`);
+/** One run step: prepare | validate | reopen | submit | hand-off. The server enforces the order and who may do each. */
+export const payrollStep = (step: string, year: number, month: number) =>
+  post<Record<string, unknown>>(step === "prepare" ? "/api/v1/payroll/runs" : `/api/v1/payroll/runs/${step}`, { year, month });
+export const payrollExportPath = (year: number, month: number) => `/api/v1/payroll/runs/export?year=${year}&month=${month}`;
+export const myPayslips = () => json<SlipRow[]>("/api/v1/payslips/me");
+export const payslipPdfPath = (year: number, month: number) => `/api/v1/payslips/${year}/${month}/pdf`;
+export const salary = (code: string) => json<Salary>(`/api/v1/compensation/${encodeURIComponent(code)}`);
+export const proposeRevision = (code: string, b: { new_gross: number; effective_date: string; reason: string }) =>
+  post<{ approval_id: number }>(`/api/v1/compensation/${encodeURIComponent(code)}/revisions`, b);
+export const attendanceMonth = (month?: string) => json<AttendanceMonth>(`/api/v1/attendance/me${month ? `?month=${month}` : ""}`);
 export const listThreads = () => json<ThreadItem[]>("/api/v1/threads");
 export const createThread = () => json<{ thread_id: string }>("/api/v1/threads", { method: "POST" });
 export const threadState = (id: string) => json<ThreadState>(`/api/v1/threads/${encodeURIComponent(id)}`);
@@ -64,9 +175,204 @@ export const sendMessage = (id: string, text: string, on: (e: StreamEvent) => vo
 export const resume = (id: string, decisions: object[], on: (e: StreamEvent) => void, signal?: AbortSignal) => stream(`/api/v1/threads/${encodeURIComponent(id)}/resume`, { decisions }, on, signal);
 
 /** Report files need the signed-in session, so a plain link cannot open them: fetch with the token and open the blob. */
+/** Opens a protected file in a new tab. The tab opens during the click (later, popup blockers stop it) and gets the file once it arrives. */
 export async function openProtected(path: string): Promise<void> {
+  const tab = window.open("", "_blank");
+  if (tab) tab.opener = null;
+  try {
+    const url = URL.createObjectURL(await (await request(path)).blob());
+    if (tab) tab.location.href = url;
+    else window.location.assign(url); // the browser refused a new tab: show the file here
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+}
+
+/** Saves a file the API serves only with the access token. The server's file name (it carries the extension) wins over `name`. */
+export async function downloadProtected(path: string, name: string): Promise<void> {
   const res = await request(path);
+  const served = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
   const url = URL.createObjectURL(await res.blob());
-  window.open(url, "_blank", "noopener");
+  const a = Object.assign(document.createElement("a"), { href: url, download: served ?? name });
+  a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
+
+/** The candidate has no login: these two calls carry the personal code from the invitation email and never the HR access token. */
+async function publicPost<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const b = await res.json(); detail = typeof b.detail === "string" ? b.detail : b.message ?? detail; } catch { /* no JSON body */ }
+    throw new ApiError(res.status, detail, Number(res.headers.get("Retry-After")) || undefined);
+  }
+  return res.json();
+}
+export const interviewInfo = (code: string) => publicPost<InterviewInfo>("/api/v1/interviews/info", { code });
+export const interviewJoin = (code: string, language: InterviewLanguage) => publicPost<InterviewJoin>("/api/v1/interviews/join", { code, consent: true, language });
+export const offerInfo = (code: string) => publicPost<OfferInfo>("/api/v1/offers/info", { code });
+export const offerRespond = (code: string, accept: boolean) => publicPost<{ state: string }>("/api/v1/offers/respond", { code, accept });
+export const careersVacancies = async (): Promise<CareersVacancy[]> => {
+  const res = await fetch(BASE + "/api/v1/careers/vacancies");
+  if (!res.ok) throw new ApiError(res.status, res.status === 503 ? "The careers page is not open right now." : res.statusText);
+  return res.json();
+};
+export const careersApply = (b: { vacancy_code: string; full_name: string; email: string; phone: string; consent: boolean; website: string; cv: string }) =>
+  publicPost<{ status: string; message: string }>("/api/v1/careers/apply", b);
+export const careersConfirm = (code: string) => publicPost<{ state: string; vacancy_title: string }>("/api/v1/careers/confirm", { code });
+
+// ---- review cycles (H5b) ----
+const rc = (code: string) => `/api/v1/reviews/cycles/${encodeURIComponent(code)}`;
+export const reviewCycles = () => json<ReviewCycle[]>("/api/v1/reviews/cycles");
+export const createCycle = (b: ReviewCycleIn) => post<{ code: string }>("/api/v1/reviews/cycles", b);
+export const updateCycle = (code: string, b: Omit<ReviewCycleIn, "code">) => json<{ status: string }>(rc(code), { method: "PUT", body: JSON.stringify(b) });
+export const deleteCycle = (code: string) => json<{ status: string }>(rc(code), { method: "DELETE" });
+export const setReviewer = (id: number, reviewer_code: string) =>
+  json<{ status: string }>(`/api/v1/reviews/forms/${id}/reviewer`, { method: "PATCH", body: JSON.stringify({ reviewer_code }) });
+export const appraisals = () => json<{ reviews: { cycle: string; rating: number; rating_label: string; kpi_achievement_pct: number; manager_comment: string }[] }>("/api/v1/performance/reviews");
+export const cycleDetail = (code: string) => json<CycleDetail>(rc(code));
+export const cycleStep = (code: string, step: "open" | "calibration" | "close") => post<{ status: string }>(`${rc(code)}/${step}`);
+export const myReview = (code?: string) => json<MyReview | null>(`/api/v1/reviews/me${code ? `?cycle=${encodeURIComponent(code)}` : ""}`);
+export const submitSelfReview = (code: string, rating: number, comment: string) => post<{ status: string }>(`${rc(code)}/self-review`, { rating, comment });
+export const saveGoal = (code: string, g: GoalIn, id?: number, employeeCode?: string) => {
+  const q = employeeCode ? `?employee_code=${encodeURIComponent(employeeCode)}` : "";
+  return json<{ goal_id: number }>(`${rc(code)}/goals${id ? `/${id}` : ""}${q}`, { method: id ? "PUT" : "POST", body: JSON.stringify(g) });
+};
+export const teamReviews = (code: string) => json<TeamReview[]>(`${rc(code)}/team`);
+export const reviewForm = (id: number) => json<ReviewForm>(`/api/v1/reviews/forms/${id}`);
+export const submitManagerReview = (id: number, rating: number, kpi: number, comment: string) =>
+  post<{ status: string }>(`/api/v1/reviews/forms/${id}/manager-review`, { rating, kpi_achievement_pct: kpi, comment });
+export const calibrate = (id: number, final_rating: number, note: string) => post<{ final_rating: number }>(`/api/v1/reviews/forms/${id}/calibrate`, { final_rating, note: note || null });
+
+// ---- help desk, policy library, letters, announcements (H6a) ----
+export const ticket = (id: number) => json<TicketView>(`/api/v1/tickets/${id}`);
+export const commentTicket = (id: number, body: string, internal = false) => post<{ commented: boolean }>(`/api/v1/tickets/${id}/comments`, { body, internal });
+export const ticketQueue = (f: { status?: string; mine?: boolean; overdue?: boolean }) =>
+  json<QueueRow[]>(`/api/v1/tickets/queue?${new URLSearchParams(Object.entries(f).filter(([, v]) => v !== undefined && v !== "" && v !== false).map(([k, v]) => [k, String(v)]))}`);
+export const helpDeskTeam = () => json<{ employee_code: string; full_name: string }[]>("/api/v1/tickets/team");
+export const updateTicket = (id: number, b: { status?: string; priority?: string; assignee_code?: string }) =>
+  json<{ updated: boolean }>(`/api/v1/tickets/${id}`, { method: "PATCH", body: JSON.stringify(b) });
+export const policies = () => json<PolicyDoc[]>("/api/v1/library/documents");
+export const policyPath = (id: number) => `/api/v1/library/documents/${id}/file`;
+export async function uploadPolicy(meta: PolicyUploadIn, file: File): Promise<{ id: number; index_status: string }> {
+  return post("/api/v1/library/documents", { ...meta, file: await base64(file) });
+}
+export const reindexPolicy = (id: number) => post<{ index_status: string }>(`/api/v1/library/documents/${id}/reindex`);
+export const retirePolicy = (id: number) => post<{ is_active: boolean }>(`/api/v1/library/documents/${id}/retire`);
+export const verificationLetter = (employeeCode?: string) =>
+  json<{ letter: string; status: string }>(`/api/v1/letters/employment-verification${employeeCode ? `?employee_code=${encodeURIComponent(employeeCode)}` : ""}`);
+export const announcements = () => json<Announcement[]>("/api/v1/announcements");
+export const announcementDrafts = () => json<AnnouncementDraft[]>("/api/v1/announcements/drafts");
+export const draftAnnouncement = (b: { title: string; body: string; audience: string }) => post<{ approval_id: number }>("/api/v1/announcements/drafts", b);
+export const publishAnnouncement = (b: { title: string; body: string; audience: string }) => post<Announcement>("/api/v1/announcements", b);
+export const acknowledgePolicy = (id: number) => post<{ acknowledged: boolean }>(`/api/v1/library/documents/${id}/ack`);
+export const requireAck = (id: number, requires_ack: boolean) => json<{ requires_ack: boolean }>(`/api/v1/library/documents/${id}`, { method: "PATCH", body: JSON.stringify({ requires_ack }) });
+export const ackStatus = (id: number) => json<AckStatus>(`/api/v1/library/documents/${id}/acks`);
+
+// ---- development: skills, training, PIPs, promotions (existing performance endpoints) ----
+const who = (code?: string) => (code ? `employee_code=${encodeURIComponent(code)}` : "");
+export const skillGaps = (code?: string) => json<SkillGaps>(`/api/v1/skills/gaps?${who(code)}`);
+export const mandatoryTraining = (code?: string, overdueOnly = false) => json<TrainingList>(`/api/v1/training/mandatory?overdue_only=${overdueOnly}&${who(code)}`);
+export const trainingReport = () => json<TrainingReport>("/api/v1/training/report");
+export const trainingRecommendations = (code?: string) => json<Recommendations>(`/api/v1/training/recommendations?${who(code)}`);
+export const assignTraining = (employee_code: string, programme: string, due_date: string) => post<{ record_id: number }>("/api/v1/training/assign", { employee_code, programme, due_date });
+export const completeTraining = (id: number, completed_on: string) =>
+  json<{ status: string }>(`/api/v1/training/records/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed", completed_on }) });
+export const pips = (code?: string) => json<Pips>(`/api/v1/pips?${who(code)}`);
+export const activePips = () => json<ActivePip[]>("/api/v1/pips/active");
+export const proposePip = (employee_code: string, action: "complete" | "extend", new_end_date?: string) =>
+  post<{ approval_id: number }>("/api/v1/pips/propose", { employee_code, action, new_end_date: new_end_date || null });
+export const proposePromotion = (employee_code: string, new_designation: string, increment_pct: number, effective_date: string) =>
+  post<{ approval_id: number }>("/api/v1/promotions/propose", { employee_code, new_designation, increment_pct, effective_date });
+export const appraisalSummary = (code?: string) => json<AppraisalSummary>(`/api/v1/performance/summary?${who(code)}`);
+
+// ---- H6b: grievances, analytics, monitoring and insights ----
+const gc = (code: string) => `/api/v1/grievances/${encodeURIComponent(code)}`;
+export const raiseGrievance = (category: string) => post<{ case_code: string; acknowledge_by: string; message: string }>("/api/v1/grievances", { category });
+export const myGrievances = () => json<GrievanceCase[]>("/api/v1/grievances/mine");
+export const grievanceCases = (status?: string) => json<GrievanceCase[]>(`/api/v1/grievances${status ? `?status=${status}` : ""}`);
+export const grievanceFile = (code: string) => json<GrievanceFile>(gc(code));
+export const acknowledgeGrievance = (code: string) => post<{ status: string }>(`${gc(code)}/acknowledge`);
+export const grievanceStatus = (code: string, status: "in_review" | "resolved") => post<{ status: string }>(`${gc(code)}/status`, { status });
+export const grievanceNote = (code: string, body: string) => post<{ noted: boolean }>(`${gc(code)}/notes`, { body });
+export const reassignGrievance = (code: string, officer_code: string) => post<{ reassigned: boolean }>(`${gc(code)}/assign`, { officer_code });
+export const grievanceOfficers = () => json<{ employee_code: string; full_name: string }[]>("/api/v1/grievances/officers");
+export const analyticsViews = () => json<AnalyticsView[]>("/api/v1/analytics/views");
+export const analyticsQuery = (sql: string) => post<QueryResult>("/api/v1/analytics/query", { sql });
+export const startMonthlyReport = (month?: string) => post<ReportJob>("/api/v1/reports/monthly/jobs", { month: month || null });
+export const reportJob = (id: number) => json<ReportJob>(`/api/v1/reports/jobs/${id}`);
+export const monitors = () => json<MonitorRow[]>("/api/v1/monitoring/overview");
+export const findings = (monitor?: string, status = "open") => json<Finding[]>(`/api/v1/monitoring/findings?status=${status}${monitor ? `&monitor=${encodeURIComponent(monitor)}` : ""}`);
+export const acknowledgeFinding = (id: number, note?: string) => post<{ status: string }>(`/api/v1/monitoring/findings/${id}/acknowledge`, { note: note || null });
+export const runMonitor = (name: string) => post<{ found: number; new: number }>(`/api/v1/monitoring/run/${name}`);
+export const headcountForecast = () => json<Forecast>("/api/v1/insights/forecast/headcount");
+export const policyConflicts = () => json<PolicyConflicts>("/api/v1/insights/policy-conflicts");
+export const feedbackSummary = (months = 6) => json<FeedbackSummary>(`/api/v1/feedback/summary?months=${months}`);
+export const submitFeedback = (topic: string, rating: number, comment: string) => post<{ received: boolean }>("/api/v1/feedback", { topic, rating, comment: comment || null });
+export const trainingProgrammes = () => json<{ name: string; category: string; mandatory: boolean; duration_hours: number }[]>("/api/v1/training/programmes");
+
+// ---- administration (H7a) ----
+const qs = (o: Record<string, string | number | undefined>) => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+export const auditLog = (f: { action?: string; actor_code?: string; target?: string; since?: string; until?: string; status?: string; page?: number }) =>
+  json<Page<AuditRow>>(`/api/v1/admin/audit?${qs({ ...f, page_size: 50 })}`);
+export const logins = (q: string, page: number) => json<Page<LoginRow>>(`/api/v1/admin/users?${qs({ q, page, page_size: 50 })}`);
+export const createLogin = (b: { employee_code: string; email: string; role: string; reason: string }) => post<UserResult>("/api/v1/admin/users", b);
+export const changeLogin = (id: number, b: { role?: string; is_active?: boolean; reason?: string }) => json<UserResult>(`/api/v1/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(b) });
+export const myReportJobs = () => json<ReportJob[]>("/api/v1/reports/jobs");
+export const retention = () => json<{ enabled: boolean; rules: { rule: string; label: string; months: number; due: number }[] }>("/api/v1/admin/retention");
+
+// ---- phase D: cascading goals, check-ins, feedback, 360, courses, certificates, budgets ----
+export const managerGoals = (cycle: string, employeeCode?: string) =>
+  json<ManagerGoal[]>(`/api/v1/reviews/cycles/${encodeURIComponent(cycle)}/manager-goals${employeeCode ? `?employee_code=${encodeURIComponent(employeeCode)}` : ""}`);
+export const goalCheckins = (goalId: number) => json<Checkin[]>(`/api/v1/goals/${goalId}/checkins`);
+export const goalCheckin = (goalId: number, progress: number, note: string) => post<{ progress: number }>(`/api/v1/goals/${goalId}/checkins`, { progress, note });
+export const giveFeedback = (employee_code: string, kind: string, text: string) => post<{ feedback_id: number }>("/api/v1/feedback-notes", { employee_code, kind, text });
+export const feedbackReceived = (employeeCode?: string) =>
+  json<FeedbackNote[]>(`/api/v1/feedback-notes/received${employeeCode ? `?employee_code=${encodeURIComponent(employeeCode)}` : ""}`);
+export const feedbackGiven = () => json<FeedbackNote[]>("/api/v1/feedback-notes/given");
+export const request360 = (cycle: string, employee_code: string, respondent_codes: string[]) =>
+  post<{ asked: number; total: number }>(`/api/v1/reviews/cycles/${encodeURIComponent(cycle)}/360`, { employee_code, respondent_codes });
+export const pending360 = () => json<Pending360[]>("/api/v1/360/requests");
+export const answer360 = (id: number, b: { strengths: string; improve: string; rating: number | null; decline: boolean }) => post<{ status: string }>(`/api/v1/360/requests/${id}`, b);
+export const results360 = (cycle: string, employeeCode?: string) =>
+  json<Results360>(`/api/v1/reviews/cycles/${encodeURIComponent(cycle)}/360${employeeCode ? `?employee_code=${encodeURIComponent(employeeCode)}` : ""}`);
+export const courseCatalogue = () => json<Course[]>("/api/v1/training/catalogue");
+export const requestEnrolment = (program_id: number, reason: string) => post<{ approval_id: number; approver: string }>("/api/v1/training/enrolments", { program_id, reason });
+export const myTraining = () => json<MyTraining[]>("/api/v1/training/mine");
+export const uploadCertificate = (recordId: number, file: string, expires?: string) => post<{ status: string }>(`/api/v1/training/records/${recordId}/certificate`, { file, expires: expires || null });
+export const certificatePath = (recordId: number) => `/api/v1/training/records/${recordId}/certificate`;
+export const budgets = (year: number) => json<BudgetRow[]>(`/api/v1/training/budgets?year=${year}`);
+export const setBudget = (department_code: string, year: number, amount: number) => json<{ amount: number }>("/api/v1/training/budgets", { method: "PUT", body: JSON.stringify({ department_code, year, amount }) });
+
+
+// ---- phase P: pay policy, adjustments, final settlement ----
+export const payPolicy = () => json<PolicyView>("/api/v1/payroll/policy");
+export const savePayPolicy = (p: PayPolicy) => json<{ version: number; changed: boolean }>("/api/v1/payroll/policy", { method: "PUT", body: JSON.stringify(p) });
+export const payPolicyPreset = (name: string) => json<PayPolicy>(`/api/v1/payroll/policy/presets/${encodeURIComponent(name)}`);
+export const calculateBonus = (b: { year: number; month: number; kind: string; pool?: number }) => post<BonusResult>("/api/v1/payroll/bonuses/calculate", b);
+export const taxYears = () => json<TaxYear[]>("/api/v1/payroll/tax-years");
+export const saveTaxYear = (code: string, rules: TaxRules, source: string) =>
+  json<{ code: string; created: boolean; note: string }>(`/api/v1/payroll/tax-years/${encodeURIComponent(code)}`, { method: "PUT", body: JSON.stringify({ rules, source }) });
+export const taxProfiles = (year: string) => json<TaxProfile[]>(`/api/v1/payroll/tax-profiles?tax_year=${encodeURIComponent(year)}`);
+export const saveTaxProfile = (code: string, year: string, p: { category: TaxCategory | null; parent_of_disabled: boolean; declared_investment: number }) =>
+  json<TaxProfile>(`/api/v1/payroll/tax-profiles/${encodeURIComponent(code)}/${encodeURIComponent(year)}`, { method: "PUT", body: JSON.stringify(p) });
+export const pfReturns = () => json<PfReturn[]>("/api/v1/payroll/pf-returns");
+export const creditPfReturn = (fund_year: string, rate: number) => post<PfReturn>("/api/v1/payroll/pf-returns", { fund_year, rate });
+export const myTax = () => json<TaxProjection>("/api/v1/payslips/me/tax");
+export const terminations = () => json<Termination[]>("/api/v1/terminations");
+export const requestTermination = (b: { employee_code: string; reason: TerminationReason; details: string; last_working_day: string; notice: "worked" | "paid" }) =>
+  post<{ id: number; status: string }>("/api/v1/terminations", b);
+export const reviewTermination = (id: number, decision: "forward" | "decline", hr_note: string) =>
+  post<{ id: number; status: string; approval_id: number | null }>(`/api/v1/terminations/${id}/review`, { decision, hr_note });
+export const withdrawTermination = (id: number) => post<{ id: number; status: string }>(`/api/v1/terminations/${id}/withdraw`, {});
+export const adjustments = (year: number, month: number) => json<AdjustmentRow[]>(`/api/v1/payroll/adjustments?year=${year}&month=${month}`);
+export const proposeAdjustment = (b: { year: number; month: number; kind: string; note: string; lines: { employee_code: string; amount: number }[] }) =>
+  post<{ approval_id: number | null; status: "pending" | "approved"; people: number; total: number; approver: string | null }>("/api/v1/payroll/adjustments", b);
+export const settlementEstimate = (code: string, type?: Separation, lwd?: string) =>
+  json<SettlementEstimate>(`/api/v1/payroll/settlement-estimate?employee_code=${encodeURIComponent(code)}${type ? `&separation_type=${type}` : ""}${lwd ? `&last_working_day=${lwd}` : ""}`);
+export const settlements = () => json<SettlementRow[]>("/api/v1/payroll/settlements");
+export const proposeSettlement = (employee_code: string, separation_type?: Separation, last_working_day?: string) =>
+  post<{ settlement_id: number; approval_id: number; total: number; approver: string }>("/api/v1/payroll/settlements", { employee_code, separation_type: separation_type ?? null, last_working_day: last_working_day || null });
+export const myProvidentFund = () => json<ProvidentFund>("/api/v1/payslips/me/provident-fund");

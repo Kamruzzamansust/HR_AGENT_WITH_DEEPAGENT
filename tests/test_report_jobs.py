@@ -16,7 +16,7 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock
 from hr_agent.core.celery_app import celery_app
 from hr_agent.core.config import settings
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.errors import NotFound, Unavailable
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
@@ -59,7 +59,7 @@ def sandbox(monkeypatch, tmp_path):
     UNDO.clear()
     yield queued
     with get_engine().begin() as conn:
-        conn.execute(text("set session_replication_role = replica"))
+        conn.execute(text("set local session_replication_role = replica"))  # LOCAL: ends with this transaction, so the pooled connection keeps its triggers
         for sql, p in reversed(UNDO):
             conn.execute(text(sql), p)
         for t in CREATED:

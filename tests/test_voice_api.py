@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from fakes import scripted
 from hr_agent.core.config import settings
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.main import create_app
 from test_security_hitl import USERS, login
 
@@ -38,6 +38,7 @@ def test_token_identifies_the_user_by_id_and_limits_what_the_browser_may_do(clie
     assert grant["room"] == body["room"] and grant["roomJoin"] is True
     assert grant["canPublishSources"] == ["microphone"] and not grant.get("canPublishData")
     assert 0 < claims["exp"] - claims["nbf"] <= 600 and body["expires_in"] == 600
+    assert claims["roomConfig"]["agents"][0]["agentName"] == "hr-voice"  # explicit dispatch: only the HR voice worker is sent to this room
 
 
 def test_every_session_gets_its_own_room_and_an_audit_row(client, voice_on):

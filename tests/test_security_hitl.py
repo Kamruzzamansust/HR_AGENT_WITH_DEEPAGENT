@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from fakes import scripted, tool_call
 from hr_agent.agents import middleware as run_limits
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.main import create_app
 
 USERS = json.loads(Path("data/seed_truth.json").read_text())["test_users"]

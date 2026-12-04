@@ -17,6 +17,7 @@ from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.notifications import service as notifications
+from hr_agent.modules.payroll import policy as pay_policy
 from hr_agent.modules.payroll import rules as pay_rules
 from hr_agent.modules.performance import rules
 
@@ -185,13 +186,21 @@ async def incomplete_training(ctx: HRRequestContext, *, department_code: str | N
         if department_code and "performance.read_all" in perms:
             cond += " and d.code=:dc"
             p["dc"] = department_code.strip().upper()
-        rows = (await s.execute(text(cte + "select e.code, g.name, t.due_date, t.status, g.id from hr.training_records t join hr.training_programs g on g.id=t.program_id join hr.employees e on e.id=t.employee_id "
+        rows = (await s.execute(text(cte + "select e.code, g.name, t.due_date, t.status, g.id, t.id from hr.training_records t join hr.training_programs g on g.id=t.program_id join hr.employees e on e.id=t.employee_id "
                                      "left join hr.departments d on d.id=e.department_id where g.mandatory and t.status <> 'completed' and e.status in ('active','probation') and "
                                      f"({cond}) " + ("and t.due_date < :today " if overdue_only else "") + "order by t.due_date, e.code limit 300"), {**p, "today": today})).all()
         if not is_self:
             s.add(_audit(ctx, "performance.read", department_code or "scope", {"what": "mandatory_training"}))
-    items = [{"employee_code": r[0], "programme": r[1], "due_date": r[2], "status": r[3], "days_overdue": max((today - r[2]).days, 0)} for r in rows]
+    items = [{"employee_code": r[0], "programme": r[1], "due_date": r[2], "status": r[3], "days_overdue": max((today - r[2]).days, 0), "record_id": r[5]} for r in rows]
     return {"as_of": today, "overdue": sum(1 for i in items if i["days_overdue"] > 0), "count": len(items), "items": items, "truncated": len(items) == 300}
+
+
+async def training_programmes(ctx: HRRequestContext) -> list[dict]:
+    """Every programme that can be assigned, mandatory or not (skill-gap courses included)."""
+    rbac.authorize(ctx, "training.assign")
+    async with db.session() as s:
+        rows = (await s.execute(text("select name, category, mandatory, duration_hours from hr.training_programs order by mandatory desc, category, name"))).all()
+    return [{"name": r[0], "category": r[1], "mandatory": r[2], "duration_hours": r[3]} for r in rows]
 
 
 async def training_report(ctx: HRRequestContext) -> dict:
@@ -414,7 +423,7 @@ async def _on_promotion_approved(s: AsyncSession, req, approver_id: int) -> None
     eff = date.fromisoformat(p["effective_date"])
     old = (await s.execute(text("select gross from hr.salary_structures where employee_id=:e for update"), {"e": emp["id"]})).scalar()
     new = _new_gross(old, p["increment_pct"])
-    basic, house, medical, conveyance = pay_rules.split_gross(new)
+    basic, house, medical, conveyance = pay_rules.split_gross(new, (await pay_policy.current(s))[1].salary_structure)
     await s.execute(text("update hr.employees set designation_id=:g where id=:i"), {"g": target["id"], "i": emp["id"]})
     await s.execute(text("update hr.salary_structures set basic=:b, house_rent=:h, medical=:m, conveyance=:c, gross=:g, effective_from=:d where employee_id=:i"),
                     {"b": basic, "h": house, "m": medical, "c": conveyance, "g": new, "d": eff, "i": emp["id"]})

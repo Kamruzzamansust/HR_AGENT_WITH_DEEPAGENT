@@ -162,7 +162,7 @@ def _context(d: dict, year: int, month: int, sections: set[str], theme: str, as_
     pay = d["payroll"]
     return {
         "title": f"Monthly HR report: {month_name[month]} {year}", "month_label": f"{month_name[month]} {year}", "year": year, "min_group": MIN_GROUP,
-        "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"), "sections": sorted(sections), "kpis": kpis, "highlights": highlights,
+        "generated_at": clock.now().strftime("%Y-%m-%d %H:%M"), "sections": sorted(sections), "kpis": kpis, "highlights": highlights,
         "headcount": [{"department": r["department"], "headcount": f(r["headcount"]), "on_probation": f(r["on_probation"])} for r in d["headcount"]],
         "movement": [{"month": _short(r["month"]), "start": f(r["headcount_start"]), "joiners": f(r["joiners"]), "leavers": f(r["leavers"]), "rate": charts.fmt_pct(r["attrition_rate_pct"])} for r in d["movement"]],
         "attendance": [{"department": r["department"], "employees": f(r["employees"]), "days_worked": f(r["days_worked"]), "late_days": f(r["late_days"]), "late_rate": charts.fmt_pct(r["late_rate_pct"]),

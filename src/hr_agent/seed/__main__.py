@@ -11,14 +11,17 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from hr_agent.core.db import create_schema, get_engine
+from hr_agent.core.config import settings
+from hr_agent.core.db import create_schema, get_admin_engine
 from hr_agent.seed.build import build
 
 
 def main() -> None:
+    if settings.is_production:
+        sys.exit("Refusing to run: APP_ENV is production. The fake seed drops every table and must never touch real data.")
     if "--yes" not in sys.argv[1:]:
         sys.exit("Refusing to run: this drops and recreates ALL application tables in DATABASE_URL.\nRe-run with --yes if that is what you want.")
-    engine = get_engine()
+    engine = get_admin_engine()
     create_schema(engine, drop=True)
     with Session(engine) as session, session.begin():
         truth = build(session)

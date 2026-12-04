@@ -17,3 +17,5 @@ tests
 docs
 *.md
 !README.md
+backups
+frontend

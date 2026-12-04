@@ -12,7 +12,7 @@ class AuditEvent(Base):
     __tablename__ = "events"
     __table_args__ = {"schema": "audit"}
     id: Mapped[int] = mapped_column(primary_key=True)
-    ts: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     actor_id: Mapped[int | None] = mapped_column(Integer)
     role: Mapped[str | None] = mapped_column(String(20))
     action: Mapped[str] = mapped_column(String(60))

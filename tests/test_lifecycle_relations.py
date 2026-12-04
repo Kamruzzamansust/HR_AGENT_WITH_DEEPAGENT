@@ -15,7 +15,7 @@ from fakes import scripted, tool_call
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.agents.subagents import employee_lifecycle, employee_relations
 from hr_agent.core import clock, db
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
@@ -23,13 +23,15 @@ from hr_agent.modules.announcements import service as announcements
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.grievances import service as grievances
 from hr_agent.modules.lifecycle import service as lifecycle
+from hr_agent.modules.lifecycle import terminations
 from hr_agent.modules.lifecycle.templates import TEMPLATES
 from hr_agent.modules.notifications import service as notifications
+from hr_agent.modules.payroll import settlement
 
 TODAY = date(2026, 11, 27)
 USERS = json.loads(Path("data/seed_truth.json").read_text())["test_users"]
 HR_EXEC, HR_MANAGER, EMPLOYEE, MANAGER, PAYROLL, SYSADMIN = (USERS[k] for k in ("hr_executive", "hr_manager", "employee", "manager", "payroll_officer", "sysadmin"))
-TABLES = ["hr.workflows", "hr.hr_tasks", "hr.notifications", "hr.grievances", "hr.announcements", "approval.requests", "hr.employment_history", "hr.users"]
+TABLES = ["hr.terminations", "hr.workflows", "hr.hr_tasks", "hr.notifications", "hr.grievances", "hr.announcements", "approval.requests", "hr.employment_history", "hr.users"]
 
 
 def q(sql, **p):
@@ -58,7 +60,7 @@ def sandbox(monkeypatch):
     gr = q("select id, status, acknowledged_at, resolved_at, acknowledge_by from hr.grievances")
     yield
     with get_engine().begin() as c:
-        for t in ("hr.hr_tasks", "hr.workflows", "hr.notifications", "hr.grievances", "hr.announcements", "approval.requests", "hr.employment_history", "hr.users"):
+        for t in ("hr.terminations", "hr.hr_tasks", "hr.workflows", "hr.notifications", "hr.grievances", "hr.announcements", "approval.requests", "hr.employment_history", "hr.users"):
             c.execute(text(f"delete from {t} where id > :i"), {"i": mx[t]})
         c.execute(text("delete from hr.hr_tickets where employee_id in (select id from hr.employees where code like 'EMP-TST%')"))
         c.execute(text("delete from hr.employees where code like 'EMP-TST%'"))
@@ -573,6 +575,72 @@ def stream(c, url, headers, body):
     return events
 
 
+# ---- termination: the line manager requests, HR reviews, the HR manager decides ---------------------------------------------------
+def test_termination_goes_manager_then_hr_then_hr_manager_and_ends_as_terminated(c):
+    mgr = ctx_of(MANAGER)
+    mgr_code = q("select code from hr.employees where id=:i", i=mgr.employee_id)[0][0]
+    eid = make_employee("EMP-TST7", manager_code=mgr_code, join="2020-03-01")
+    other = make_employee("EMP-TST8")  # not the manager's report
+    facts = "Three written warnings for unexplained absence (May, July, October 2026)."
+    with pytest.raises(NotFound):
+        call(c, terminations.request, mgr, "EMP-TST8", "misconduct", facts, date(2026, 12, 31), "worked")
+    with pytest.raises(Forbidden):
+        call(c, terminations.request, ctx_of(EMPLOYEE), "EMP-TST7", "misconduct", facts, date(2026, 12, 31), "worked")
+    with pytest.raises(Invalid, match="20 characters"):
+        call(c, terminations.request, mgr, "EMP-TST7", "misconduct", "late", date(2026, 12, 31), "worked")
+    r = c.post("/api/v1/terminations", json={"employee_code": "EMP-TST7", "reason": "misconduct", "details": facts, "last_working_day": "2026-12-31", "notice": "paid"},
+               headers=hdr(c, MANAGER))
+    assert r.status_code == 201, r.text
+    tid = r.json()["id"]
+    with pytest.raises(Conflict, match="open termination"):
+        call(c, terminations.request, mgr, "EMP-TST7", "performance", facts, date(2026, 12, 31), "worked")
+    # nothing has changed yet; the manager cannot review their own request, HR forwards it with a note
+    assert q("select status, exit_date from hr.employees where id=:i", i=eid)[0] == ("active", None)
+    with pytest.raises(Forbidden):
+        call(c, terminations.review, mgr, tid, "forward", "checked")
+    fw = call(c, terminations.review, ctx_of(HR_EXEC), tid, "forward", "Warnings are on file; checked with the manager.")
+    assert fw["status"] == "forwarded" and fw["approval_id"]
+    # the assistant never sees the facts or the HR note
+    agent = next(x for x in call(c, approvals.list_pending, ctx_of(HR_MANAGER), for_agent=True) if x["id"] == fw["approval_id"])
+    assert "details" not in agent and "hr_note" not in agent and "employee_name" not in agent
+    assert decide(c, fw["approval_id"]).status_code == 200
+    assert q("select status, exit_date from hr.employees where id=:i", i=eid)[0] == ("active", date(2026, 12, 31))
+    assert q("select status from hr.terminations where id=:i", i=tid) == [("approved",)]
+    assert q("select event_type from hr.employment_history where employee_id=:i", i=eid) == [("termination",)]
+    wf = call(c, lifecycle.get_workflow, ctx_of(HR_EXEC), employee_code="EMP-TST7", kind="offboarding")
+    assert wf["status"] == "open"
+    assert c.portal.call(lambda: _default_type(eid)) == "dismissal"  # misconduct: the settlement defaults to a dismissal
+    assert finish_all_tasks(c, "EMP-TST7", "offboarding")["workflow_completed"]
+    assert q("select status from hr.employees where id=:i", i=eid) == [("terminated",)]
+    assert other
+
+
+async def _default_type(eid):
+    async with db.session() as s:
+        return await settlement.default_separation(s, eid)
+
+
+def test_a_termination_request_can_be_declined_or_withdrawn(c):
+    mgr = ctx_of(MANAGER)
+    mgr_code = q("select code from hr.employees where id=:i", i=mgr.employee_id)[0][0]
+    make_employee("EMP-TST9", manager_code=mgr_code)
+    facts = "Role made redundant after the Chattogram office closed in November."
+    a = call(c, terminations.request, mgr, "EMP-TST9", "redundancy", facts, date(2027, 1, 31), "worked")
+    assert call(c, terminations.review, ctx_of(HR_EXEC), a["id"], "decline", "Offer a transfer to Dhaka first.")["status"] == "declined"
+    with pytest.raises(Conflict):
+        call(c, terminations.withdraw, mgr, a["id"])
+    b = call(c, terminations.request, mgr, "EMP-TST9", "redundancy", facts, date(2027, 1, 31), "worked")
+    fw = call(c, terminations.review, ctx_of(HR_EXEC), b["id"], "forward", "Transfer refused in writing.")
+    with pytest.raises(NotFound):
+        call(c, terminations.withdraw, ctx_of(HR_EXEC), b["id"])  # only the requester withdraws
+    assert call(c, terminations.withdraw, mgr, b["id"])["status"] == "withdrawn"
+    assert q("select status from approval.requests where id=:i", i=fw["approval_id"]) == [("cancelled",)]
+    assert q("select status from hr.terminations where id=:i", i=b["id"]) == [("withdrawn",)]
+    rows = c.get("/api/v1/terminations", headers=hdr(c, MANAGER)).json()
+    assert {x["status"] for x in rows if x["employee_code"] == "EMP-TST9"} == {"declined", "withdrawn"}
+    assert c.get("/api/v1/terminations", headers=hdr(c, EMPLOYEE)).status_code == 403
+
+
 def test_tool_sets_by_role_and_no_tool_completes_resolves_or_publishes():
     names = lambda mod, role: {t.name for t in mod.tools_for(role)}  # noqa: E731
     assert names(employee_lifecycle, "employee") == set() == names(employee_lifecycle, "payroll_officer")
@@ -626,3 +694,4 @@ def test_offboarding_proposal_through_the_assistant_waits_for_the_hr_manager():
         assert stream(cl, f"/api/v1/threads/{tid}/resume", h, {"decisions": [{"type": "approve"}]})[-1][0] == "done"
     assert q("select count(*) from approval.requests where type='offboarding_start' and status='pending'")[0][0] == 1
     assert q("select status, exit_date from hr.employees where id=:i", i=eid) == [("active", None)]  # a human must still approve
+

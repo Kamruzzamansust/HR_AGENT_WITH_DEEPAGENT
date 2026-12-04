@@ -1,4 +1,4 @@
-# One image for the Celery worker and Celery Beat (the API can use it too: override the command).
+# One image for the API, the Celery worker and beat, and the LiveKit workers (each service sets its own command: deploy/docker-compose.prod.yml).
 # No secrets are baked in: configuration comes from the environment at run time (see docker-compose.yml).
 FROM python:3.12-slim
 
@@ -15,8 +15,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
 COPY company_context ./company_context
+COPY alembic.ini ./
+COPY migrations ./migrations
 RUN uv sync --frozen --no-dev \
- && mkdir -p /app/data/reports /app/data/documents/cvs /app/.cache/fastembed \
+ && mkdir -p /app/data/reports /app/data/documents/cvs /app/data/files /app/.cache/fastembed \
  && chown -R hr:hr /app /opt/venv
 
 USER hr

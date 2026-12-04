@@ -16,7 +16,7 @@ def include_name(name, type_, parent_names):
 
 
 def run_migrations_online() -> None:
-    engine = create_engine(os.environ.get("ALEMBIC_URL") or settings.sync_url, poolclass=pool.NullPool)
+    engine = create_engine(os.environ.get("ALEMBIC_URL") or settings.admin_sync_url, poolclass=pool.NullPool)
     with engine.connect() as conn:
         context.configure(connection=conn, target_metadata=target_metadata, include_schemas=True, include_name=include_name,
                           version_table_schema="public")

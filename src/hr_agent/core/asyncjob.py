@@ -2,17 +2,14 @@
 import asyncio
 from typing import Awaitable, Callable, TypeVar
 
-from sqlalchemy.ext.asyncio import create_async_engine
-
 from hr_agent.core import db
-from hr_agent.core.config import settings
 
 T = TypeVar("T")
 
 
 def run(job: Callable[[], Awaitable[T]]) -> T:
     async def main() -> T:
-        engine = create_async_engine(settings.DATABASE_URL, pool_pre_ping=True)
+        engine = db.make_async_engine(None, pool_pre_ping=True)
         previous = db._maker  # a worker has none; an in-process caller (a test, a script) gets its own engine back afterwards
         db.configure(engine)
         try:

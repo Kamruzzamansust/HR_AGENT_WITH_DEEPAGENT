@@ -20,7 +20,7 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.agents.subagents import build_for_role
 from hr_agent.core import clock
 from hr_agent.core.celery_app import celery_app
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.errors import Conflict, Invalid, NotFound
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
@@ -68,7 +68,7 @@ def sandbox(monkeypatch):
     UNDO.clear()
     yield
     with get_engine().begin() as conn:
-        conn.execute(text("set session_replication_role = replica"))  # cleanup may remove audit rows and undo changes that guards would stop
+        conn.execute(text("set local session_replication_role = replica"))  # LOCAL: ends with this transaction, so the pooled connection keeps its triggers  # cleanup may remove audit rows and undo changes that guards would stop
         for sql, p in reversed(UNDO):
             conn.execute(text(sql), p)
         for t in CREATED:
@@ -156,7 +156,7 @@ def test_attendance_monitor_matches_the_planted_late_and_missing_checkout_staff(
 
 def test_approval_monitor_reminds_after_48_hours_and_escalates_after_96(c):
     run(c, "approvals_pending")
-    now = datetime.now()
+    now = clock.now()  # DB timestamps are aware (company time)
     rows = q("select id, created_at from approval.requests where status='pending'")
     expect_remind = {f"approval:{i}:reminder" for i, t in rows if timedelta(hours=48) <= now - t < timedelta(hours=96)}
     expect_escalate = {f"approval:{i}:escalated" for i, t in rows if now - t >= timedelta(hours=96)}
@@ -240,6 +240,8 @@ def test_unknown_monitor_is_refused(c):
 
 # ================================================================ schedule and tasks ================================================================
 def test_every_monitor_has_a_schedule_and_every_scheduled_task_exists():
+    from hr_agent.modules.knowledge import tasks as _knowledge  # noqa: F401  (registers hr.index_document and hr.fail_stuck_indexing, as worker.py does)
+    from hr_agent.modules.retention import tasks as _retention  # noqa: F401  (registers hr.retention)
     scheduled_tasks = {v["task"] for v in schedule.BEAT_SCHEDULE.values()}
     assert scheduled_tasks <= set(celery_app.tasks), scheduled_tasks - set(celery_app.tasks)
     scheduled_monitors = {v["args"][0] for v in schedule.BEAT_SCHEDULE.values() if v["task"] == "hr.monitor"}
@@ -397,10 +399,11 @@ def test_payroll_anomalies_find_the_planted_ghost_and_nothing_false_about_bank_a
 
 def test_shared_bank_account_is_critical_and_never_shows_the_number(c):
     a, b = "EMP-100", "EMP-101"
-    acct_b = q("select bank_account from hr.employees where code=:c", c=b)[0][0]
-    undo("update hr.employees set bank_account=:a where code=:c", a=acct_b, c=b)
-    x("update hr.employees set bank_account=(select bank_account from hr.employees where code=:a) where code=:b", a=a, b=b)
-    secret = q("select bank_account from hr.employees where code=:a", a=a)[0][0]
+    acct_b, idx_b = q("select bank_account, bank_account_index from hr.employees where code=:c", c=b)[0]
+    undo("update hr.employees set bank_account=:a, bank_account_index=:i where code=:c", a=acct_b, i=idx_b, c=b)
+    x("update hr.employees set (bank_account, bank_account_index)=(select bank_account, bank_account_index from hr.employees where code=:a) where code=:b", a=a, b=b)
+    from hr_agent.core import crypto
+    secret = crypto.decrypt(q("select bank_account from hr.employees where code=:a", a=a)[0][0])  # the readable number must not appear either
     run(c, "anomaly:duplicate_bank_account")
     row = q("select severity, detail, data from hr.monitor_findings where monitor='anomaly:duplicate_bank_account' and status='open'")[0]
     assert row[0] == "critical" and set(row[2]["employees"]) == {a, b} and secret not in json.dumps(row[1:], default=str)

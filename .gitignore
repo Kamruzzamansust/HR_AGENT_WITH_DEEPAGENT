@@ -9,6 +9,7 @@ graphify-out/cache/
 data/generated/
 .cache/
 data/reports/
+data/files/
 
 # secrets and keys (.env is above; only .env.example is committed)
 *.pem
@@ -41,3 +42,17 @@ graphify-out/20*/
 graphify-out/graph.html
 graphify-out/cache/
 graphify-out/.graphify_*
+
+# database dumps (fake seed data, but never committed)
+backups/
+
+# production configuration and certificates live on the host only
+deploy/.env.production
+deploy/certs/
+
+# GPU service secrets and runtime files
+gpu_services/secrets.env
+gpu_services/config.env
+gpu_services/logs/
+gpu_services/run/
+.try_interviews.json

@@ -3,18 +3,19 @@
 All rules live here, in code. The agent's tools are thin wrappers, and `submit` re-validates everything, so a model that skips
 or misreads the validation step still cannot create an invalid request.
 """
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, db, rbac
-from hr_agent.core.errors import Conflict, DomainError
+from hr_agent.core.errors import Conflict, DomainError, Invalid
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.models import ApprovalRequest
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.leave import balances as leave_balances
 from hr_agent.modules.notifications import service as notifications
 
 TEAM_CAP = 0.30  # Leave Policy §Approval: at most 30% of a team on leave on one working day
@@ -137,19 +138,41 @@ async def _team_cap_warnings(s: AsyncSession, employee_id: int, manager_id: int,
     return [f"On {shown} more than {int(TEAM_CAP * 100)}% of the team would be on leave; the manager must resolve this."]
 
 
-async def balances(employee_id: int, year: int | None = None) -> list[dict]:
-    y = year or clock.today().year
+async def balances(ctx: HRRequestContext, year: int | None = None) -> list[dict]:
+    """The caller's own balances per leave type."""
+    rbac.authorize(ctx, "leave.read_self")
+    employee_id, y = ctx.employee_id, year or clock.today().year
+    await leave_balances.ensure_now(employee_id, y)  # a new hire, or a new year, gets its rows on first view
     async with db.session() as s:
         rows = (await s.execute(text("select b.leave_type, b.entitled, b.used, b.pending from hr.leave_balances b where b.employee_id=:e and b.year=:y order by 1"),
                                 {"e": employee_id, "y": y})).all()
     return [{"leave_type": r[0], "year": y, "entitled": r[1], "used": r[2], "pending_or_upcoming": r[3], "available": r[1] - r[2] - r[3]} for r in rows]
 
 
-async def my_requests(employee_id: int, limit: int = 10) -> list[dict]:
+async def my_requests(ctx: HRRequestContext, limit: int = 10) -> list[dict]:
+    """The caller's own most recent requests."""
+    rbac.authorize(ctx, "leave.read_self")
     async with db.session() as s:
         rows = (await s.execute(text("select id, leave_type, start_date, end_date, days, status, created_at from hr.leave_requests where employee_id=:e "
-                                     "order by created_at desc, id desc limit :n"), {"e": employee_id, "n": limit})).all()
+                                     "order by created_at desc, id desc limit :n"), {"e": ctx.employee_id, "n": max(1, min(limit, 50))})).all()
     return [{"id": r[0], "leave_type": r[1], "start_date": r[2].isoformat(), "end_date": r[3].isoformat(), "days": r[4], "status": r[5]} for r in rows]
+
+
+TEAM_CALENDAR_MAX_DAYS = 62
+
+
+async def team_calendar(ctx: HRRequestContext, start: date, end: date) -> list[dict]:
+    """Who is away (approved or pending) between two dates. Managers see their direct reports; HR sees everyone.
+    The leave type is not shown: "sick" would be health data, and "away" is all a colleague needs to plan."""
+    rbac.authorize(ctx, "leave.read_team")
+    if end < start or (end - start).days > TEAM_CALENDAR_MAX_DAYS:
+        raise Invalid(f"Pick a range of at most {TEAM_CALENDAR_MAX_DAYS} days.")
+    scope, params = ("", {}) if rbac.can(ctx, "leave.read_all") else ("and e.manager_id=:me ", {"me": ctx.employee_id})
+    async with db.session() as s:
+        rows = (await s.execute(text("select e.code, e.full_name, r.start_date, r.end_date, r.status from hr.leave_requests r join hr.employees e on e.id=r.employee_id "
+                                     "where r.status in ('pending','approved') and r.start_date <= :b and r.end_date >= :a " + scope +
+                                     "order by r.start_date, e.full_name limit 500"), {"a": start, "b": end, **params})).all()
+    return [{"employee_code": r[0], "employee_name": r[1], "start_date": r[2].isoformat(), "end_date": r[3].isoformat(), "status": r[4]} for r in rows]
 
 
 async def check(ctx: HRRequestContext, leave_type: str, start: date, end: date | None = None, days: int | None = None) -> dict:
@@ -157,6 +180,7 @@ async def check(ctx: HRRequestContext, leave_type: str, start: date, end: date |
     rbac.authorize(ctx, "leave.read_self")
     if (end is None) == (days is None):
         raise ValueError("give exactly one of end date or number of days")
+    await leave_balances.ensure_now(ctx.employee_id, start.year)
     async with db.session() as s:
         if end is None:
             end = await end_for_days(s, start, days, leave_type)
@@ -170,6 +194,7 @@ async def submit(ctx: HRRequestContext, leave_type: str, start: date, end: date,
     reason = "Sick leave" if leave_type == "sick" else ((reason or "").strip()[:200] or "Leave")
     async with db.session() as s, s.begin():
         await s.execute(text("select id from hr.employees where id=:i for update"), {"i": ctx.employee_id})  # serialises this employee's submissions
+        await leave_balances.ensure(s, ctx.employee_id, start.year)
         v = await validate(s, ctx.employee_id, leave_type, start, end)
         if not v["ok"]:
             return {"submitted": False, **v}
@@ -179,7 +204,7 @@ async def submit(ctx: HRRequestContext, leave_type: str, start: date, end: date,
         lr_id = (await s.execute(text("insert into hr.leave_requests (employee_id, leave_type, start_date, end_date, days, reason, status, approver_id, created_at) "
                                       "values (:e,:t,:a,:b,:d,:r,'pending',:m,:now) returning id"),
                                  {"e": ctx.employee_id, "t": leave_type, "a": start, "b": end, "d": v["days"], "r": reason, "m": mgr if role == "manager" else None,
-                                  "now": datetime.now()})).scalar_one()
+                                  "now": clock.now()})).scalar_one()
         payload = {"leave_request_id": lr_id, "employee_code": code, "leave_type": leave_type, "start": start.isoformat(),
                    "end": end.isoformat(), "days": v["days"]}
         req = await approvals.create(s, type_="leave_request", payload=payload, requested_by_id=ctx.employee_id, required_role=role,
@@ -228,7 +253,7 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     start, end = lr["start"], lr["end"]
     hol = await _holidays(s, start, end)
     await s.execute(text("update hr.leave_requests set status='approved', approver_id=:a, decided_at=:n where id=:i"),
-                    {"a": approver_id, "n": datetime.now(), "i": req.payload["leave_request_id"]})
+                    {"a": approver_id, "n": clock.now(), "i": req.payload["leave_request_id"]})
     # Leave Policy §Records: approved leave updates the attendance record. The balance already holds these days as
     # pending/upcoming (set at submission); they become 'used' as dates pass, which never changes `available`.
     rows = [{"e": lr["employee_id"], "d": d} for d in counted_days(start, end, lr["leave_type"], hol)]
@@ -242,7 +267,7 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
 async def _on_closed(s: AsyncSession, req, status: str) -> None:
     lr = await _lock_request(s, req)
     await s.execute(text("update hr.leave_requests set status=:st, decided_at=:n where id=:i"),
-                    {"st": "rejected" if status == "rejected" else "cancelled", "n": datetime.now(), "i": req.payload["leave_request_id"]})
+                    {"st": "rejected" if status == "rejected" else "cancelled", "n": clock.now(), "i": req.payload["leave_request_id"]})
     await s.execute(text("update hr.leave_balances set pending = greatest(pending - :d, 0) where employee_id=:e and leave_type=:t and year=:y"),
                     {"d": lr["days"], "e": lr["employee_id"], "t": lr["leave_type"], "y": lr["start"].year})
     if status != "cancelled":  # the employee cancelled it themselves

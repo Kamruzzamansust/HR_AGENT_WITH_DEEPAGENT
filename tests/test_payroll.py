@@ -16,12 +16,12 @@ from sqlalchemy.exc import DBAPIError
 from fakes import scripted
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.errors import Conflict, Invalid, NotFound
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app
 from hr_agent.modules.approvals import service as approvals
-from hr_agent.modules.payroll import rules, service, slip
+from hr_agent.modules.payroll import policy, rules, service, slip, tax
 
 TODAY = date(2026, 11, 27)
 USERS = json.loads(Path("data/seed_truth.json").read_text())["test_users"]
@@ -43,6 +43,14 @@ def ctx_of(email) -> HRRequestContext:
 @pytest.fixture(autouse=True)
 def sandbox(monkeypatch):
     monkeypatch.setattr(clock, "today", lambda: TODAY)
+
+    async def no_benefits(s):  # the seeded runs were made before any pay policy; a policy set in the shared database must not change these checks
+        return 0, policy.Policy()
+    monkeypatch.setattr(policy, "current", no_benefits)
+
+    async def no_tax_year(s, code):  # the seeded runs used the placeholder tax rule, not the tax years seeded later
+        return None
+    monkeypatch.setattr(tax, "rules_for", no_tax_year)
     mx = {t: q(f"select coalesce(max(id),0) from {t}")[0][0] for t in ("hr.payroll_runs", "hr.payroll_records", "hr.notifications", "approval.requests")}
     yield
     with get_engine().begin() as c:
@@ -90,7 +98,11 @@ def test_every_seeded_error_is_found_and_nothing_else(c):
     for m in (10, 11):
         r = call(c, service.find_discrepancies, ctx_of(PAYROLL), 2026, m)
         found += [(f"2026-{m:02d}", d["employee_code"], d["kind"]) for d in r["discrepancies"]]
-    assert sorted(found) == sorted((d["run"], d["employee"], d["kind"]) for d in TRUTH)
+    # a database seeded before leavers were left out of their last month also holds a full month for anyone who left mid-month
+    leavers = [(f"2026-{m:02d}", r[0], "not_eligible_for_pay") for m in (10, 11) for r in q(
+        "select e.code from hr.payroll_records p join hr.payroll_runs r on r.id=p.run_id join hr.employees e on e.id=p.employee_id "
+        "where r.year=2026 and r.month=:m and e.exit_date >= make_date(2026, :m, 1) and e.exit_date < (make_date(2026, :m, 1) + interval '1 month' - interval '1 day')", m=m)]
+    assert sorted(found) == sorted([(d["run"], d["employee"], d["kind"]) for d in TRUTH] + leavers)
 
 
 def test_difference_amounts_have_the_right_sign_and_size(c):
@@ -166,7 +178,7 @@ def test_validation_refuses_a_draft_with_a_discrepancy_and_passes_after_recalcul
 
 
 def test_the_existing_november_draft_cannot_be_validated_until_its_errors_are_fixed(c):
-    with pytest.raises(Conflict, match="2 discrepancy"):
+    with pytest.raises(Conflict, match=r"[23] discrepancy"):  # 3 on a database seeded before mid-month leavers were left out
         call(c, service.validate_run, ctx_of(PAYROLL), 2026, 11)
     assert q("select status from hr.payroll_runs where year=2026 and month=11")[0][0] == "draft"
 
@@ -228,7 +240,7 @@ def test_approval_by_the_hr_manager_then_hand_off_after_month_end(c, monkeypatch
     # the hand-over file has codes and amounts only
     csv_text = call(c, service.export_csv, ctx_of(PAYROLL), *TEST_MONTH)
     lines = csv_text.strip().splitlines()
-    assert lines[0] == "employee_code,gross,overtime_pay,absence_deduction,tax,other_deduction,net_pay" and len(lines) == r["employees"] + 1
+    assert lines[0] == "employee_code,gross,overtime_pay,additions,absence_deduction,tax,pf_employee,other_deduction,net_pay,pf_employer" and len(lines) == r["employees"] + 1
     assert not any(n in csv_text for n in ("Test Person", "@", "bank", "FAKE"))
     actions = {x[0] for x in q("select action from audit.events where target = '2026-08' ")}
     assert {"payroll.prepare", "payroll.validate", "payroll.submit", "payroll.hand_off", "payroll.export"} <= actions
@@ -366,11 +378,13 @@ def test_settlement_estimate_follows_the_rule_and_is_for_the_payroll_officer(c):
     gross = q("select new_gross from hr.salary_history h join hr.employees e on e.id=h.employee_id where e.code='EMP-057' order by effective_date desc, h.id desc limit 1")[0][0]
     d = q("select exit_date from hr.employees where code='EMP-057'")[0][0]
     unused = q("select entitled-used-pending from hr.leave_balances b join hr.employees e on e.id=b.employee_id where e.code='EMP-057' and b.leave_type='annual' and b.year=:y", y=d.year)[0][0]
-    assert e["final_month_pay"] == round(gross / 30 * min(d.day, 30)) and e["leave_encashment"] == round(gross / 30 * max(unused, 0))
-    assert e["estimated_total_before_deductions"] == e["final_month_pay"] + e["leave_encashment"] and "authorises" in e["note"]
+    got = {x["item"]: x["amount"] for x in e["lines"]}
+    assert got["final_month_pay"] == round(gross / 30 * min(d.day, 30)) and got["leave_encashment"] == round(gross / 30 * max(unused, 0))
+    assert e["total"] == sum(got.values()) and "Finance" in e["note"]
     with pytest.raises(Invalid, match="last working day"):
         call(c, service.estimate_settlement, ctx_of(PAYROLL), "EMP-010")
-    assert call(c, service.estimate_settlement, ctx_of(PAYROLL), "EMP-010", date(2026, 12, 31))["days_paid_in_last_month"] == 30
+    month_end = call(c, service.estimate_settlement, ctx_of(PAYROLL), "EMP-010", date(2026, 12, 31))  # works the whole month: that payroll pays it
+    assert month_end["lines"][0] == {"item": "final_month_pay", "amount": 0, "detail": "paid in the December 2026 payroll"}
 
 
 # ---- the agent path -------------------------------------------------------------------------------------------------------------------------------------------

@@ -23,11 +23,13 @@ def render(slip: dict, company: str = "Meghna Digital Ltd.") -> bytes:
         "<h2>Earnings (BDT)</h2><table width='100%'>"
         + _rows([("Basic", e["basic"]), ("House rent", e["house_rent"]), ("Medical", e["medical"]), ("Conveyance", e["conveyance"])])
         + f"<tr class='total'><td>Gross</td><td class='r'>{_money(e['gross'])}</td></tr>"
-        + _rows([(f"Overtime ({slip['overtime_hours']} h)", e["overtime_pay"])])
+        + _rows([(f"Overtime ({slip['overtime_hours']} h)", e["overtime_pay"])] + ([("Bonuses and arrears", e["additions"])] if e.get("additions") else []))
         + "</table><h2>Deductions (BDT)</h2><table width='100%'>"
-        + _rows([(f"Unpaid days ({slip['days_unpaid']})", d["absence"]), ("Income tax", d["tax"]), ("Other", d["other"])])
+        + _rows([(f"Unpaid days ({slip['days_unpaid']})", d["absence"]), ("Income tax", d["tax"])]
+                + ([("Provident fund", d["provident_fund"])] if d.get("provident_fund") else []) + [("Other", d["other"])])
         + f"</table><h2>Net pay</h2><table width='100%'><tr class='total'><td>Net pay (BDT)</td><td class='r'>{_money(slip['net_pay'])}</td></tr></table>"
-        f"<p class='muted'>Computed under pay rules {escape(slip['rules_version'] or '-')}. Confidential: personal data. Questions: raise a payslip query with HR.</p>"
+        + (f"<p class='muted'>The company also paid {_money(slip['employer_provident_fund'])} BDT into your provident fund.</p>" if slip.get("employer_provident_fund") else "")
+        + f"<p class='muted'>Computed under pay rules {escape(slip['rules_version'] or '-')}. Confidential: personal data. Questions: raise a payslip query with HR.</p>"
     )
     buf = io.BytesIO()
     writer = pymupdf.DocumentWriter(buf)

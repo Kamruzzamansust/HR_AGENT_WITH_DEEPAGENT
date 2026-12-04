@@ -9,11 +9,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hr_agent.agents.context import HRRequestContext
-from hr_agent.core import db, rbac
+from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import Conflict, DomainError, Expired, NotAllowed, NotFound
 from hr_agent.modules.approvals.models import ApprovalRequest
 from hr_agent.modules.audit import service as audit
@@ -42,7 +42,7 @@ def payload_hash(payload: dict) -> str:
 
 
 def now() -> datetime:
-    return datetime.now()
+    return clock.now()
 
 
 async def create(s: AsyncSession, *, type_: str, payload: dict, requested_by_id: int, required_role: str,
@@ -117,7 +117,7 @@ async def decide(ctx: HRRequestContext, approval_id: int, decision: str, reason:
     return status
 
 
-AGENT_HIDDEN = {"candidate_name", "email_draft"}  # shown to the human approver, never to the assistant/LLM provider
+AGENT_HIDDEN = {"candidate_name", "email_draft", "offer_terms"}  # shown to the human approver, never to the assistant/LLM provider (offer_terms: pay)
 
 
 async def list_pending(ctx: HRRequestContext, *, for_agent: bool = False) -> list[dict]:
@@ -134,6 +134,33 @@ async def list_pending(ctx: HRRequestContext, *, for_agent: bool = False) -> lis
                             "expires_at": r.expires_at.isoformat() if r.expires_at else None,
                             **({k: v for k, v in view.items() if k not in AGENT_HIDDEN} if for_agent else view)})
     return out
+
+
+async def count_mine_pending(ctx: HRRequestContext) -> int:
+    """How many of the caller's own requests are still waiting for a decision."""
+    rbac.authorize(ctx, "approval.read_self")
+    async with db.session() as s:
+        return (await s.execute(select(func.count()).select_from(ApprovalRequest).where(
+            ApprovalRequest.requested_by_id == ctx.employee_id, ApprovalRequest.status == "pending", ApprovalRequest.expires_at > now()))).scalar_one()
+
+
+async def count_pending(ctx: HRRequestContext) -> int:
+    """Same requests as `list_pending`, counted in one query (no per-request detail). The eligibility rule mirrors `is_eligible`."""
+    rbac.authorize(ctx, "approval.list")
+    eligible = (ApprovalRequest.approver_id == ctx.employee_id) | (ApprovalRequest.approver_id.is_(None) & (ApprovalRequest.required_role == ctx.role))
+    async with db.session() as s:
+        return (await s.execute(select(func.count()).select_from(ApprovalRequest).where(
+            ApprovalRequest.status == "pending", ApprovalRequest.expires_at > now(), ApprovalRequest.requested_by_id != ctx.employee_id, eligible))).scalar_one()
+
+
+async def list_mine(ctx: HRRequestContext, limit: int = 30) -> list[dict]:
+    """The caller's own requests and their status. No payload: some proposals carry figures the proposer must not see (for example a promotion's new pay)."""
+    rbac.authorize(ctx, "approval.read_self")
+    async with db.session() as s:
+        rows = (await s.execute(select(ApprovalRequest).where(ApprovalRequest.requested_by_id == ctx.employee_id)
+                                .order_by(ApprovalRequest.created_at.desc(), ApprovalRequest.id.desc()).limit(max(1, min(limit, 100))))).scalars().all()
+    return [{"id": r.id, "type": r.type, "status": "expired" if r.status == "pending" and r.expires_at and r.expires_at <= now() else r.status,
+             "created_at": r.created_at.isoformat(), "decided_at": r.decided_at.isoformat() if r.decided_at else None} for r in rows]
 
 
 async def get(ctx: HRRequestContext, approval_id: int) -> dict:

@@ -14,7 +14,7 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.agents.subagents import build_for_role
 from hr_agent.core import clock, db
 from hr_agent.core.config import settings
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.voice import graph, prompt, session, worker
 
 CTX = HRRequestContext(tenant_id="meghna", user_id="1", employee_id=1, role="employee", department_id=None, email="x@example.test")
@@ -31,7 +31,11 @@ def test_stt_and_tts_come_from_settings(monkeypatch):
 
 def test_session_never_guesses_ahead_and_cuts_turns_with_the_vad():
     g = create_agent(model=GenericFakeChatModel(messages=iter([AIMessage("x")])), tools=[])
-    s = session.build_session(g, CTX, "voice-test", None)
+
+    async def build():  # AgentSession reads the running event loop: build it inside one, not after other tests closed theirs
+        return session.build_session(g, CTX, "voice-test", None)
+
+    s = asyncio.run(build())
     assert s.options.preemptive_generation["enabled"] is False  # tools write audit rows: no speculative runs
     assert s.options.interruption["mode"] == "vad"  # the "adaptive" mode calls LiveKit Cloud with the caller's audio
 

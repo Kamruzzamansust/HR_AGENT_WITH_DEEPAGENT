@@ -1,4 +1,5 @@
-from datetime import datetime
+from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -64,11 +65,13 @@ class Earnings(BaseModel):
     conveyance: int
     gross: int
     overtime_pay: int
+    additions: int = 0
 
 
 class Deductions(BaseModel):
     absence: int
     tax: int
+    provident_fund: int = 0
     other: int
 
 
@@ -84,6 +87,255 @@ class Slip(BaseModel):
     earnings: Earnings
     deductions: Deductions
     net_pay: int
+    employer_provident_fund: int = 0
     days_unpaid: int
     overtime_hours: float
     currency: str
+
+
+class SlipRow(BaseModel):
+    period: str
+    year: int
+    month: int
+    month_name: str
+    net_pay: int
+
+
+class RevisionIn(BaseModel):
+    new_gross: int = Field(gt=0)
+    effective_date: date
+    reason: str = Field(min_length=3, max_length=80)
+
+
+class StoredRun(BaseModel):
+    status: str
+    rules_version: str | None = None
+    records: int
+    matches: int
+    employees_with_differences: int
+
+
+class PreviewOut(BaseModel):
+    period: str
+    rules_version: str
+    employees: int
+    total_gross: int
+    total_net: int
+    left_out: list[dict]
+    stored_run: StoredRun | None = None
+    lines: list[dict] | None = None  # only for one employee
+    model_config = {"extra": "allow"}  # the other money totals
+
+
+class SettlementLine(BaseModel):
+    item: str
+    amount: int
+    detail: str
+
+
+class SettlementOut(BaseModel):
+    employee_code: str
+    separation_type: str
+    last_working_day: date
+    completed_years: int
+    gross: int
+    lines: list[SettlementLine]
+    total: int
+    policy_version: int
+    rules_version: str
+    note: str
+
+
+class SettlementIn(BaseModel):
+    employee_code: str = Field(min_length=3, max_length=12)
+    separation_type: str | None = None  # default: from an approved termination, else resignation
+    last_working_day: date | None = None
+
+
+class SettlementProposed(BaseModel):
+    settlement_id: int
+    approval_id: int
+    total: int
+    approver: str
+
+
+class SettlementRow(BaseModel):
+    id: int
+    employee_code: str
+    employee_name: str
+    separation_type: str
+    last_working_day: date
+    total: int
+    status: str
+    lines: list[SettlementLine]
+    created_at: datetime
+    approved_at: datetime | None = None
+
+
+class AdjustmentLine(BaseModel):
+    employee_code: str = Field(min_length=3, max_length=12)
+    amount: int = Field(ge=1, le=10_000_000)
+
+
+class AdjustmentIn(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    kind: str
+    note: str = Field(min_length=3, max_length=200)
+    lines: list[AdjustmentLine] = Field(min_length=1, max_length=500)
+
+
+class AdjustmentProposed(BaseModel):
+    approval_id: int | None = None  # None: every line is at or under the approval limit, so it is approved at once
+    status: str
+    people: int
+    total: int
+    approver: str | None = None
+
+
+class AdjustmentRow(BaseModel):
+    id: int
+    employee_code: str
+    employee_name: str
+    kind: str
+    amount: int
+    deduction: bool
+    note: str
+    status: str
+    approval_id: int | None = None
+
+
+class PolicyOut(BaseModel):
+    version: int
+    policy: dict
+    presets: list[str] = []
+    set_by: str | None = None
+    set_at: datetime | None = None
+
+
+class PolicySaved(BaseModel):
+    version: int
+    changed: bool
+
+
+class ProvidentFundOut(BaseModel):
+    offered: bool
+    own: int
+    company: int
+    months: int
+    note: str
+
+
+class Pay(BaseModel):
+    basic: int
+    house_rent: int
+    medical: int
+    conveyance: int
+    gross: int
+    effective_from: date
+
+
+class PayBand(BaseModel):
+    min: int
+    max: int
+
+
+class Scheduled(BaseModel):
+    effective_date: date
+    new_gross: int
+    reason: str | None = None
+
+
+class PayChange(BaseModel):
+    effective_date: date
+    old_gross: int | None = None
+    new_gross: int
+    reason: str | None = None
+
+
+class SalaryView(BaseModel):
+    employee_code: str
+    full_name: str
+    designation: str
+    pay_band: PayBand
+    current: Pay | None = None  # in force today
+    scheduled: list[Scheduled]  # agreed, starting later
+    history: list[PayChange]
+
+
+class RevisionOut(BaseModel):
+    submitted: bool
+    approval_id: int
+    status: str
+    approver: str
+    employee_code: str
+
+
+class BonusIn(BaseModel):
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    kind: Literal["festival_bonus", "performance_bonus", "profit_bonus"]
+    pool: int | None = Field(default=None, ge=1, le=10_000_000_000)  # profit bonus shared equally
+
+
+class BonusLine(BaseModel):
+    employee_code: str
+    employee_name: str
+    amount: int
+    detail: str
+
+
+class BonusOut(BaseModel):
+    kind: str
+    year: int
+    month: int
+    people: int
+    total: int
+    lines: list[BonusLine]
+    separate: list[BonusLine] = []  # HR managers: each sent on its own
+    approval_limit: int
+    note: str
+
+
+class TaxYearRow(BaseModel):
+    code: str
+    rules: dict
+    source: str
+    set_by: str | None = None
+    updated_at: datetime
+
+
+class TaxYearSaved(BaseModel):
+    code: str
+    created: bool
+    note: str
+
+
+class TaxProfileRow(BaseModel):
+    employee_code: str
+    employee_name: str | None = None
+    tax_year: str | None = None
+    category: str | None = None
+    parent_of_disabled: bool
+    declared_investment: int
+
+
+class TaxProjection(BaseModel):
+    tax_year: str
+    available: bool
+    note: str
+    model_config = {"extra": "allow"}  # the year's figures when available
+
+
+class PfReturnIn(BaseModel):
+    fund_year: str = Field(pattern=r"^\d{4}-\d{2}$")
+    rate: float = Field(gt=0, le=30)
+
+
+class PfReturnRow(BaseModel):
+    fund_year: str
+    rate: float
+    members: int
+    total: int
+    credited_by: str | None = None
+    credited_at: datetime | None = None

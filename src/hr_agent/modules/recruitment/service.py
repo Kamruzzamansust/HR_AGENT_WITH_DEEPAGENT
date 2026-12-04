@@ -137,11 +137,11 @@ async def start_screening(ctx: HRRequestContext, vacancy_code: str) -> dict:
         if not ids:
             raise Invalid("Vacancy has no applications.")
         await s.execute(text("update hr.screening_batches set status='failed', finished_at=:n where vacancy_id=:v and status in ('queued','running') and created_at < :old"),
-                        {"v": v[0], "n": datetime.now(), "old": datetime.now() - timedelta(minutes=STALE_BATCH_MINUTES)})
+                        {"v": v[0], "n": clock.now(), "old": clock.now() - timedelta(minutes=STALE_BATCH_MINUTES)})
         try:
             batch_id = (await s.execute(text(
                 "insert into hr.screening_batches (vacancy_id, requested_by_id, status, total, rubric_version, created_at) values (:v,:e,'queued',:t,:r,:n) returning id"),
-                {"v": v[0], "e": ctx.employee_id, "t": len(ids), "r": RUBRIC_VERSION, "n": datetime.now()})).scalar_one()
+                {"v": v[0], "e": ctx.employee_id, "t": len(ids), "r": RUBRIC_VERSION, "n": clock.now()})).scalar_one()
         except IntegrityError:
             raise Conflict("A screening run for this vacancy is already in progress.")
         s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="recruit.screening_start", target=f"batch:{batch_id}", status="ok", meta={"vacancy": vacancy_code, "total": len(ids)}))
@@ -149,7 +149,7 @@ async def start_screening(ctx: HRRequestContext, vacancy_code: str) -> dict:
         await asyncio.to_thread(_enqueue, ids, batch_id)
     except Exception as exc:  # broker down: do not leave a batch that can never finish
         async with db.session() as s, s.begin():
-            await s.execute(text("update hr.screening_batches set status='failed', finished_at=:n where id=:b"), {"n": datetime.now(), "b": batch_id})
+            await s.execute(text("update hr.screening_batches set status='failed', finished_at=:n where id=:b"), {"n": clock.now(), "b": batch_id})
         raise Unavailable("The background job queue is unavailable; nothing was screened.") from exc
     return {"batch_id": batch_id, "total": len(ids), "status": "queued"}
 
@@ -187,7 +187,7 @@ async def schedule_interview(ctx: HRRequestContext, ref: str, start: datetime, m
     rbac.authorize(ctx, "recruit.schedule")
     if mode not in ("onsite", "online"):
         raise Invalid("Mode must be 'onsite' or 'online'.")
-    start = start.replace(second=0, microsecond=0, tzinfo=None)
+    start = clock.local(start).replace(second=0, microsecond=0)  # a typed time is company time
     i = parse_ref(ref)
     async with db.session() as s, s.begin():
         r = (await s.execute(text("select a.status, v.hiring_manager_id from hr.applications a join hr.job_vacancies v on v.id=a.vacancy_id where a.id=:i for update of a"), {"i": i})).first()
@@ -242,8 +242,9 @@ async def draft_email(ctx: HRRequestContext, ref: str, decision: str) -> dict:
     return {"application_ref": ref.upper(), "draft": _render(decision, "[CANDIDATE NAME]", r[0])[1], "status": "DRAFT - not sent; HR sends it after the decision is approved"}
 
 
-async def propose_decision(ctx: HRRequestContext, ref: str, decision: str, reason: str) -> dict:
-    """Create an approval request for the HR manager. Nothing changes until a human approves it."""
+async def propose_decision(ctx: HRRequestContext, ref: str, decision: str, reason: str, terms: dict | None = None) -> dict:
+    """Create an approval request for the HR manager. Nothing changes until a human approves it. An offer carries its terms (pay, start date),
+    which only HR enters on the application page: the assistant's tool passes none, so it can propose rejections only."""
     rbac.authorize(ctx, "recruit.propose_decision")
     if decision not in EMAIL_KINDS:
         raise Invalid("Decision must be 'reject' or 'offer'.")
@@ -261,7 +262,11 @@ async def propose_decision(ctx: HRRequestContext, ref: str, decision: str, reaso
         dup = (await s.execute(text("select id from approval.requests where type='application_decision' and status='pending' and (payload->>'application_id')::int=:i"), {"i": i})).first()
         if dup:
             raise Conflict(f"A decision for this application is already waiting for approval (APR-{dup[0]}).")
-        req = await approvals.create(s, type_="application_decision", payload={"application_id": i, "decision": decision, "from_status": r[0], "reason": reason},
+        payload = {"application_id": i, "decision": decision, "from_status": r[0], "reason": reason}
+        if decision == "offer":
+            from hr_agent.modules.recruitment import offers  # here: offers imports this module
+            payload["terms"] = await offers.check_terms(s, i, terms)
+        req = await approvals.create(s, type_="application_decision", payload=payload,
                                      requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=None)
         s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="recruit.propose_decision", target=app_ref(i), status="ok", meta={"approval_id": req.id, "decision": decision}))
     return {"submitted": True, "approval_id": req.id, "status": "pending", "approver": "HR manager", "application_ref": app_ref(i), "decision": decision}
@@ -281,12 +286,15 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     p = req.payload
     status, name, title = await _lock_app(s, p)
     new = "rejected" if p["decision"] == "reject" else "offered"
-    kind, body = _render(p["decision"], name, title)
     await s.execute(text("update hr.applications set status=:n where id=:i"), {"n": new, "i": p["application_id"]})
-    if new == "rejected":
-        await s.execute(text("update hr.interviews set status='cancelled' where application_id=:i and status='scheduled'"), {"i": p["application_id"]})
+    if new == "offered":  # the offer letter is written and emailed with a personal accept/decline link
+        from hr_agent.modules.recruitment import offers  # here: offers imports this module
+        await offers.create_on_approval(s, p["application_id"], p["terms"], req.id)
+        return
+    kind, body = _render(p["decision"], name, title)
+    await s.execute(text("update hr.interviews set status='cancelled' where application_id=:i and status='scheduled'"), {"i": p["application_id"]})
     await s.execute(text("insert into hr.candidate_messages (application_id, kind, body, status, approval_id, created_at) values (:a,:k,:b,'ready_to_send',:ap,:n)"),
-                    {"a": p["application_id"], "k": kind, "b": body, "ap": req.id, "n": datetime.now()})
+                    {"a": p["application_id"], "k": kind, "b": body, "ap": req.id, "n": clock.now()})
 
 
 async def _on_closed(s: AsyncSession, req, status: str) -> None:
@@ -300,9 +308,14 @@ async def _describe(s: AsyncSession, req) -> dict:
                               "join hr.candidates c on c.id=a.candidate_id join hr.job_vacancies v on v.id=a.vacancy_id where a.id=:i"), {"i": p["application_id"]})).first()
     if not r:
         return {"summary": "Application record missing"}
-    return {"application_ref": app_ref(p["application_id"]), "candidate_name": r[4], "vacancy": f"{r[6]} {r[5]}", "decision": p["decision"], "reason": p["reason"],
-            "current_status": r[0], "score": r[1], "flags": r[2] or [], "screening_summary": r[3], "email_draft": _render(p["decision"], r[4], r[5])[1],
-            "note": "Screening score is advisory. Approving changes the status and prepares the email; it does not send it."}
+    out = {"application_ref": app_ref(p["application_id"]), "candidate_name": r[4], "vacancy": f"{r[6]} {r[5]}", "decision": p["decision"], "reason": p["reason"],
+           "current_status": r[0], "score": r[1], "flags": r[2] or [], "screening_summary": r[3]}
+    if p["decision"] == "offer" and p.get("terms"):
+        from hr_agent.modules.recruitment import offers  # here: offers imports this module
+        return out | {"offer_terms": await offers.describe_terms(s, p["terms"]),
+                      "note": "Screening score is advisory. Approving writes the offer letter and emails it to the candidate with a personal accept/decline link."}
+    return out | {"email_draft": _render(p["decision"], r[4], r[5])[1],
+                  "note": "Screening score is advisory. Approving changes the status and prepares the email; it does not send it."}
 
 
 approvals.register("application_decision", Handler(on_approved=_on_approved, on_closed=_on_closed, describe=_describe))

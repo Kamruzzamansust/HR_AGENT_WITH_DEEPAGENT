@@ -1,0 +1,60 @@
+# Production web server for the HR app: TLS, the single-page app, the API behind it, and the security headers for the app's pages.
+# Rendered at container start by the nginx image (envsubst): ${SERVER_NAME} and ${LIVEKIT_PUBLIC_URL} come from the environment.
+# Certificates are mounted at /etc/nginx/certs (fullchain.pem, privkey.pem); renew them outside this container (certbot, the company PKI).
+
+server {
+    listen 80;
+    server_name ${SERVER_NAME};
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${SERVER_NAME};
+
+    ssl_certificate     /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    server_tokens off;
+
+    # The access token lives in sessionStorage, so script injection is the threat that matters: only our own scripts run, nothing inline,
+    # no framing. connect-src also allows the LiveKit server (voice and AI interviews); media and workers need blob: for LiveKit audio.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ${LIVEKIT_PUBLIC_URL}; media-src 'self' blob: mediastream:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), geolocation=(), microphone=(self)" always;
+
+    # The API. Uploads (CVs, policies, documents) are base64 in JSON: 5 MB files need about 7 MB of body.
+    location /api/ {
+        proxy_pass http://api:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;  # the edge: never pass on a client-supplied value (uvicorn trusts this header)
+        proxy_set_header X-Forwarded-Proto https;
+        client_max_body_size 8m;
+        proxy_read_timeout 120s;
+        proxy_buffering off;  # chat answers stream as server-sent events
+    }
+
+    # The app's built files: hashed names, cached for a year; index.html never cached (it names the current files).
+    root /usr/share/nginx/html;
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+    # Every other path is a page of the app (/auth/callback, /interview/<code>, /people/EMP-012, ...): serve index.html.
+    location / {
+        add_header Cache-Control "no-store" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' ${LIVEKIT_PUBLIC_URL}; media-src 'self' blob: mediastream:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Referrer-Policy "no-referrer" always;
+        add_header Permissions-Policy "camera=(), geolocation=(), microphone=(self)" always;
+        try_files $uri /index.html;
+    }
+}

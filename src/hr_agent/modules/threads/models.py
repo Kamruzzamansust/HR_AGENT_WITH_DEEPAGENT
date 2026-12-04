@@ -15,4 +15,4 @@ class Thread(Base):
     owner_user_id: Mapped[int] = fk("hr.users.id")
     role: Mapped[str] = mapped_column(String(20))
     title: Mapped[str] = mapped_column(String(120), default="New chat")
-    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

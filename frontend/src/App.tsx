@@ -1,58 +1,33 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState } from "react";
+import { BrowserRouter } from "react-router-dom";
 import * as api from "./api";
-import Chat from "./components/Chat";
 import Login from "./components/Login";
-import Notifications from "./components/Notifications";
-import type { Me, ThreadItem } from "./types";
+import { CALLBACK_PATH } from "./oidc";
+import AppShell from "./layout/AppShell";
+import type { Me } from "./types";
+
+/** Sign-in gate. Once the person is known, the HRIS shell takes over. */
+// Back from the company sign-in: a new sign-in replaces whatever session this tab had, so the one-time code is never left unused in the URL.
+if (window.location.pathname === CALLBACK_PATH) api.signOut();
 
 export default function App() {
   const [user, setUser] = useState<Me | null>(null);
   const [checking, setChecking] = useState(!!api.getToken());
-  const [threads, setThreads] = useState<ThreadItem[]>([]);
-  const [active, setActive] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
-  const [chatKey, setChatKey] = useState(0); // a new key remounts the chat: it is bumped only when the user picks a conversation or starts a new one
+  const [offline, setOffline] = useState(false); // the token may still be valid: the server or network failed
+  const queries = useQueryClient();
 
-  const logout = useCallback(() => { api.signOut(); setUser(null); setThreads([]); setActive(null); setChatKey((k) => k + 1); }, []);
-  const refreshThreads = useCallback(() => api.listThreads().then(setThreads).catch(() => {}), []);
-
-  useEffect(() => {
-    if (!api.getToken()) return;
-    api.me().then(setUser).catch(() => {}).finally(() => setChecking(false));
+  const logout = useCallback(() => { api.signOut(); queries.clear(); setUser(null); }, [queries]); // cached data belongs to the person who signed out
+  const load = useCallback(() => {
+    setChecking(true); setOffline(false);
+    // a 401 signs out through "hr:unauthorized"; anything else keeps the token and offers a retry
+    api.me().then(setUser).catch((e) => setOffline(!(e instanceof api.ApiError && e.status === 401))).finally(() => setChecking(false));
   }, []);
+  useEffect(() => { if (api.getToken()) load(); }, [load]);
   useEffect(() => { window.addEventListener("hr:unauthorized", logout); return () => window.removeEventListener("hr:unauthorized", logout); }, [logout]);
-  useEffect(() => { if (user) refreshThreads(); }, [user, refreshThreads]);
-
-  // A conversation is created on the first message, so empty ones never pile up in the list.
-  const open = (id: string | null) => { setActive(id); setChatKey((k) => k + 1); setMenu(false); };
 
   if (checking) return <p className="center">Loading…</p>;
+  if (offline && api.getToken()) return <p className="center">The HR system cannot be reached right now. <button onClick={load}>Try again</button></p>;
   if (!user) return <Login onSignedIn={setUser} />;
-
-  return (
-    <div className="shell">
-      <aside className={menu ? "side open" : "side"} aria-label="Conversations">
-        <button className="primary" onClick={() => open(null)}>New chat</button>
-        <nav>
-          {threads.filter((t) => t.title !== "New chat").map((t) => (
-            <button key={t.thread_id} className={t.thread_id === active ? "thread current" : "thread"} onClick={() => open(t.thread_id)}>
-              {t.title || "New chat"}
-              <small>{new Date(t.created_at).toLocaleDateString()}</small>
-            </button>
-          ))}
-          {threads.every((t) => t.title === "New chat") && <p className="muted">No conversations yet.</p>}
-        </nav>
-      </aside>
-      <div className="main">
-        <header>
-          <button className="icon menu" aria-label="Show conversations" onClick={() => setMenu((m) => !m)}>☰</button>
-          <h1>HR Assistant</h1>
-          <span className="who">{user.email} · {user.role.replace("_", " ")}</span>
-          <Notifications />
-          <button onClick={logout}>Sign out</button>
-        </header>
-        <Chat key={chatKey} threadId={active} onCreated={setActive} onActivity={refreshThreads} />
-      </div>
-    </div>
-  );
+  return <BrowserRouter><AppShell user={user} onSignOut={logout} /></BrowserRouter>;
 }

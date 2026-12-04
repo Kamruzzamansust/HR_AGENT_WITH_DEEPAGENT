@@ -1,21 +1,23 @@
-# Local dev only. Postgres is NOT here: the project uses the database from DATABASE_URL in .env.
+# Local dev only (production: deploy/docker-compose.prod.yml). Postgres is NOT here: the project uses the database from DATABASE_URL in .env.
 # Ports bound to localhost; host ports avoid the Redis already on 6379.
 #
-#   docker compose up -d redis minio     # infrastructure only (what you had before)
-#   docker compose up -d --build         # + Celery worker and Celery Beat (background jobs and monitors)
+#   docker compose up -d --build         # everything the app needs: Redis, Celery worker and Beat, local LiveKit (voice and AI interviews)
 #   docker compose logs -f worker beat
-#   docker compose --profile voice up -d livekit   # local LiveKit server for the voice pipeline (not started by the commands above)
+#   docker compose --profile s3 up -d minio        # optional MinIO; the app does not use it (files are in STORAGE_DIR) and the image
+#                                                  # is no longer pullable from Docker Hub or quay.io: point `image:` at a mirror first
 #
-# worker and beat use host networking because the dev Postgres listens on 127.0.0.1:5433 of this machine and is not
-# reachable from a bridge network. They therefore reach Redis at the published 127.0.0.1:6380 and read the same .env
-# as the API (DATABASE_URL, REDIS_URL, ...). On Mac/Windows, or with a Postgres/Redis that is not on localhost, drop
-# `network_mode: host` and set DATABASE_URL / REDIS_URL in the environment: block to host.docker.internal or the service name.
+# worker and beat read the same .env as the API, except two addresses. Docker Desktop runs containers in a VM, so
+# `localhost` inside a container is not this machine: they reach the dev Postgres (127.0.0.1:5433 here) through
+# host.docker.internal, using DOCKER_DATABASE_URL from .env (DATABASE_URL with that host), and Redis by its service name.
 x-hr-agent: &hr-agent
   build: .
   image: hr-agent:dev
   restart: unless-stopped
-  network_mode: host
   env_file: .env # secrets stay in .env on the host; they are not copied into the image
+  environment:
+    DATABASE_URL: ${DOCKER_DATABASE_URL:?set DOCKER_DATABASE_URL in .env (DATABASE_URL with host.docker.internal)}
+    REDIS_URL: redis://redis:6379/0
+  extra_hosts: ["host.docker.internal:host-gateway"] # Docker Engine on Linux; Docker Desktop already provides it
   user: "1000:1000"
   depends_on:
     redis: { condition: service_healthy }
@@ -34,8 +36,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
-  minio:
+  minio:  # optional, not used by the app (see the header)
     image: minio/minio
+    profiles: ["s3"]
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
@@ -51,9 +54,9 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "celery -A hr_agent.worker inspect ping -d worker@$$(hostname) --timeout 5"]
       interval: 30s
-      timeout: 15s
+      timeout: 40s  # the check starts a new celery process that imports the whole app: slower than 15 s when memory is tight
       retries: 3
-      start_period: 40s
+      start_period: 60s
 
   # The scheduler. Run exactly ONE beat; two would queue every monitor twice.
   beat:
@@ -67,7 +70,6 @@ services:
   # --node-ip is the address given to WebRTC clients; 127.0.0.1 is right for a browser on this machine.
   livekit:
     image: livekit/livekit-server
-    profiles: ["voice"]
     restart: unless-stopped
     command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1 --udp-port 7882
     ports:

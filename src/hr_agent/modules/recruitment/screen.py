@@ -11,6 +11,8 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from hr_agent.core import clock
+
 RUBRIC_VERSION = "v1"
 W_SKILLS, W_EXPERIENCE, W_EDUCATION = 60, 25, 15  # sums to 100
 
@@ -73,7 +75,7 @@ def extract_facts(text: str, taxonomy: list[str], today: date | None = None) -> 
     evidence = _evidence_text(text)
     skills = tuple(sorted(n for n in taxonomy if _skill_pattern(n).search(evidence)))
     claimed = [int(m.group(1)) for m in _YEARS.finditer(text) if not re.search(r"\bage[d:]?\s*$", text[max(0, m.start() - 8):m.start()], re.I)]  # "Age: 29 years"
-    this_year = (today or date.today()).year
+    this_year = (today or clock.today()).year
     spans = sorted((int(a), this_year if b.lower() in ("present", "current", "now") else int(b)) for a, b in _RANGE.findall(text))
     inferred, end = 0, 0  # union of date ranges, so overlapping jobs are not double counted
     for a, b in spans:

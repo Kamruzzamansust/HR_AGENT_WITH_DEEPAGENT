@@ -1,0 +1,8 @@
+# Bangla STT service (GPU server, its own venv). After a working install, pin with: pip freeze > requirements.lock
+nemo_toolkit[asr]
+fastapi
+uvicorn[standard]
+python-multipart
+librosa
+soundfile
+huggingface_hub

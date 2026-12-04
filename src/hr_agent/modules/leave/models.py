@@ -28,6 +28,7 @@ class LeaveBalance(HrTable, Base):
     entitled: Mapped[int] = mapped_column(Integer)
     used: Mapped[int] = mapped_column(Integer, default=0)  # approved and already taken
     pending: Mapped[int] = mapped_column(Integer, default=0)  # pending approval + approved-upcoming
+    carried_forward: Mapped[int | None] = mapped_column(Integer)  # annual days carried from the previous year; null until that year is over
 
 
 class LeaveRequest(HrTable, Base):
@@ -40,5 +41,5 @@ class LeaveRequest(HrTable, Base):
     reason: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(15))  # pending|approved|rejected|cancelled
     approver_id: Mapped[int | None] = fk("hr.employees.id")
-    created_at: Mapped[datetime] = mapped_column(DateTime)
-    decided_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

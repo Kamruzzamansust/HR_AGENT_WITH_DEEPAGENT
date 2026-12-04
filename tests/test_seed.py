@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 
 TRUTH = json.loads(Path("data/seed_truth.json").read_text())
 
@@ -67,6 +67,9 @@ def test_planted_scenarios_exist(q):
     assert len(TRUTH["prompt_injection_candidate_ids"]) == 3
 
 
-def test_placeholders_only(q):
-    assert one(q, "select count(*) from hr.employees where nid_number !~ '^\\[FAKE-NID-' or bank_account !~ '^\\[FAKE-ACCT-'") == 0
+def test_placeholders_only_and_restricted_fields_are_encrypted(q):
+    from hr_agent.core import crypto
+    rows = q("select nid_number, tin_number, bank_account from hr.employees where code like 'EMP-%'")
+    assert rows and all(v.startswith(crypto.PREFIX) for r in rows for v in r)  # no plain national ID, tax ID or bank account in the table
+    assert all(crypto.decrypt(r[0]).startswith("[FAKE-NID-") and crypto.decrypt(r[2]).startswith("[FAKE-ACCT-") for r in rows)
     assert one(q, "select count(*) from hr.employees where email not like '%@meghnadigital.example'") == 0

@@ -1,0 +1,85 @@
+# Production layout (single host). Run from the repository root:
+#
+#   docker compose -f deploy/docker-compose.prod.yml build
+#   docker compose -f deploy/docker-compose.prod.yml run --rm api alembic upgrade head       # owner login (ADMIN_DATABASE_URL)
+#   docker compose -f deploy/docker-compose.prod.yml run --rm api python -m hr_agent.core.dbsetup
+#   docker compose -f deploy/docker-compose.prod.yml up -d
+#   docker compose -f deploy/docker-compose.prod.yml --profile voice up -d                 # + voice and AI-interview workers
+#
+# Not here, on purpose: PostgreSQL (use a managed or separately backed-up server: DATABASE_URL, ADMIN_DATABASE_URL), LiveKit (LiveKit
+# Cloud or a hardened self-hosted server: LIVEKIT_URL), the model, speech-to-text and text-to-speech servers, and certificates.
+# Configuration comes from deploy/.env.production on the host (never committed). It must set at least:
+#   APP_ENV=production, ALLOW_DEV_LOGIN=false, DATABASE_URL (hr_app), ADMIN_DATABASE_URL (owner, for migrations only),
+#   JWT_SECRET, FIELD_ENCRYPTION_KEY, OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_REDIRECT_URI (https://<SERVER_NAME>/auth/callback),
+#   REDIS_URL=redis://redis:6379/0, MODEL_SUPERVISOR and the model settings, SERVER_NAME, LIVEKIT_PUBLIC_URL (wss://...).
+# Only the web server publishes ports. The API trusts X-Forwarded-For from it (rate limits per client address).
+
+x-app: &app
+  build: { context: .., dockerfile: Dockerfile }
+  image: hr-agent:prod
+  restart: unless-stopped
+  env_file: .env.production
+  user: "1000:1000"
+  depends_on:
+    redis: { condition: service_healthy }
+  volumes:
+    - files:/app/data/files              # uploaded documents, encrypted: back it up with the database
+    - reports:/app/data/reports
+    - ../data/documents:/app/data/documents:ro   # seed policies and CVs (read only)
+    - fastembed:/app/.cache/fastembed
+
+services:
+  api:
+    <<: *app
+    command: ["uvicorn", "hr_agent.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--proxy-headers", "--forwarded-allow-ips", "*"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/healthz', timeout=3)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "hr_agent.worker", "worker", "-l", "info", "-c", "2", "--hostname", "worker@%h"]
+
+  beat:  # exactly one
+    <<: *app
+    command: ["celery", "-A", "hr_agent.worker", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+
+  interview-worker:
+    <<: *app
+    profiles: ["voice"]
+    command: ["python", "-m", "hr_agent.interview.worker", "start"]
+
+  voice-worker:
+    <<: *app
+    profiles: ["voice"]
+    command: ["python", "-m", "hr_agent.voice.worker", "start"]
+
+  web:
+    build: { context: ../frontend }
+    image: hr-agent-web:prod
+    restart: unless-stopped
+    depends_on: [api]
+    env_file: .env.production   # SERVER_NAME and LIVEKIT_PUBLIC_URL for the template
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./certs:/etc/nginx/certs:ro
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  files:
+  reports:
+  fastembed:
+  redis:

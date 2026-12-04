@@ -5,10 +5,11 @@ argument NAMES (a few non-sensitive values such as the specialist's name, the mo
 """
 import sys
 import time
-from datetime import datetime
 from uuid import UUID
 
 from langchain_core.callbacks import BaseCallbackHandler
+
+from hr_agent.core import clock
 
 SHOW = {"subagent_type", "month", "sql", "limit"}  # argument values that are safe to print (no people, no free text)
 _C = {"dim": "2", "red": "31", "green": "32", "yellow": "33", "blue": "34", "magenta": "35", "cyan": "36", "bold": "1"}
@@ -31,7 +32,7 @@ class AgentTrace(BaseCallbackHandler):
         self.started: dict[UUID, float] = {}
         self.finished = False
         self.models = self.tools = self.tokens_in = self.tokens_out = self.failures = 0
-        self._line(f"{self._c('bold', '━━ chat')}  role={role}  thread={thread_id[:8]}  {datetime.now():%H:%M:%S}", elapsed=False)
+        self._line(f"{self._c('bold', '━━ chat')}  role={role}  thread={thread_id[:8]}  {clock.now():%H:%M:%S}", elapsed=False)
 
     # ---- printing ---------------------------------------------------------------------------
     def _c(self, name: str, s: str) -> str:

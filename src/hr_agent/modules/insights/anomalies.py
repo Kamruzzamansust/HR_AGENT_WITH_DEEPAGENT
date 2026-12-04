@@ -79,8 +79,8 @@ async def weekend_absence_pattern(s: AsyncSession, today: date) -> list[Finding]
 async def duplicate_bank_account(s: AsyncSession, today: date) -> list[Finding]:
     """Two or more people with the same bank account: a classic payroll-fraud signal. The account number is never put in the finding."""
     rows = (await s.execute(text(
-        "select array_agg(code order by code), array_agg(id order by code) from hr.employees where status in ('active','probation') and bank_account is not null and bank_account <> '' "
-        "group by bank_account having count(*) > 1 order by min(code)"))).all()
+        "select array_agg(code order by code), array_agg(id order by code) from hr.employees where status in ('active','probation') and bank_account_index is not null "
+        "group by bank_account_index having count(*) > 1 order by min(code)"))).all()
     return [Finding(key="+".join(codes), employee_id=ids[0], severity="critical", detail=f"{', '.join(codes)} share one bank account", data={"employees": codes}, notice_title="Shared bank account") for codes, ids in rows]
 
 

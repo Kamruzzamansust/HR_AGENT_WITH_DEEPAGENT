@@ -1,11 +1,12 @@
 """Finding bookkeeping shared by every scheduled check: record once, tell people once, resolve when the condition clears."""
 import json
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import datetime
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from hr_agent.core import clock
 from hr_agent.modules.notifications import service as notifications
 
 
@@ -51,4 +52,4 @@ async def apply_effects(s: AsyncSession, monitor: str, f: Finding) -> None:
         await notifications.notify_many(s, f.notify, "monitor", f.notice_title, f.notice_body or f.detail, f.ref)
     if f.task:
         await s.execute(text("insert into hr.hr_tasks (workflow, workflow_id, title, owner_department, related_employee_id, due_date, status) values (:w, null, :t, :o, :e, :d, 'open')"),
-                        {"w": f"monitor:{monitor}", "t": f.task["title"][:120], "o": f.task.get("owner", "HR"), "e": f.employee_id, "d": f.task.get("due") or date.today()})
+                        {"w": f"monitor:{monitor}", "t": f.task["title"][:120], "o": f.task.get("owner", "HR"), "e": f.employee_id, "d": f.task.get("due") or clock.today()})

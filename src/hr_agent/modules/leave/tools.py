@@ -3,7 +3,6 @@ from typing import Literal
 from langchain.tools import ToolRuntime, tool
 
 from hr_agent.agents.context import HRRequestContext
-from hr_agent.core import rbac
 from hr_agent.modules.leave import service
 
 LeaveType = Literal["annual", "casual", "sick", "maternity", "paternity", "unpaid"]
@@ -17,15 +16,13 @@ def _day(value: str):
 @tool
 async def get_leave_balance(runtime: ToolRuntime[HRRequestContext], year: int | None = None) -> list[dict]:
     """The signed-in user's leave balances: entitled, used, pending or upcoming, and available days per leave type."""
-    rbac.authorize(runtime.context, "leave.read_self")
-    return await service.balances(runtime.context.employee_id, year)
+    return await service.balances(runtime.context, year)
 
 
 @tool
 async def list_my_leave_requests(runtime: ToolRuntime[HRRequestContext]) -> list[dict]:
     """The signed-in user's 10 most recent leave requests with their status (pending, approved, rejected, cancelled)."""
-    rbac.authorize(runtime.context, "leave.read_self")
-    return await service.my_requests(runtime.context.employee_id)
+    return await service.my_requests(runtime.context)
 
 
 @tool

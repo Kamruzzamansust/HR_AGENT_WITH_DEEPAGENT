@@ -19,7 +19,7 @@ from fakes import scripted, tool_call
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, db
 from hr_agent.core.config import settings
-from hr_agent.core.db import get_engine
+from hr_agent.core.db import get_admin_engine as get_engine  # set-up and clean-up run as the owner; the API under test is hr_app
 from hr_agent.core.errors import Invalid
 from hr_agent.core.rbac import Forbidden
 from hr_agent.main import create_app

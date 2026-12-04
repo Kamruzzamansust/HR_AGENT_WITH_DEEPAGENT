@@ -1,7 +1,7 @@
 """Organisation and people master data: departments, designations, shifts, holidays, employees, login users, history, documents."""
-from datetime import date, time
+from datetime import date, datetime, time
 
-from sqlalchemy import Date, Integer, String, Time
+from sqlalchemy import Boolean, Date, DateTime, Integer, String, Time, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hr_agent.core.db import Base, HrTable, fk
@@ -54,17 +54,19 @@ class Employee(HrTable, Base):
     probation_end: Mapped[date | None] = mapped_column(Date)
     contract_end: Mapped[date | None] = mapped_column(Date)
     exit_date: Mapped[date | None] = mapped_column(Date)
-    nid_number: Mapped[str] = mapped_column(String(40))  # [FAKE-NID-xxxx]
-    tin_number: Mapped[str] = mapped_column(String(40))  # [FAKE-TIN-xxxx]
-    bank_account: Mapped[str] = mapped_column(String(40))  # [FAKE-ACCT-xxxx]
+    nid_number: Mapped[str] = mapped_column(String(255))  # encrypted (core/crypto.py); seed values are [FAKE-NID-xxxx]
+    tin_number: Mapped[str] = mapped_column(String(255))  # encrypted
+    bank_account: Mapped[str] = mapped_column(String(255))  # encrypted
+    bank_account_index: Mapped[str | None] = mapped_column(String(64), index=True)  # blind index: finds shared accounts without decrypting
 
 
 class AppUser(HrTable, Base):
-    """Login identity + role. Auth itself (OIDC) comes later."""
+    """Login identity + role. The company IdP (OIDC) proves the email; this row says who it is and what they may do."""
     __tablename__ = "users"
     employee_id: Mapped[int] = fk("hr.employees.id")
     email: Mapped[str] = mapped_column(String(120), unique=True)
     role: Mapped[str] = mapped_column(String(20))  # employee|manager|hr_executive|hr_manager|payroll_officer|sysadmin
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default="true")  # false: the login is refused even while the employee record is current
 
 
 class EmploymentHistory(HrTable, Base):
@@ -81,7 +83,14 @@ class EmploymentHistory(HrTable, Base):
 
 class EmployeeDocument(HrTable, Base):
     __tablename__ = "employee_documents"
+    __table_args__ = (UniqueConstraint("employee_id", "doc_type", name="uq_employee_documents_employee_doc_type"), {"schema": "hr"})
     employee_id: Mapped[int] = fk("hr.employees.id")
     doc_type: Mapped[str] = mapped_column(String(40))
     status: Mapped[str] = mapped_column(String(10))  # received | missing
     expires_on: Mapped[date | None] = mapped_column(Date)
+    storage_key: Mapped[str | None] = mapped_column(String(80))  # the encrypted file in core/storage.py; None = recorded without a file
+    file_name: Mapped[str | None] = mapped_column(String(120))
+    content_type: Mapped[str | None] = mapped_column(String(40))
+    size_bytes: Mapped[int | None] = mapped_column(Integer)
+    uploaded_by_id: Mapped[int | None] = fk("hr.employees.id")
+    uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
