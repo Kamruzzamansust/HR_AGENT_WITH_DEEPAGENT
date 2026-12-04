@@ -90,3 +90,38 @@ class OvertimeApproved(BaseModel):
     month: str
     days: int
     minutes: int
+
+
+class HomeOfficeRow(BaseModel):
+    id: int
+    start_date: str
+    end_date: str
+    days: int
+    reason: str
+    status: str
+    created_at: str
+
+
+class HomeOfficeMine(BaseModel):
+    enabled: bool
+    max_days_per_month: int
+    used_this_month: int
+    requests: list[HomeOfficeRow]
+
+
+class HomeOfficeSent(BaseModel):
+    home_office_id: int
+    approval_id: int
+    status: str
+    days: int
+    approver: str
+
+
+class HomeOfficeCancelled(BaseModel):
+    cancelled: bool
+    home_office_id: int
+
+
+class HomeOfficePolicyOut(BaseModel):
+    enabled: bool
+    max_days_per_month: int

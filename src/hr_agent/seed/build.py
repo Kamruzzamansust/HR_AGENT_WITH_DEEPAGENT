@@ -292,6 +292,7 @@ def build(s, seed=42):
                             for t, n, q, cf, p, rd, g in c.LEAVE_POLICIES])
     bulk(s, m.LeavePolicy, [{"leave_type": "compensatory", "name": "Compensatory Leave", "annual_quota": None, "carry_forward_max": 0, "paid": True,
                              "requires_document": False, "gender": None, "expires_after_days": 60, "min_worked_minutes": 360}])  # demo rules, as migration 0033
+    bulk(s, m.HomeOfficePolicy, [{"id": 1, "enabled": False, "max_days_per_month": 4}])  # as migration 0035: off until the HR manager turns it on
     quota = {t: q for t, _n, q, *_ in c.LEAVE_POLICIES}
     reqs, leave_days, occupied = [], defaultdict(dict), defaultdict(set)
     taken = defaultdict(int)  # (emp, type) -> days counted against the year

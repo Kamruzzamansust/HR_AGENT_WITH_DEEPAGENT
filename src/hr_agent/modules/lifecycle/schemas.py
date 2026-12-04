@@ -73,7 +73,7 @@ class OffboardingPreview(BaseModel):
     employee_code: str
     notice_days: int | None
     tentative_last_working_day: date | None
-    annual_leave_days_available: int | None
+    annual_leave_days_available: float | None
     has_open_offboarding: bool
     assets_to_return: int
     note: str

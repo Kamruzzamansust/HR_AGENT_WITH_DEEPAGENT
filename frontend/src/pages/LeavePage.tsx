@@ -5,6 +5,7 @@ import { errorText, humanize, isoDay } from "../format";
 import type { LeaveCheck, LeaveIn, Me } from "../types";
 
 export const TYPES = ["annual", "casual", "sick", "maternity", "paternity", "unpaid", "compensatory"];
+const HALF_DAY_TYPES = ["annual", "casual", "sick"];
 
 export default function LeavePage({ user }: { user: Me }) {
   const qc = useQueryClient();
@@ -38,7 +39,7 @@ export default function LeavePage({ user }: { user: Me }) {
             <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Status</th><th></th></tr></thead>
             <tbody>{requests.data.map((r) => (
               <tr key={r.id}>
-                <td>{humanize(r.leave_type)}</td><td>{r.start_date}</td><td>{r.end_date}</td><td>{r.days}</td><td>{humanize(r.status)}</td>
+                <td>{humanize(r.leave_type)}{r.half_day ? " (half day)" : ""}</td><td>{r.start_date}</td><td>{r.end_date}</td><td>{r.days}</td><td>{humanize(r.status)}</td>
                 <td>{r.status === "pending" && <button disabled={cancel.isPending} onClick={() => cancel.mutate(r.id)}>Withdraw</button>}</td>
               </tr>
             ))}</tbody>
@@ -56,9 +57,13 @@ function ApplyForm({ onSubmitted }: { onSubmitted: () => void }) {
   const [form, setForm] = useState<LeaveIn>({ leave_type: "annual", start_date: "", end_date: "", reason: "" });
   const [checked, setChecked] = useState<LeaveCheck | null>(null);
   const [done, setDone] = useState("");
-  const set = (k: keyof LeaveIn, v: string) => {
-    // a reason typed before switching to sick leave is dropped: health details are not sent
-    setForm((f) => ({ ...f, [k]: v, ...(k === "leave_type" && v === "sick" ? { reason: "" } : {}) }));
+  const set = (k: keyof LeaveIn, v: string | boolean) => {
+    // a reason typed before switching to sick leave is dropped: health details are not sent; a half day is one day of a paid type
+    setForm((f) => {
+      const n = { ...f, [k]: v, ...(k === "leave_type" && v === "sick" ? { reason: "" } : {}) };
+      if (!HALF_DAY_TYPES.includes(n.leave_type)) n.half_day = false;
+      return n.half_day ? { ...n, end_date: n.start_date } : n;
+    });
     setChecked(null); setDone("");
   };
   const check = useMutation({ mutationFn: api.checkLeave, onSuccess: setChecked });
@@ -81,7 +86,10 @@ function ApplyForm({ onSubmitted }: { onSubmitted: () => void }) {
           </select>
         </label>
         <label>From<input type="date" required value={form.start_date} min={isoDay(new Date())} onChange={(e) => set("start_date", e.target.value)} /></label>
-        <label>To<input type="date" required value={form.end_date} min={form.start_date || undefined} onChange={(e) => set("end_date", e.target.value)} /></label>
+        {!form.half_day && <label>To<input type="date" required value={form.end_date} min={form.start_date || undefined} onChange={(e) => set("end_date", e.target.value)} /></label>}
+        {HALF_DAY_TYPES.includes(form.leave_type) && (
+          <label className="check"><input type="checkbox" checked={!!form.half_day} onChange={(e) => set("half_day", e.target.checked)} /> Half day (one day, 0.5 deducted)</label>
+        )}
         {form.leave_type !== "sick" && (
           <label className="wide">Reason (optional)<input maxLength={200} value={form.reason} onChange={(e) => set("reason", e.target.value)} /></label>
         )}

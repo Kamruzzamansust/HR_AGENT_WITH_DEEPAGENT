@@ -5,7 +5,7 @@ Per person and month: nothing when overtime is off or the person's designation (
 above `max_level`; otherwise each day's overtime (only approved days when approval is required), capped per day, then per week. A day
 taken as an approved compensatory leave day (`leave/credits.py`) is not overtime at all.
 """
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +37,8 @@ async def counted(s: AsyncSession, ot: policy.Overtime, employee_ids: list[int],
         if not ot.enabled or levels.get(eid, 99) > ot.max_level or (ot.requires_approval and approver is None):
             continue
         m = min(minutes, ot.daily_cap_minutes) if ot.daily_cap_minutes else minutes
-        key = (eid, day.isocalendar()[:2])  # shortcut: a week that spans two months is capped separately in each, upgrade if the policy needs one cap across months
+        key = (eid, day - timedelta(days=(day.weekday() + 1) % 7))  # Sunday-to-Saturday week (Bangladesh work week starts Sunday)
+        # shortcut: a week that spans two months is capped separately in each, upgrade if the policy needs one cap across months
         if ot.weekly_cap_minutes:
             m = max(0, min(m, ot.weekly_cap_minutes - weeks.get(key, 0)))
         weeks[key] = weeks.get(key, 0) + m

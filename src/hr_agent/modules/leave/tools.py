@@ -27,21 +27,24 @@ async def list_my_leave_requests(runtime: ToolRuntime[HRRequestContext]) -> list
 
 @tool
 async def validate_leave_request(leave_type: LeaveType, start_date: str, runtime: ToolRuntime[HRRequestContext],
-                                 end_date: str | None = None, days: int | None = None) -> dict:
+                                 end_date: str | None = None, days: int | None = None, half_day: bool = False) -> dict:
     """Check a leave request against policy WITHOUT submitting it. Dates are YYYY-MM-DD. Give exactly one of end_date or days
-    (days = working days counted from start_date). Returns ok, errors, warnings, the resolved end_date, days used, and who must approve."""
+    (days = working days counted from start_date). half_day=true: half of one day (start_date only) of annual, casual or sick leave.
+    Returns ok, errors, warnings, the resolved end_date, days used, and who must approve."""
     try:
-        return await service.check(runtime.context, leave_type, _day(start_date), _day(end_date) if end_date else None, days)
+        return await service.check(runtime.context, leave_type, _day(start_date), _day(end_date) if end_date and not half_day else None,
+                                   None if half_day else days, half_day)
     except ValueError as exc:
         return {"ok": False, "errors": [f"Invalid input: {exc}"]}
 
 
 @tool
-async def submit_leave_request(leave_type: LeaveType, start_date: str, end_date: str, reason: str, runtime: ToolRuntime[HRRequestContext]) -> dict:
+async def submit_leave_request(leave_type: LeaveType, start_date: str, end_date: str, reason: str, runtime: ToolRuntime[HRRequestContext],
+                               half_day: bool = False) -> dict:
     """Submit a leave request for approval. Use the exact start_date and end_date returned by validate_leave_request. The user confirms first.
     This only sends the request to the approver; it does not approve it. For sick leave do not ask for or include any medical detail."""
     try:
-        return await service.submit(runtime.context, leave_type, _day(start_date), _day(end_date), reason)
+        return await service.submit(runtime.context, leave_type, _day(start_date), _day(end_date), reason, half_day)
     except ValueError as exc:
         return {"submitted": False, "errors": [f"Invalid input: {exc}"]}
 

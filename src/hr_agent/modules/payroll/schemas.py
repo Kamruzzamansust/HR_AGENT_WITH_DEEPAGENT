@@ -88,7 +88,7 @@ class Slip(BaseModel):
     deductions: Deductions
     net_pay: int
     employer_provident_fund: int = 0
-    days_unpaid: int
+    days_unpaid: float  # half-day absences count 0.5
     overtime_hours: float
     currency: str
 
@@ -447,7 +447,7 @@ class WppfShare(BaseModel):
 class EncashLine(BaseModel):
     employee_code: str
     employee_name: str
-    days: int
+    days: float
     amount: int
     detail: str
 
@@ -459,7 +459,7 @@ class EncashmentOut(BaseModel):
     max_days: int
     people: int
     total: int
-    already_sent: bool
+    already_sent: int  # people already sent for the year (skipped here)
     lines: list[EncashLine]
     separate: list[EncashLine]
     note: str

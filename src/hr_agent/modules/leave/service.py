@@ -14,6 +14,7 @@ from hr_agent.core.errors import Conflict, DomainError, Invalid
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.models import ApprovalRequest
 from hr_agent.modules.approvals.service import Handler
+from hr_agent.modules.attendance import absences
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.leave import balances as leave_balances
 from hr_agent.modules.leave import credits
@@ -27,6 +28,7 @@ SICK_CERT_AFTER_DAYS = 3
 UNPAID_EXCEPTION_AFTER_DAYS = 3
 LEAVE_TYPES = ("annual", "casual", "sick", "maternity", "paternity", "unpaid", "compensatory")
 MAX_SPAN_DAYS = 400
+HALF_DAY_TYPES = ("annual", "casual", "sick")  # paid types with a yearly balance; a half day off without leave is a half-day absence
 
 
 def counted_days(start: date, end: date, leave_type: str, holidays: set[date]) -> list[date]:
@@ -54,13 +56,17 @@ async def end_for_days(s: AsyncSession, start: date, days: int, leave_type: str)
         d += timedelta(1)
 
 
-async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: date, end: date) -> dict:
+def fmt(days: float) -> str:
+    return f"{days:g}"
+
+
+async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: date, end: date, half_day: bool = False) -> dict:
     """Check a request against policy. Never writes. `errors` block submission; `exception` routes it to the HR manager."""
     errors: list[str] = []
     warnings: list[str] = []
     exception: list[str] = []
     out = {"ok": False, "errors": errors, "warnings": warnings, "exception_reasons": exception, "days": 0, "available": None,
-           "leave_type": leave_type, "start_date": start.isoformat(), "end_date": end.isoformat(), "approver": None}
+           "leave_type": leave_type, "start_date": start.isoformat(), "end_date": end.isoformat(), "approver": None, "half_day": half_day}
     pol = (await s.execute(text("select annual_quota, requires_document, gender from hr.leave_policies where leave_type=:t"), {"t": leave_type})).first()
     emp = (await s.execute(text("select gender, manager_id from hr.employees where id=:i"), {"i": employee_id})).first()
     if pol is None or emp is None:
@@ -75,6 +81,9 @@ async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: da
     if (end - start).days > MAX_SPAN_DAYS:
         errors.append("Leave period is too long.")
         return out
+    if half_day and (leave_type not in HALF_DAY_TYPES or start != end):
+        errors.append("A half-day request is for one day of annual, casual or sick leave.")
+        return out
     if start.year != end.year:
         errors.append("A request cannot span two calendar years. Submit one request per year.")
         return out
@@ -88,7 +97,8 @@ async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: da
         errors.append(locks.message("This leave", closed))
     hol = await _holidays(s, start, end)
     days = counted_days(start, end, leave_type, hol)
-    out["days"] = len(days)
+    n = 0.5 if half_day and days else len(days)
+    out["days"] = n
     if not days:
         errors.append("The selected dates fall only on weekly holidays or public holidays, so no leave day would be used.")
         return out
@@ -114,11 +124,11 @@ async def validate(s: AsyncSession, employee_id: int, leave_type: str, start: da
             errors.append(f"No {leave_type} leave balance exists for {start.year}.")
         else:
             out["available"] = bal[0] - bal[1] - bal[2]
-            if len(days) > out["available"]:
-                exception.append(f"Requested {len(days)} days but only {out['available']} available.")
+            if n > out["available"]:
+                exception.append(f"Requested {fmt(n)} days but only {fmt(out['available'])} available.")
     elif leave_type == credits.COMP:  # earned days, not a yearly balance; never an exception: there is nothing to lend
         out["available"] = await credits.available_for(s, employee_id, start, end)
-        if len(days) > out["available"]:
+        if n > out["available"]:
             errors.append(f"You have {out['available']} compensatory day(s) usable for these dates (earned before the leave starts and not lapsing before it ends).")
     elif leave_type == "unpaid" and len(days) > UNPAID_EXCEPTION_AFTER_DAYS:
         exception.append(f"Unpaid leave beyond {UNPAID_EXCEPTION_AFTER_DAYS} days.")
@@ -164,9 +174,9 @@ async def my_requests(ctx: HRRequestContext, limit: int = 10) -> list[dict]:
     """The caller's own most recent requests."""
     rbac.authorize(ctx, "leave.read_self")
     async with db.session() as s:
-        rows = (await s.execute(text("select id, leave_type, start_date, end_date, days, status, created_at from hr.leave_requests where employee_id=:e "
+        rows = (await s.execute(text("select id, leave_type, start_date, end_date, days, status, created_at, half_day from hr.leave_requests where employee_id=:e "
                                      "order by created_at desc, id desc limit :n"), {"e": ctx.employee_id, "n": max(1, min(limit, 50))})).all()
-    return [{"id": r[0], "leave_type": r[1], "start_date": r[2].isoformat(), "end_date": r[3].isoformat(), "days": r[4], "status": r[5]} for r in rows]
+    return [{"id": r[0], "leave_type": r[1], "start_date": r[2].isoformat(), "end_date": r[3].isoformat(), "days": r[4], "status": r[5], "half_day": r[7]} for r in rows]
 
 
 TEAM_CALENDAR_MAX_DAYS = 62
@@ -186,19 +196,21 @@ async def team_calendar(ctx: HRRequestContext, start: date, end: date) -> list[d
     return [{"employee_code": r[0], "employee_name": r[1], "start_date": r[2].isoformat(), "end_date": r[3].isoformat(), "status": r[4]} for r in rows]
 
 
-async def check(ctx: HRRequestContext, leave_type: str, start: date, end: date | None = None, days: int | None = None) -> dict:
-    """Validate for the signed-in user. Give either `end` or `days` (counted days from `start`)."""
+async def check(ctx: HRRequestContext, leave_type: str, start: date, end: date | None = None, days: int | None = None, half_day: bool = False) -> dict:
+    """Validate for the signed-in user. Give either `end` or `days` (counted days from `start`); a half day is one day (`end` = `start`)."""
     rbac.authorize(ctx, "leave.read_self")
+    if half_day:
+        end, days = start, None
     if (end is None) == (days is None):
         raise ValueError("give exactly one of end date or number of days")
     await leave_balances.ensure_now(ctx.employee_id, start.year)
     async with db.session() as s:
         if end is None:
             end = await end_for_days(s, start, days, leave_type)
-        return await validate(s, ctx.employee_id, leave_type, start, end)
+        return await validate(s, ctx.employee_id, leave_type, start, end, half_day)
 
 
-async def submit(ctx: HRRequestContext, leave_type: str, start: date, end: date, reason: str | None) -> dict:
+async def submit(ctx: HRRequestContext, leave_type: str, start: date, end: date, reason: str | None, half_day: bool = False) -> dict:
     """Create a pending leave request and its approval request in one transaction. Re-validates; the caller's earlier check is not trusted."""
     rbac.authorize(ctx, "leave.submit_self")
     # data minimisation: no free-text reason is stored for sick leave (health data)
@@ -206,18 +218,18 @@ async def submit(ctx: HRRequestContext, leave_type: str, start: date, end: date,
     async with db.session() as s, s.begin():
         await s.execute(text("select id from hr.employees where id=:i for update"), {"i": ctx.employee_id})  # serialises this employee's submissions
         await leave_balances.ensure(s, ctx.employee_id, start.year)
-        v = await validate(s, ctx.employee_id, leave_type, start, end)
+        v = await validate(s, ctx.employee_id, leave_type, start, end, half_day)
         if not v["ok"]:
             return {"submitted": False, **v}
         mgr, code = (await s.execute(text("select manager_id, code from hr.employees where id=:i"), {"i": ctx.employee_id})).one()
         exception = bool(v["exception_reasons"])
         role = "hr_manager" if exception or not mgr else "manager"
-        lr_id = (await s.execute(text("insert into hr.leave_requests (employee_id, leave_type, start_date, end_date, days, reason, status, approver_id, created_at) "
-                                      "values (:e,:t,:a,:b,:d,:r,'pending',:m,:now) returning id"),
-                                 {"e": ctx.employee_id, "t": leave_type, "a": start, "b": end, "d": v["days"], "r": reason, "m": mgr if role == "manager" else None,
+        lr_id = (await s.execute(text("insert into hr.leave_requests (employee_id, leave_type, start_date, end_date, days, half_day, reason, status, approver_id, created_at) "
+                                      "values (:e,:t,:a,:b,:d,:h,:r,'pending',:m,:now) returning id"),
+                                 {"e": ctx.employee_id, "t": leave_type, "a": start, "b": end, "d": v["days"], "h": half_day, "r": reason, "m": mgr if role == "manager" else None,
                                   "now": clock.now()})).scalar_one()
         payload = {"leave_request_id": lr_id, "employee_code": code, "leave_type": leave_type, "start": start.isoformat(),
-                   "end": end.isoformat(), "days": v["days"]}
+                   "end": end.isoformat(), "days": v["days"], **({"half_day": True} if half_day else {})}
         req = await approvals.create(s, type_="leave_request", payload=payload, requested_by_id=ctx.employee_id, required_role=role,
                                      approver_id=mgr if role == "manager" else None)
         await s.execute(text("update hr.leave_balances set pending = pending + :d where employee_id=:e and leave_type=:t and year=:y"),  # unpaid has no row
@@ -247,7 +259,7 @@ async def cancel(ctx: HRRequestContext, leave_request_id: int) -> dict:
 # ---- approval-engine handler ----------------------------------------------------------------
 async def _lock_request(s: AsyncSession, req) -> dict:
     p = req.payload
-    row = (await s.execute(text("select r.employee_id, r.leave_type, r.start_date, r.end_date, r.days, r.status, e.code from hr.leave_requests r "
+    row = (await s.execute(text("select r.employee_id, r.leave_type, r.start_date, r.end_date, r.days, r.status, e.code, r.half_day from hr.leave_requests r "
                                 "join hr.employees e on e.id=r.employee_id where r.id=:i for update of r"), {"i": p["leave_request_id"]})).first()
     if row is None:
         raise DomainError("leave request no longer exists")
@@ -256,7 +268,7 @@ async def _lock_request(s: AsyncSession, req) -> dict:
         raise Conflict("Leave request does not match the approved payload")  # row edited after submission
     if row[5] != "pending":
         raise Conflict(f"Leave request is already {row[5]}")
-    return dict(zip(("employee_id", "leave_type", "start", "end", "days"), row[:5]))
+    return {**dict(zip(("employee_id", "leave_type", "start", "end", "days"), row[:5])), "half_day": row[7]}
 
 
 async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
@@ -269,10 +281,15 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     # Leave Policy §Records: approved leave updates the attendance record. The balance already holds these days as
     # pending/upcoming (set at submission); they become 'used' as dates pass, which never changes `available`.
     rows = [{"e": lr["employee_id"], "d": d} for d in counted_days(start, end, lr["leave_type"], hol)]
+    if lr["half_day"]:  # the other half is worked: keep the check-in; no check-in yet is half_leave until the day is over (`attendance/absences.py`)
+        await s.execute(text("insert into hr.attendance_records (employee_id, work_date, status, worked_minutes, overtime_minutes) values (:e,:d,'half_leave',0,0) "
+                             "on conflict (employee_id, work_date) do update set status=case when hr.attendance_records.check_in is null "
+                             "and hr.attendance_records.work_date < :t then 'half_absent' else 'half_leave' end"), [{**r, "t": clock.today()} for r in rows])
+        rows = []
     if rows:
         await s.execute(text("insert into hr.attendance_records (employee_id, work_date, status, worked_minutes, overtime_minutes) values (:e,:d,'leave',0,0) "
                              "on conflict (employee_id, work_date) do update set status='leave', check_in=null, check_out=null, worked_minutes=0, overtime_minutes=0"), rows)
-    await notifications.notify(s, lr["employee_id"], "leave_decision", "Leave request approved", f"Your {lr['leave_type']} leave {start.isoformat()} to {end.isoformat()} ({lr['days']} days) was approved.",
+    await notifications.notify(s, lr["employee_id"], "leave_decision", "Leave request approved", f"Your {lr['leave_type']} leave {start.isoformat()} to {end.isoformat()} ({fmt(lr['days'])} days) was approved.",
                                f"leave_request:{req.payload['leave_request_id']}")
 
 
@@ -282,6 +299,7 @@ async def _on_closed(s: AsyncSession, req, status: str) -> None:
                     {"st": "rejected" if status == "rejected" else "cancelled", "n": clock.now(), "i": req.payload["leave_request_id"]})
     await s.execute(text("update hr.leave_balances set pending = greatest(pending - :d, 0) where employee_id=:e and leave_type=:t and year=:y"),
                     {"d": lr["days"], "e": lr["employee_id"], "t": lr["leave_type"], "y": lr["start"].year})
+    await absences.recheck(s, lr["employee_id"], lr["start"], lr["end"])  # past days the request covered: absent if nothing else explains them
     if status != "cancelled":  # the employee cancelled it themselves
         await notifications.notify(s, lr["employee_id"], "leave_decision", f"Leave request {status}", f"Your {lr['leave_type']} leave {lr['start'].isoformat()} to {lr['end'].isoformat()} was {status}.",
                                    f"leave_request:{req.payload['leave_request_id']}")

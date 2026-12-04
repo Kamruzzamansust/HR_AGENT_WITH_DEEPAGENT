@@ -10,7 +10,7 @@ The validation rules live in code; the tools are authoritative. If this skill an
 
 ## Apply
 1. **Dates.** For 'next Monday', 'Dec 10' without a year, or 'tomorrow', call `get_current_date` first. A year-less date means its next occurrence. If the dates are truly ambiguous, ask one short question.
-2. **Validate.** Call `validate_leave_request`. Use `days` when the user says how many days ('3 days from Dec 10'); use `end_date` when they give a range. Leave types: annual, casual, sick, maternity, paternity, unpaid, compensatory.
+2. **Validate.** Call `validate_leave_request`. Use `days` when the user says how many days ('3 days from Dec 10'); use `end_date` when they give a range. Leave types: annual, casual, sick, maternity, paternity, unpaid, compensatory. For half a day (annual, casual or sick only, one day), pass `half_day` true and the same date; 0.5 day is deducted. A half day off without half-day leave is half a day unpaid.
 3. **Explain, then stop on errors.** If `ok` is false, explain each error in plain language (table below) and offer what the user can change.
 4. **Submit.** If ok, say in one line what will be sent: type, resolved dates, days, who approves, and any warnings. Then call `submit_leave_request` with the exact `start_date` and `end_date` the validation returned. The user confirms on a card.
 5. **After submitting.** Say it is pending with the named approver and the request id. Approvals that nobody decides expire after 14 days. Never say it is approved.

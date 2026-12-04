@@ -6,10 +6,10 @@ import type { Me, RosterDay, RosterEntry } from "../types";
 
 const hours = (m: number) => `${Math.floor(m / 60)} h ${m % 60} min`;
 
-/** Monday of the week that holds `d`, as YYYY-MM-DD. */
+/** Sunday of the week that holds `d` (the Bangladesh work week runs Sunday to Thursday), as YYYY-MM-DD. */
 export function weekStart(d: Date): string {
   const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  x.setDate(x.getDate() - x.getDay());
   return isoDay(x);
 }
 const shiftDays = (day: string, n: number) => { const [y, m, d] = day.split("-").map(Number); return isoDay(new Date(y, m - 1, d + n)); };
@@ -32,9 +32,9 @@ function Week({ hr }: { hr: boolean }) {
   const qc = useQueryClient();
   const [start, setStart] = useState(weekStart(new Date()));
   const [dept, setDept] = useState("");
-  const [deptInput, setDeptInput] = useState("");
   const [edits, setEdits] = useState<Record<string, string>>({});
   const q = useQuery({ queryKey: ["rosters", start, dept], queryFn: () => api.rosterWeek(start, dept || undefined) });
+  const lists = useQuery({ queryKey: ["masterdata"], queryFn: api.masterData, enabled: hr });
   const save = useMutation({
     mutationFn: () => api.saveRoster(Object.entries(edits).map(([k, v]): RosterEntry => {
       const [employee_code, work_date] = k.split("|");
@@ -54,10 +54,9 @@ function Week({ hr }: { hr: boolean }) {
         <button onClick={() => go(shiftDays(start, 7))}>Next week</button>
       </div>
       {hr && (
-        <form className="form" onSubmit={(e) => { e.preventDefault(); setEdits({}); setDept(deptInput.trim().toUpperCase()); }}>
-          <label>Department code (empty = everyone)<input maxLength={12} value={deptInput} onChange={(e) => setDeptInput(e.target.value)} /></label>
-          <div className="buttons"><button>Show</button></div>
-        </form>
+        <label className="inline">Department<select value={dept} onChange={(e) => { setEdits({}); save.reset(); setDept(e.target.value); }}>
+          <option value="">Everyone</option>
+          {lists.data?.departments.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>
       )}
       {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : w && (
         w.people.length === 0 ? <p className="muted">Nobody to roster here.</p> : (

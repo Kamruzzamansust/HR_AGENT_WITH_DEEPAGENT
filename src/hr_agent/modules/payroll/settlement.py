@@ -77,7 +77,7 @@ async def compute(s: AsyncSession, emp, separation_type: str | None, lwd: date |
     line("final_month_pay", round(day * days), f"paid in the {lwd:%B %Y} payroll" if month_end else f"{days} day(s) of {lwd:%B %Y} at gross / 30")
     unused = max((await s.execute(text("select coalesce(entitled-used-pending, 0) from hr.leave_balances where employee_id=:i and leave_type='annual' and year=:y"),
                                   {"i": emp[0], "y": lwd.year})).scalar() or 0, 0)
-    line("leave_encashment", round(day * unused), f"{unused} unused annual leave day(s)")
+    line("leave_encashment", round(day * unused), f"{unused:g} unused annual leave day(s)")  # compensatory days are never paid: they lapse at exit
     months = pol.separation_pay_months.get(separation_type, 0)
     if months:
         line("separation_pay", round(policy.base_amount(gross, pol.separation_pay_base, st) * months),

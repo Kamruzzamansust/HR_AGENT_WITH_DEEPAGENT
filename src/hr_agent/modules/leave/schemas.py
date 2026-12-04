@@ -9,10 +9,10 @@ LeaveType = Literal["annual", "casual", "sick", "maternity", "paternity", "unpai
 class Balance(BaseModel):
     leave_type: str
     year: int
-    entitled: int
-    used: int
-    pending_or_upcoming: int
-    available: int
+    entitled: float  # days, in halves
+    used: float
+    pending_or_upcoming: float
+    available: float
 
 
 class LeaveRequestRow(BaseModel):
@@ -20,7 +20,8 @@ class LeaveRequestRow(BaseModel):
     leave_type: str
     start_date: str
     end_date: str
-    days: int
+    days: float
+    half_day: bool = False
     status: str
 
 
@@ -29,6 +30,7 @@ class LeaveIn(BaseModel):
     start_date: date
     end_date: date
     reason: str | None = Field(default=None, max_length=200)  # ignored for sick leave (health data is not stored)
+    half_day: bool = False  # half of one day (start = end) of annual, casual or sick leave
 
 
 class CheckOut(BaseModel):

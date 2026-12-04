@@ -62,7 +62,8 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
     gross = dict((await s.execute(text("select distinct on (employee_id) employee_id, new_gross from hr.salary_history where effective_date <= :l and employee_id = any(:ids) "
                                        "order by employee_id, effective_date desc, id desc"), {"l": last, "ids": ids})).all())
     att = {r[0]: (r[1], r[2]) for r in (await s.execute(text(
-        "select employee_id, count(*) filter (where status='absent'), coalesce(sum(overtime_minutes),0) from hr.attendance_records "
+        "select employee_id, (count(*) filter (where status='absent') + 0.5 * count(*) filter (where status='half_absent'))::float8, coalesce(sum(overtime_minutes),0) "
+        "from hr.attendance_records "
         "where work_date between :f and :l and employee_id = any(:ids) group by 1"), {"f": first, "l": last, "ids": ids}))}
     hol = {r[0] for r in await s.execute(text("select holiday_date from hr.holidays where holiday_date between :f and :l"), {"f": first, "l": last})}
     unpaid_leave: dict[int, int] = {}

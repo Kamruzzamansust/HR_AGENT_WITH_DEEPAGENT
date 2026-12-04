@@ -21,7 +21,7 @@ export default function LeaveAdjustmentsPage({ user }: { user: Me }) {
       <h2>Leave adjustments</h2>
       <section>
         <h3>Credit leave days</h3>
-        <p className="muted">Adds days to a person's balance, for example a special grant or a correction. The HR manager approves; nobody credits their own leave.</p>
+        <p className="muted">Adds days to a person's balance, for example a special grant or a correction. The HR manager approves (an HR manager's own credit goes to their reporting manager); nobody credits their own leave.</p>
         <form className="form" onSubmit={(e) => { e.preventDefault(); go.mutate(); }}>
           <label>Employee code<input required pattern="[Ee][Mm][Pp]-[0-9]{1,6}" value={f.employee_code} onChange={(e) => { go.reset(); setF({ ...f, employee_code: e.target.value }); }} /></label>
           <label>Leave type<select value={f.leave_type} onChange={(e) => setF({ ...f, leave_type: e.target.value })}>
@@ -32,7 +32,8 @@ export default function LeaveAdjustmentsPage({ user }: { user: Me }) {
           <label className="wide">Reason<input required minLength={5} maxLength={200} value={f.reason} onChange={(e) => setF({ ...f, reason: e.target.value })} /></label>
           <div className="buttons"><button className="primary" disabled={go.isPending}>Send for approval</button></div>
           {go.isError && <p className="error wide">{errorText(go.error)}</p>}
-          {go.isSuccess && <p className="wide" role="status">Sent to the HR manager.{go.data.expires_on && ` If approved, the days lapse after ${go.data.expires_on}.`}</p>}
+          {go.isSuccess && <p className="wide" role="status">Sent to {go.data.approver === "HR manager" ? "the HR manager" : go.data.approver}.
+            {f.leave_type === "compensatory" && " Compensatory days lapse a set number of days after approval."}</p>}
         </form>
       </section>
       <section>
@@ -44,7 +45,7 @@ export default function LeaveAdjustmentsPage({ user }: { user: Me }) {
                 <td>{c.work_date ? `Worked ${c.work_date}` : c.reason}</td><td>{humanize(c.status)}</td><td>{c.expires_on ?? ""}</td></tr>))}</tbody></table>
         )}
       </section>
-      {user.permissions.includes("leave.policy") && <CompRules />}
+      {user.permissions.includes("leave.policy") && <><CompRules /><HomeOfficeRules /></>}
     </div>
   );
 }
@@ -63,6 +64,27 @@ function CompRules() {
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <label>Lapses after (days)<input type="number" required min={7} max={365} value={r.expires_after_days} onChange={(e) => setR({ ...r, expires_after_days: Number(e.target.value) })} /></label>
         <label>Work needed (minutes)<input type="number" required min={60} max={720} step={30} value={r.min_worked_minutes} onChange={(e) => setR({ ...r, min_worked_minutes: Number(e.target.value) })} /></label>
+        <div className="buttons"><button className="primary" disabled={save.isPending}>Save rules</button></div>
+        {save.isError && <p className="error wide">{errorText(save.error)}</p>}
+        {save.isSuccess && <p className="wide" role="status">Saved.</p>}
+      </form>
+    </section>
+  );
+}
+
+function HomeOfficeRules() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["home-office"], queryFn: api.myHomeOffice });
+  const [r, setR] = useState({ enabled: false, max_days_per_month: 4 });
+  useEffect(() => { if (q.data) setR({ enabled: q.data.enabled, max_days_per_month: q.data.max_days_per_month || 4 }); }, [q.data]);
+  const save = useMutation({ mutationFn: () => api.setHomeOfficePolicy(r), onSuccess: () => qc.invalidateQueries({ queryKey: ["home-office"] }) });
+  return (
+    <section>
+      <h3>Home office rules</h3>
+      <p className="muted">Staff ask in advance and their line manager approves. An approved day is a full present day with no overtime. Requests already approved stay when you switch it off.</p>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <label className="inline"><input type="checkbox" checked={r.enabled} onChange={(e) => setR({ ...r, enabled: e.target.checked })} /> Offer home office</label>
+        <label>Most days a month<input type="number" required min={1} max={22} value={r.max_days_per_month} onChange={(e) => setR({ ...r, max_days_per_month: Number(e.target.value) })} /></label>
         <div className="buttons"><button className="primary" disabled={save.isPending}>Save rules</button></div>
         {save.isError && <p className="error wide">{errorText(save.error)}</p>}
         {save.isSuccess && <p className="wide" role="status">Saved.</p>}

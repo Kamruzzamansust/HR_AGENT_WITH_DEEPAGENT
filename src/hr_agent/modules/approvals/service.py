@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Awaitable, Callable
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hr_agent.agents.context import HRRequestContext
@@ -56,6 +56,14 @@ async def create(s: AsyncSession, *, type_: str, payload: dict, requested_by_id:
     s.add(req)
     await s.flush()
     return req
+
+
+async def deciding_manager(s: AsyncSession, manager_id: int | None) -> int | None:
+    """`manager_id` if that person has an active login that can decide approvals; otherwise None (the role's holders decide instead)."""
+    if manager_id is None:
+        return None
+    role = (await s.execute(text("select role from hr.users where employee_id=:m and is_active"), {"m": manager_id})).scalar()
+    return manager_id if "approval.decide" in rbac.PERMISSIONS.get(role or "", set()) else None
 
 
 def is_eligible(ctx: HRRequestContext, req: ApprovalRequest) -> bool:

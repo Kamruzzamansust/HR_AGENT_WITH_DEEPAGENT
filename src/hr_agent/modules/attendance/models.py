@@ -14,7 +14,7 @@ class AttendanceRecord(HrTable, Base):
     work_date: Mapped[date] = mapped_column(Date, index=True)
     check_in: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # naive, Asia/Dhaka local time
     check_out: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    status: Mapped[str] = mapped_column(String(20))  # present|late|absent|leave|missing_checkout
+    status: Mapped[str] = mapped_column(String(20))  # present|late|absent|leave|missing_checkout|half_leave|half_absent|home_office
     worked_minutes: Mapped[int] = mapped_column(Integer, default=0)
     overtime_minutes: Mapped[int] = mapped_column(Integer, default=0)
     overtime_approved_by_id: Mapped[int | None] = fk("hr.employees.id")  # S1: the manager who approved the overtime, when the policy asks for it
@@ -32,3 +32,26 @@ class Roster(HrTable, Base):
     day_off: Mapped[bool] = mapped_column(Boolean, default=False)
     set_by_id: Mapped[int] = fk("hr.employees.id")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class HomeOfficePolicy(HrTable, Base):
+    """One row (id 1): whether staff may work from home and how many days a month. Set by the HR manager (`attendance/home_office.py`)."""
+    __tablename__ = "home_office_policy"
+    enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    max_days_per_month: Mapped[int] = mapped_column(Integer, default=4)
+    set_by_id: Mapped[int | None] = fk("hr.employees.id")
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class HomeOfficeRequest(HrTable, Base):
+    """Days a person asks to work from home, in advance; the line manager approves. An approved day is a full present day."""
+    __tablename__ = "home_office_requests"
+    employee_id: Mapped[int] = mapped_column(Integer, ForeignKey("hr.employees.id", ondelete="CASCADE"), index=True)
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    days: Mapped[int] = mapped_column(Integer)  # scheduled work days in the range
+    reason: Mapped[str] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(12))  # pending | approved | rejected | cancelled | expired
+    approver_id: Mapped[int | None] = fk("hr.employees.id")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

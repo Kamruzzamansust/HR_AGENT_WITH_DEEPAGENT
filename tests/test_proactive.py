@@ -240,7 +240,10 @@ def test_unknown_monitor_is_refused(c):
 
 # ================================================================ schedule and tasks ================================================================
 def test_every_monitor_has_a_schedule_and_every_scheduled_task_exists():
+    from hr_agent.modules.attendance import tasks as _attendance  # noqa: F401  (registers hr.mark_absences)
+    from hr_agent.modules.employees import tasks as _employees  # noqa: F401  (registers hr.apply_job_changes)
     from hr_agent.modules.knowledge import tasks as _knowledge  # noqa: F401  (registers hr.index_document and hr.fail_stuck_indexing, as worker.py does)
+    from hr_agent.modules.leave import tasks as _leave  # noqa: F401  (registers hr.remind_comp_leave)
     from hr_agent.modules.retention import tasks as _retention  # noqa: F401  (registers hr.retention)
     scheduled_tasks = {v["task"] for v in schedule.BEAT_SCHEDULE.values()}
     assert scheduled_tasks <= set(celery_app.tasks), scheduled_tasks - set(celery_app.tasks)

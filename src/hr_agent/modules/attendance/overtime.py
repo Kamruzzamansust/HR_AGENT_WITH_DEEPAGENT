@@ -53,7 +53,9 @@ async def approve(ctx: HRRequestContext, employee_code: str, month: str) -> dict
             raise NotAllowed("You cannot approve your own overtime.")
         await locks.ensure_open(s, first, last, what="This overtime")
         rows = (await s.execute(text("update hr.attendance_records set overtime_approved_by_id=:a, overtime_approved_at=:n where employee_id=:e "
-                                     "and work_date between :f and :l and overtime_minutes > 0 and overtime_approved_by_id is null returning overtime_minutes"),
+                                     "and work_date between :f and :l and overtime_minutes > 0 and overtime_approved_by_id is null and not exists (select 1 from hr.leave_credits c "
+                                     "where c.employee_id=hr.attendance_records.employee_id and c.work_date=hr.attendance_records.work_date "
+                                     "and c.kind='worked_day' and c.status='approved') returning overtime_minutes"),
                                 {"a": ctx.employee_id, "n": clock.now(), "e": eid, "f": first, "l": last})).scalars().all()
         if rows:
             await notifications.notify(s, eid, "attendance", "Overtime approved", f"Your overtime for {month} ({sum(rows)} minutes) was approved.", None)

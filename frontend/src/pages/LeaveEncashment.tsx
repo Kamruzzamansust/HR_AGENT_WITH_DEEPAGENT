@@ -31,9 +31,10 @@ export default function LeaveEncashment({ year, month }: { year: number; month: 
             <table className="grid"><thead><tr><th>Employee</th><th>Days</th><th>Amount</th><th>How</th></tr></thead>
               <tbody>{c.lines.map((x) => <tr key={x.employee_code}><td>{x.employee_code} <span className="muted">{x.employee_name}</span></td><td>{x.days}</td><td>{money(x.amount)}</td><td className="muted">{x.detail}</td></tr>)}</tbody></table>
           )}
-          {c.separate.length > 0 && <p className="muted">Not in this request (HR managers, or you): {c.separate.map((x) => `${x.employee_code} (${x.days} days)`).join(", ")}. Their own manager sends these.</p>}
+          {c.separate.length > 0 && <p className="muted">Not in this request (HR managers, or you): {c.separate.map((x) => `${x.employee_code} (${x.days} days)`).join(", ")}. Another payroll officer sends these from Adjustments (kind Leave encashment, note "{c.year ? `Leave encashment ${c.year}` : ""}"); an HR manager's goes to their reporting manager for approval.</p>}
           <p className="muted">{c.note}</p>
-          {c.already_sent ? !send.isSuccess && <p role="status">{c.year} encashment was already sent.</p> : c.lines.length > 0 && (
+          {c.already_sent > 0 && !send.isSuccess && <p className="muted">{c.already_sent} people were already sent for {c.year}; they are not listed again.</p>}
+          {c.lines.length > 0 && !send.isSuccess && (
             <div className="buttons"><button className="primary" disabled={send.isPending || send.isSuccess} onClick={() => send.mutate()}>
               Send for {year}-{String(month).padStart(2, "0")} to the HR manager</button></div>
           )}

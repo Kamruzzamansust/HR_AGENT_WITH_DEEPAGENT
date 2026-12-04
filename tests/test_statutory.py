@@ -98,10 +98,10 @@ def set_details(code, method="bank", routing="000000000", wallet=None, account=N
     if account:
         set_account(code, account)
     with get_engine().begin() as conn:
-        conn.execute(text("insert into hr.payment_details (employee_id, method, routing_number, wallet_number, updated_at) "
-                          "select id, :m, :r, :w, now() from hr.employees where code=:c on conflict (employee_id) do update set method=excluded.method, "
-                          "routing_number=excluded.routing_number, wallet_number=excluded.wallet_number"),
-                     {"c": code, "m": method, "r": routing, "w": crypto.encrypt(wallet) if wallet else None})
+        conn.execute(text("insert into hr.payment_details (employee_id, method, routing_number, wallet_number, wallet_index, updated_at) "
+                          "select id, :m, :r, :w, :x, now() from hr.employees where code=:c on conflict (employee_id) do update set method=excluded.method, "
+                          "routing_number=excluded.routing_number, wallet_number=excluded.wallet_number, wallet_index=excluded.wallet_index"),
+                     {"c": code, "m": method, "r": routing, "w": crypto.encrypt(wallet) if wallet else None, "x": crypto.blind_index(wallet) if wallet else None})
 
 
 # ---- payment details ----------------------------------------------------------------------------------------------------------------------
@@ -119,6 +119,9 @@ def test_a_payment_details_change_needs_the_hr_managers_approval_and_is_never_se
     set_account(b, taken)
     with pytest.raises(Conflict, match="another person"):
         call(c, payments.propose_change, ctx_of(HR_EXEC), a, payments.DetailsIn(**{**body, "account_number": taken}))
+    set_details(b, method="bkash", routing=None, wallet="01700000009")  # so is a wallet
+    with pytest.raises(Conflict, match="another person"):
+        call(c, payments.propose_change, ctx_of(HR_EXEC), a, payments.DetailsIn(method="bkash", wallet_number="01700000009", reason="new wallet"))
     r = c.post(f"/api/v1/payroll/payment-details/{a}", json=body, headers=hdr(c, HR_EXEC))
     assert r.status_code == 201, r.text
     aid = r.json()["approval_id"]
@@ -161,6 +164,14 @@ def test_a_payment_file_is_approved_then_downloaded_once_by_the_requester_only(c
         assert f["people"] == 2 and f["total"] == net[a] + net[d] and b not in f["exceptions"] and a not in f["exceptions"]
         with pytest.raises(Conflict, match="already"):
             call(c, payments.request_file, ctx_of(PAYROLL), *PAID, "bank")
+        # details changed while it waits: asking again replaces it (the old approval is cancelled, the old file stale)
+        set_details(a, routing="333333333", account="1100000001")
+        f2 = call(c, payments.request_file, ctx_of(PAYROLL), *PAID, "bank")
+        assert q("select status from hr.payment_files where id=:i", i=f["file_id"])[0][0] == "stale"
+        assert q("select status from approval.requests where id=:i", i=f["approval_id"])[0][0] == "cancelled"
+        set_details(a, routing="111111111", account="1100000001")
+        f = call(c, payments.request_file, ctx_of(PAYROLL), *PAID, "bank")
+        assert q("select status from hr.payment_files where id=:i", i=f2["file_id"])[0][0] == "stale"
         assert c.get(f"/api/v1/payroll/payment-files/{f['file_id']}/download", headers=hdr(c, PAYROLL)).status_code == 409  # not approved yet
         approve(c, f["approval_id"])
         # only the requester downloads; to anyone else it does not exist
@@ -244,6 +255,9 @@ def test_the_parallel_run_check_finds_each_difference(c):
     assert not r["reconciled"] and r["only_in_old"] == ["EMP-99999"] and r["only_in_run"] == [recs[0][0]]
     assert r["differences"] == [{"employee_code": changed[0][0], "field": "net_pay", "old": changed[0][3], "run": changed[0][3] - 5, "difference": -5}]
     assert upload(changed, tolerance=10).json()["differences"] == []
+    for bad in ("employee_code,tax\nEMP-1,1,9", "employee_code,tax\nEMP-1,inf", "employee_code,tax\nEMP-1,nan", "employee_code,tax\nEMP-1,1e400"):
+        assert c.post("/api/v1/payroll/reconcile", params={"year": PAID[0], "month": PAID[1]}, content=bad,
+                      headers={**hdr(c, PAYROLL), "Content-Type": "text/csv"}).status_code == 422, bad  # extra column, not a finite amount
     assert c.post("/api/v1/payroll/reconcile", params={"year": PAID[0], "month": PAID[1]}, content="name,amount\nx,1",
                   headers={**hdr(c, PAYROLL), "Content-Type": "text/csv"}).status_code == 422
     assert c.post("/api/v1/payroll/reconcile", params={"year": PAID[0], "month": PAID[1]}, content="employee_code,tax\nEMP-1,1",

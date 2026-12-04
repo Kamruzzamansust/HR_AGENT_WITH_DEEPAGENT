@@ -6,7 +6,7 @@ from hr_agent.modules.analytics.models import ReportJob  # noqa: F401
 from hr_agent.modules.announcements.models import Announcement  # noqa: F401
 from hr_agent.modules.approvals.models import ApprovalRequest  # noqa: F401
 from hr_agent.modules.assets.models import Asset, AssetAssignment  # noqa: F401
-from hr_agent.modules.attendance.models import AttendanceRecord, Roster  # noqa: F401
+from hr_agent.modules.attendance.models import AttendanceRecord, HomeOfficePolicy, HomeOfficeRequest, Roster  # noqa: F401
 from hr_agent.modules.audit.models import AuditEvent  # noqa: F401
 from hr_agent.modules.employees.models import AppUser, Assignment, Department, Designation, Employee, EmployeeDocument, EmploymentHistory, Holiday, Shift  # noqa: F401
 from hr_agent.modules.feedback.models import Feedback, FeedbackReceipt  # noqa: F401

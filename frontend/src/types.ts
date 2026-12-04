@@ -26,8 +26,8 @@ export type StreamEvent =
   | { event: "done"; data: Record<string, never> };
 
 export interface LeaveBalance { leave_type: string; year: number; entitled: number; used: number; pending_or_upcoming: number; available: number }
-export interface LeaveRow { id: number; leave_type: string; start_date: string; end_date: string; days: number; status: string }
-export interface LeaveIn { leave_type: string; start_date: string; end_date: string; reason?: string }
+export interface LeaveRow { id: number; leave_type: string; start_date: string; end_date: string; days: number; half_day?: boolean; status: string }
+export interface LeaveIn { leave_type: string; start_date: string; end_date: string; reason?: string; half_day?: boolean }
 export interface LeaveCheck { ok: boolean; errors: string[]; warnings: string[]; days?: number; approver?: string; [k: string]: unknown }
 export interface LeaveSubmit { submitted: boolean; errors?: string[]; warnings?: string[]; [k: string]: unknown }
 export interface Away { employee_code: string; employee_name: string; start_date: string; end_date: string; status: string }
@@ -266,10 +266,14 @@ export interface OvertimeRow { employee_code: string; employee_name: string; rec
 export interface OvertimeMonth { month: string; closed: boolean; requires_approval: boolean; rule: string; people: OvertimeRow[] }
 export interface EncashLine { employee_code: string; employee_name: string; days: number; amount: number; detail: string }
 export interface Encashment { year: number; leave_type: string; carry_forward_max: number; max_days: number; people: number; total: number;
-  already_sent: boolean; lines: EncashLine[]; separate: EncashLine[]; note: string }
+  already_sent: number; lines: EncashLine[]; separate: EncashLine[]; note: string }
 
 // ---- leave credits: compensatory days, HR manual credits ----
 export interface LeaveCredit { id: number; employee_code: string; employee_name: string; leave_type: string; kind: "worked_day" | "manual"; days: number;
   year: number | null; work_date: string | null; expires_on: string | null; reason: string; status: string; created_at: string; days_left?: number | null }
 export interface MyCredits { offered: boolean; expires_after_days: number | null; min_worked_minutes: number | null; credits: LeaveCredit[] }
+export interface HomeOfficeRequest { id: number; start_date: string; end_date: string; days: number; reason: string; status: string; created_at: string }
+export interface MyHomeOffice { enabled: boolean; max_days_per_month: number; used_this_month: number; requests: HomeOfficeRequest[] }
+export interface HomeOfficeSent { home_office_id: number; approval_id: number; status: string; days: number; approver: string }
+export interface HomeOfficePolicy { enabled: boolean; max_days_per_month: number }
 export interface CreditSent { credit_id: number; approval_id: number; status: string; approver: string; expires_on: string | null }

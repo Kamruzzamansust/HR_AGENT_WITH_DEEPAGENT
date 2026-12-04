@@ -1,7 +1,7 @@
 """Leave policy, balances and requests."""
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint, text
+from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Integer, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hr_agent.core.db import Base, HrTable, fk
@@ -27,10 +27,10 @@ class LeaveBalance(HrTable, Base):
     employee_id: Mapped[int] = fk("hr.employees.id")
     leave_type: Mapped[str] = mapped_column(String(20))
     year: Mapped[int] = mapped_column(Integer)
-    entitled: Mapped[int] = mapped_column(Integer)
-    used: Mapped[int] = mapped_column(Integer, default=0)  # approved and already taken
-    pending: Mapped[int] = mapped_column(Integer, default=0)  # pending approval + approved-upcoming
-    carried_forward: Mapped[int | None] = mapped_column(Integer)  # annual days carried from the previous year; null until that year is over
+    entitled: Mapped[float] = mapped_column(Float)  # days, in halves (half-day leave)
+    used: Mapped[float] = mapped_column(Float, default=0)  # approved and already taken
+    pending: Mapped[float] = mapped_column(Float, default=0)  # pending approval + approved-upcoming
+    carried_forward: Mapped[float | None] = mapped_column(Float)  # annual days carried from the previous year; null until that year is over
 
 
 class LeaveRequest(HrTable, Base):
@@ -39,7 +39,8 @@ class LeaveRequest(HrTable, Base):
     leave_type: Mapped[str] = mapped_column(String(20))
     start_date: Mapped[date] = mapped_column(Date)
     end_date: Mapped[date] = mapped_column(Date)
-    days: Mapped[int] = mapped_column(Integer)
+    days: Mapped[float] = mapped_column(Float)  # 0.5 for a half-day request
+    half_day: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     reason: Mapped[str] = mapped_column(String(200))
     status: Mapped[str] = mapped_column(String(15))  # pending|approved|rejected|cancelled
     approver_id: Mapped[int | None] = fk("hr.employees.id")

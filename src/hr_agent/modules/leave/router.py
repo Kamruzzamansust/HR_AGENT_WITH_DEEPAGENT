@@ -23,12 +23,12 @@ async def my_requests(ctx: HRRequestContext = Depends(current_ctx)):
 
 @router.post("/requests/check", response_model=CheckOut)
 async def check(body: LeaveIn, ctx: HRRequestContext = Depends(current_ctx)):
-    return await service.check(ctx, body.leave_type, body.start_date, body.end_date)
+    return await service.check(ctx, body.leave_type, body.start_date, None if body.half_day else body.end_date, half_day=body.half_day)
 
 
 @router.post("/requests", response_model=SubmitOut)
 async def submit(body: LeaveIn, ctx: HRRequestContext = Depends(current_ctx)):
-    return await service.submit(ctx, body.leave_type, body.start_date, body.end_date, body.reason)
+    return await service.submit(ctx, body.leave_type, body.start_date, body.start_date if body.half_day else body.end_date, body.reason, body.half_day)
 
 
 @router.post("/requests/{leave_request_id}/cancel", response_model=CancelOut)

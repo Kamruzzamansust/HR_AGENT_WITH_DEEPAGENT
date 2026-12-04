@@ -179,3 +179,5 @@ def test_leave_encashment_pays_days_that_would_be_lost_and_always_goes_to_the_hr
     assert s.json()["status"] == "pending" and s.json()["approval_id"] and s.json()["total"] == calc["total"]  # never counts at once
     with pytest.raises(Conflict, match="already sent"):
         call(c, encashment.send, ctx_of(PAYROLL), 2025, 2026, 12)
+    after = call(c, encashment.calculate, ctx_of(PAYROLL), 2025)  # per person: those sent are left out, not the whole year locked
+    assert after["already_sent"] == calc["people"] and after["lines"] == []

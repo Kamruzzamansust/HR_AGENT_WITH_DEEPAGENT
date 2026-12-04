@@ -25,7 +25,7 @@ def render(slip: dict, company: str = "Meghna Digital Ltd.") -> bytes:
         + f"<tr class='total'><td>Gross</td><td class='r'>{_money(e['gross'])}</td></tr>"
         + _rows([(f"Overtime ({slip['overtime_hours']} h)", e["overtime_pay"])] + ([("Bonuses and arrears", e["additions"])] if e.get("additions") else []))
         + "</table><h2>Deductions (BDT)</h2><table width='100%'>"
-        + _rows([(f"Unpaid days ({slip['days_unpaid']})", d["absence"]), ("Income tax", d["tax"])]
+        + _rows([(f"Unpaid days ({slip['days_unpaid']:g})", d["absence"]), ("Income tax", d["tax"])]
                 + ([("Provident fund", d["provident_fund"])] if d.get("provident_fund") else []) + [("Other", d["other"])])
         + f"</table><h2>Net pay</h2><table width='100%'><tr class='total'><td>Net pay (BDT)</td><td class='r'>{_money(slip['net_pay'])}</td></tr></table>"
         + (f"<p class='muted'>The company also paid {_money(slip['employer_provident_fund'])} BDT into your provident fund.</p>" if slip.get("employer_provident_fund") else "")

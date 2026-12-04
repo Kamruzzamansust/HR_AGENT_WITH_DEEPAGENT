@@ -30,7 +30,7 @@ def overtime_pay(gross: int, minutes: int, structure=None) -> int:
     return round(minutes / 60 * (split_gross(gross, structure)[0] / MONTHLY_WORK_HOURS) * OVERTIME_MULTIPLIER)
 
 
-def absence_deduction(gross: int, days_unpaid: int) -> int:
+def absence_deduction(gross: int, days_unpaid: float) -> int:
     return round(gross / DAYS_IN_PAY_MONTH * days_unpaid)
 
 

@@ -1,7 +1,7 @@
 """Leave credits: a compensatory day for work on a day off (manager approves; leave or overtime pay, never both), HR manual credits
 (HR manager approves), lapsing compensatory days and the reminder."""
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
@@ -151,7 +151,8 @@ def test_a_rostered_day_off_on_a_weekday_counts(c):
     assert call(c, credits.claim, ctx_of(EMPLOYEE), date(2026, 11, 25), None)["status"] == "pending"
 
 
-def test_hr_credits_days_and_only_the_hr_manager_approves(c):
+def test_hr_credits_days_and_only_the_hr_manager_approves(c, monkeypatch):
+    monkeypatch.setattr(clock, "now", lambda: datetime(2026, 11, 27, 12, tzinfo=clock.TZ))
     me = q("select e.code from hr.employees e join hr.users u on u.employee_id=e.id where u.email=:m", m=EMPLOYEE)[0][0]
     bal = lambda: q("select entitled from hr.leave_balances b join hr.employees e on e.id=b.employee_id where e.code=:c and leave_type='casual' and year=2026", c=me)[0][0]  # noqa: E731
     start = bal()
@@ -169,11 +170,24 @@ def test_hr_credits_days_and_only_the_hr_manager_approves(c):
     assert call(c, approvals.decide, ctx_of(HR_MANAGER), r.json()["approval_id"], "approve") == "approved"
     assert bal() == start + 2
     assert [x["status"] for x in c.get("/api/v1/leave/credits", headers=hdr(c, HR_EXEC)).json()][:1] == ["approved"]
-    # a manual compensatory credit lapses like an earned day, and HR managers cannot approve their own
+    # a manual compensatory credit lapses N days after approval and is usable that day; HR managers cannot approve their own request
     mine = call(c, credits.credit, ctx_of(HR_MANAGER), me, "compensatory", 1, None, "Weekend trade fair")
-    assert mine["expires_on"] == "2027-01-26"
+    assert mine["expires_on"] is None and mine["approver"] == "HR manager"
     with pytest.raises(NotAllowed):
         call(c, approvals.decide, ctx_of(HR_MANAGER), mine["approval_id"], "approve")
+    comp = call(c, credits.credit, ctx_of(HR_EXEC), me, "compensatory", 1, None, "Weekend trade fair")
+    assert call(c, approvals.decide, ctx_of(HR_MANAGER), comp["approval_id"], "approve") == "approved"
+    assert q("select expires_on from hr.leave_credits where id=:i", i=comp["credit_id"])[0][0] == date(2027, 1, 26)  # 60 days after approval
+    v = call(c, leave.check, ctx_of(EMPLOYEE), "compensatory", date(2026, 11, 29), date(2026, 11, 29))  # usable right away
+    assert v["ok"], v
+    # an HR manager's own credit goes to their reporting manager, never to themselves
+    hrm = q("select e.code, e.manager_id from hr.employees e join hr.users u on u.employee_id=e.id where lower(u.email)=lower(:m)", m=HR_MANAGER)[0]
+    boss = q("select email from hr.users where employee_id=:i", i=hrm[1])[0][0]
+    sent = call(c, credits.credit, ctx_of(HR_EXEC), hrm[0], "casual", 3, None, "Covering the audit weekend")
+    assert sent["approver"] == "their reporting manager"
+    with pytest.raises(NotFound):
+        call(c, approvals.decide, ctx_of(HR_MANAGER), sent["approval_id"], "approve")
+    assert call(c, approvals.decide, ctx_of(boss), sent["approval_id"], "approve") == "approved"
 
 
 def test_rules_are_the_hr_managers_and_lapsing_days_are_announced(c):

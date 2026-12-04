@@ -13,6 +13,7 @@ The assistant has no tool here.
 import calendar
 import csv
 import io
+import math
 from datetime import date
 from html import escape
 
@@ -161,14 +162,19 @@ async def reconcile(ctx: HRRequestContext, year: int, month: int, content: bytes
         raise Invalid(f"The first row names the columns: employee_code and any of {', '.join(COMPARED)}.")
     old: dict[str, dict] = {}
     for n, raw in enumerate(reader, start=2):
-        row = {(k or "").strip().lower(): (v or "").strip() for k, v in raw.items()}
+        if None in raw:  # DictReader keeps values past the header under the key None (a list)
+            raise Invalid(f"Line {n}: more values than columns.")
+        row = {k.strip().lower(): (v or "").strip() for k, v in raw.items()}
         code = row["employee_code"].upper()
         if not code:
             continue
         if code in old:
             raise Invalid(f"Line {n}: {code} appears twice.")
         try:
-            old[code] = {f: int(round(float(row[f].replace(",", "")))) for f in fields}
+            nums = {f: float(row[f].replace(",", "")) for f in fields}
+            if not all(math.isfinite(v) and abs(v) < 1e12 for v in nums.values()):
+                raise ValueError
+            old[code] = {f: int(round(v)) for f, v in nums.items()}
         except ValueError:
             raise Invalid(f"Line {n}: an amount is not a number.") from None
         if len(old) > 5000:

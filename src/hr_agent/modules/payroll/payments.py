@@ -13,17 +13,19 @@ Downloads are audited with the file's SHA-256 and never cached. The assistant ha
 import csv
 import hashlib
 import io
+import json
 import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, crypto, db, rbac
 from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
+from hr_agent.modules.approvals.models import ApprovalRequest
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.notifications import service as notifications
@@ -51,6 +53,11 @@ class DetailsIn(BaseModel):
     account_number: str | None = Field(default=None, max_length=30)  # empty: keep the account on record
     wallet_number: str | None = Field(default=None, max_length=11)
     reason: str = Field(min_length=5, max_length=200)
+
+
+async def _wallet_taken(s: AsyncSession, wallet: str, employee_id: int) -> bool:
+    return (await s.execute(text("select 1 from hr.payment_details where wallet_index=:x and employee_id<>:i"),
+                            {"x": crypto.blind_index(wallet), "i": employee_id})).first() is not None
 
 
 async def _employee(s: AsyncSession, code: str):
@@ -97,6 +104,8 @@ async def propose_change(ctx: HRRequestContext, code: str, body: DetailsIn) -> d
         if account and (await s.execute(text("select 1 from hr.employees where bank_account_index=:x and id<>:i"),
                                         {"x": crypto.blind_index(account), "i": e["id"]})).first():
             raise Conflict("That account number is already on record for another person.")
+        if wallet and await _wallet_taken(s, wallet, e["id"]):
+            raise Conflict("That wallet number is already on record for another person.")
         payload = {"employee_code": e["code"], "method": body.method, "routing_number": routing or None,
                    "account_number_enc": crypto.encrypt(account) if account else None, "account_last4": _last4(account),
                    "wallet_number_enc": crypto.encrypt(wallet) if wallet else None, "wallet_last4": _last4(wallet), "reason": body.reason.strip()}
@@ -117,11 +126,17 @@ async def _on_details_approved(s: AsyncSession, req, approver_id: int) -> None:
         if (await s.execute(text("select 1 from hr.employees where bank_account_index=:x and id<>:i"), {"x": idx, "i": e["id"]})).first():
             raise Conflict("That account number is now on record for another person; nothing was changed.")
         await s.execute(text("update hr.employees set bank_account=:a, bank_account_index=:x where id=:i"), {"a": p["account_number_enc"], "x": idx, "i": e["id"]})
+    widx = None
+    if p["wallet_number_enc"]:
+        wallet = crypto.decrypt(p["wallet_number_enc"])
+        if await _wallet_taken(s, wallet, e["id"]):
+            raise Conflict("That wallet number is now on record for another person; nothing was changed.")
+        widx = crypto.blind_index(wallet)
     await s.execute(text(
-        "insert into hr.payment_details (employee_id, method, routing_number, wallet_number, approval_id, updated_at) values (:e,:m,:r,:w,:a,:n) "
+        "insert into hr.payment_details (employee_id, method, routing_number, wallet_number, wallet_index, approval_id, updated_at) values (:e,:m,:r,:w,:x,:a,:n) "
         "on conflict (employee_id) do update set method=excluded.method, routing_number=excluded.routing_number, wallet_number=excluded.wallet_number, "
-        "approval_id=excluded.approval_id, updated_at=excluded.updated_at"),
-        {"e": e["id"], "m": p["method"], "r": p["routing_number"], "w": p["wallet_number_enc"], "a": req.id, "n": clock.now()})
+        "wallet_index=excluded.wallet_index, approval_id=excluded.approval_id, updated_at=excluded.updated_at"),
+        {"e": e["id"], "m": p["method"], "r": p["routing_number"], "w": p["wallet_number_enc"], "x": widx, "a": req.id, "n": clock.now()})
     await notifications.notify(s, e["id"], "payroll", "Salary payment details changed",
                                "Your salary payment details were changed. If you did not ask for this, contact HR at once.", None)
     await notifications.notify(s, req.requested_by_id, "payroll", "Payment details approved", f"The payment details of {e['code']} were changed.", None)
@@ -180,6 +195,11 @@ async def _lines(s: AsyncSession, run_id: int, kind: str) -> tuple[list[dict], l
     return lines, exceptions
 
 
+def _content(lines: list[dict]) -> str:
+    """Keyed hash of every line (numbers included): what was approved is what is downloaded. Keyed, so the hash reveals no account."""
+    return crypto.blind_index(json.dumps(lines, sort_keys=True, separators=(",", ":")))
+
+
 async def request_file(ctx: HRRequestContext, year: int, month: int, kind: str) -> dict:
     rbac.authorize(ctx, "payroll.prepare")
     if kind not in ("bank", "wallet"):
@@ -187,29 +207,37 @@ async def request_file(ctx: HRRequestContext, year: int, month: int, kind: str) 
     async with db.session() as s, s.begin():
         run_id = await _run(s, year, month)
         await s.execute(text("select id from hr.payroll_runs where id=:r for update"), {"r": run_id})
-        if (await s.execute(text("select 1 from hr.payment_files where run_id=:r and kind=:k and status in ('pending','approved')"), {"r": run_id, "k": kind})).first():
-            raise Conflict(f"A {kind} file for {year}-{month:02d} is already waiting for approval or download.")
         lines, exceptions = await _lines(s, run_id, kind)
+        open_ = (await s.execute(text("select id, status, approval_id, content_hash from hr.payment_files where run_id=:r and kind=:k "
+                                      "and status in ('pending','approved') for update"), {"r": run_id, "k": kind})).first()
+        if open_ and open_[3] == _content(lines):
+            raise Conflict(f"A {kind} file for {year}-{month:02d} is already waiting for approval or download.")
+        if open_:  # payment details changed since: the old file can never be approved or downloaded, so it gives way to this one
+            if open_[1] == "pending":
+                old = (await s.execute(select(ApprovalRequest).where(ApprovalRequest.id == open_[2]).with_for_update())).scalar_one()
+                await approvals.close(s, old, "cancelled", reason="Payment details changed; a new file was requested.")
+            await s.execute(text("update hr.payment_files set status='stale' where id=:i"), {"i": open_[0]})
         if not lines:
             raise Invalid(f"Nobody in the {year}-{month:02d} run is paid by {kind} with complete details.")
         total = sum(x["amount"] for x in lines)
         req = await approvals.create(s, type_="payment_file", payload={"year": year, "month": month, "kind": kind, "people": len(lines), "total": total},
                                      requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=None)
-        fid = (await s.execute(text("insert into hr.payment_files (run_id, kind, status, people, total, approval_id, requested_by_id, created_at) "
-                                    "values (:r,:k,'pending',:n,:t,:a,:b,:now) returning id"),
-                               {"r": run_id, "k": kind, "n": len(lines), "t": total, "a": req.id, "b": ctx.employee_id, "now": clock.now()})).scalar_one()
+        fid = (await s.execute(text("insert into hr.payment_files (run_id, kind, status, people, total, approval_id, requested_by_id, created_at, content_hash) "
+                                    "values (:r,:k,'pending',:n,:t,:a,:b,:now,:h) returning id"),
+                               {"r": run_id, "k": kind, "n": len(lines), "t": total, "a": req.id, "b": ctx.employee_id, "now": clock.now(),
+                                "h": _content(lines)})).scalar_one()
         s.add(_audit(ctx, "payroll.payment_file_request", f"{year}-{month:02d}", {"kind": kind, "file_id": fid, "people": len(lines), "total": total}))
     return {"file_id": fid, "approval_id": req.id, "status": "pending", "people": len(lines), "total": total, "exceptions": exceptions}
 
 
 async def _on_file_approved(s: AsyncSession, req, approver_id: int) -> None:
     p = req.payload
-    f = (await s.execute(text("select id, run_id, status from hr.payment_files where approval_id=:a for update"), {"a": req.id})).first()
+    f = (await s.execute(text("select id, run_id, status, content_hash from hr.payment_files where approval_id=:a for update"), {"a": req.id})).first()
     if not f or f[2] != "pending":
         raise Conflict("This payment file is no longer waiting for approval.")
     lines, _ = await _lines(s, f[1], p["kind"])
-    if (len(lines), sum(x["amount"] for x in lines)) != (p["people"], p["total"]):
-        raise Conflict("Payment details changed since the request; ask for the file again.")
+    if _content(lines) != f[3]:
+        raise Conflict("Payment details changed since the request; payroll must ask for the file again (that replaces this request).")
     await s.execute(text("update hr.payment_files set status='approved' where id=:i"), {"i": f[0]})
     await notifications.notify(s, req.requested_by_id, "payroll", "Payment file approved",
                                f"The {p['kind']} file for {p['year']}-{p['month']:02d} is approved; download it once from the payroll screen.", None)
@@ -238,30 +266,38 @@ def _cell(v) -> str:
 async def download(ctx: HRRequestContext, file_id: int) -> tuple[str, bytes]:
     rbac.authorize(ctx, "payroll.prepare")
     async with db.session() as s, s.begin():
-        f = (await s.execute(text("select f.id, f.run_id, f.kind, f.status, f.people, f.total, f.requested_by_id, r.year, r.month from hr.payment_files f "
+        f = (await s.execute(text("select f.id, f.run_id, f.kind, f.status, f.people, f.total, f.requested_by_id, r.year, r.month, f.content_hash from hr.payment_files f "
                                   "join hr.payroll_runs r on r.id=f.run_id where f.id=:i for update of f"), {"i": file_id})).mappings().first()
         if not f or f["requested_by_id"] != ctx.employee_id:
             raise NotFound("Payment file not found")  # only the requester downloads it
         if f["status"] != "approved":
             raise Conflict("This file is not approved, or was already downloaded. Ask for a new one if needed.")
         lines, _ = await _lines(s, f["run_id"], f["kind"])
-        if (len(lines), sum(x["amount"] for x in lines)) != (f["people"], f["total"]):
-            raise Conflict("Payment details changed since approval; ask for the file again.")
-        _, pol = await policy.current(s)
-        layout = pol.payment_files
-        cols = layout.bank_columns if f["kind"] == "bank" else layout.wallet_columns
-        ref = layout.reference.replace("{period}", f"{f['year']}-{f['month']:02d}")
-        out = io.StringIO()
-        w = csv.writer(out, delimiter="\t" if layout.delimiter == "tab" else layout.delimiter, lineterminator="\r\n")
-        if layout.header_row:
-            w.writerow([c.header for c in cols])
-        for x in lines:
-            w.writerow([_cell(ref if c.field == "reference" else x[c.field]) for c in cols])
-        data = out.getvalue().encode()
-        digest = hashlib.sha256(data).hexdigest()
-        await s.execute(text("update hr.payment_files set status='downloaded', downloaded_at=:n, sha256=:h where id=:i"), {"n": clock.now(), "h": digest, "i": file_id})
-        s.add(_audit(ctx, "payroll.payment_file_download", f"{f['year']}-{f['month']:02d}", {"file_id": file_id, "kind": f["kind"], "sha256": digest, "people": len(lines)}))
+        if _content(lines) != f["content_hash"]:  # marked stale (committed), so a new request is allowed; nothing is handed out
+            await s.execute(text("update hr.payment_files set status='stale' where id=:i"), {"i": file_id})
+            data = None
+        else:
+            data = await _build(s, f, lines)
+            digest = hashlib.sha256(data).hexdigest()
+            await s.execute(text("update hr.payment_files set status='downloaded', downloaded_at=:n, sha256=:h where id=:i"), {"n": clock.now(), "h": digest, "i": file_id})
+            s.add(_audit(ctx, "payroll.payment_file_download", f"{f['year']}-{f['month']:02d}", {"file_id": file_id, "kind": f["kind"], "sha256": digest, "people": len(lines)}))
+    if data is None:
+        raise Conflict("Payment details changed since approval; this file was withdrawn. Ask for the file again.")
     return f"salary-{f['kind']}-{f['year']}-{f['month']:02d}.csv", data
+
+
+async def _build(s: AsyncSession, f, lines: list[dict]) -> bytes:
+    _, pol = await policy.current(s)
+    layout = pol.payment_files
+    cols = layout.bank_columns if f["kind"] == "bank" else layout.wallet_columns
+    ref = layout.reference.replace("{period}", f"{f['year']}-{f['month']:02d}")
+    out = io.StringIO()
+    w = csv.writer(out, delimiter="\t" if layout.delimiter == "tab" else layout.delimiter, lineterminator="\r\n")
+    if layout.header_row:
+        w.writerow([c.header for c in cols])
+    for x in lines:
+        w.writerow([_cell(ref if c.field == "reference" else x[c.field]) for c in cols])
+    return out.getvalue().encode()
 
 
 async def files(ctx: HRRequestContext, year: int, month: int) -> list[dict]:

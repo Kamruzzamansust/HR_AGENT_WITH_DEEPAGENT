@@ -8,7 +8,7 @@ from sqlalchemy import text
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import DomainError
-from hr_agent.modules.attendance import rosters
+from hr_agent.modules.attendance import absences, rosters
 from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.payroll import locks
 
@@ -125,14 +125,24 @@ async def import_csv(ctx: HRRequestContext, content: bytes) -> dict:
                     raise ValueError("no shift for this person on that day (set a default shift or a roster)")
                 v = _row_values(row, sh["start"], sh["day_off"])
                 if (v["d"].year, v["d"].month) in closed:
-                    raise ValueError(f"{v['d'].year}-{v['d'].month:02d} payroll is already handed to Finance; that month cannot change")
+                    raise ValueError(f"{v['d'].year}-{v['d'].month:02d} payroll is already approved or handed to Finance; that month cannot change")
                 if (emps[code], v["d"]) in existing_leave:
                     raise ValueError("employee is on approved leave that day")
-                prepared.append({"e": emps[code], **v})
+                prepared.append({"e": emps[code], **v, "work": sh})
             except (ValueError, TypeError) as exc:
                 errors.append(f"line {i}: {exc}")
         if errors:
             raise ImportRejected(errors[:MAX_ERRORS_SHOWN] + ([f"... and {len(errors) - MAX_ERRORS_SHOWN} more"] if len(errors) > MAX_ERRORS_SHOWN else []))
+        first, last = min(p["d"] for p in prepared), max(p["d"] for p in prepared)
+        hol = await absences.holidays(s, first, last)
+        half = {(r[0], r[1]) for r in await s.execute(text("select employee_id, start_date from hr.leave_requests where half_day and status='approved' "
+                                                         "and start_date between :a and :b"), {"a": first, "b": last})}
+        for p in prepared:  # half days: approved half-day leave, or a short work day without it (half a day unpaid)
+            sh = p.pop("work")
+            if p["status"] in ("present", "late") and (p["e"], p["d"]) in half:  # the worked half must be worked (lunch is deducted from every day)
+                p["status"] = "half_leave" if p["worked"] >= absences.HALF_DAY_MINUTES - LUNCH_MINUTES else "half_absent"
+            elif p["status"] in ("present", "late") and p["worked"] < absences.HALF_DAY_MINUTES and absences.scheduled(sh, p["d"], hol):
+                p["status"] = "half_absent"
         before = {(r[0], r[1]) for r in await s.execute(text("select employee_id, work_date from hr.attendance_records where work_date between :a and :b"),
                                                         {"a": min(p["d"] for p in prepared), "b": max(p["d"] for p in prepared)})}
         await s.execute(text(

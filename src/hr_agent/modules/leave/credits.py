@@ -8,8 +8,10 @@
   A yearly type adds to that year's `entitled`; compensatory days get an expiry like earned ones.
 
 Compensatory days lapse `expires_after_days` after the day worked (manual ones: after approval). They are not a yearly balance:
-`allocate` matches compensatory leave requests (pending or approved, by end date) to credits (earliest expiry first) that were earned
-before the leave starts and do not expire before it ends. What is left over and not expired is available. A daily task warns a week
+`allocate` matches compensatory leave requests (pending or approved, by end date) to credits (earliest expiry first) usable by the
+day the leave starts (a worked day: from the next day; a manual credit: from the day it is approved) and not expiring before it ends.
+Approvers: a claim goes to the line manager when they have an active login that can decide approvals, otherwise to the HR managers.
+A manual credit goes to the HR managers, or, for an HR manager, to their own reporting manager; nobody approves their own. What is left over and not expired is available. A daily task warns a week
 before unused days lapse.
 """
 from datetime import date, timedelta
@@ -27,6 +29,7 @@ from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.leave import balances as leave_balances
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import locks
+from hr_agent.modules.payroll.compensation import _approver
 
 COMP = "compensatory"
 MAX_MANUAL_DAYS = 30
@@ -40,12 +43,12 @@ async def rules(s: AsyncSession) -> tuple[int, int] | None:
 
 
 def allocate(credits: list[tuple[int, date, date, int]], leaves: list[tuple[int, date, date, int]]) -> tuple[dict[int, int], dict[int, int]]:
-    """credits (id, earned_on, expires_on, days); leaves (id, start, end, days). Returns (days left per credit, days short per leave)."""
+    """credits (id, usable_from, expires_on, days); leaves (id, start, end, days). Returns (days left per credit, days short per leave)."""
     left = {c[0]: c[3] for c in credits}
     short: dict[int, int] = {}
     for lid, start, end, need in sorted(leaves, key=lambda x: (x[2], x[0])):
-        for cid, earned, expires, _ in sorted(credits, key=lambda x: (x[2], x[0])):
-            if need and left[cid] and earned < start and expires >= end:
+        for cid, usable, expires, _ in sorted(credits, key=lambda x: (x[2], x[0])):
+            if need and left[cid] and usable <= start and expires >= end:
                 take = min(need, left[cid])
                 left[cid] -= take
                 need -= take
@@ -56,8 +59,8 @@ def allocate(credits: list[tuple[int, date, date, int]], leaves: list[tuple[int,
 
 async def _comp_state(s: AsyncSession, employee_id: int):
     credits = [tuple(r) for r in await s.execute(text(
-        "select id, coalesce(work_date, decided_at::date), expires_on, days from hr.leave_credits where employee_id=:e and leave_type=:t "
-        "and status='approved'"), {"e": employee_id, "t": COMP})]
+        "select id, coalesce(work_date + 1, (decided_at at time zone :tz)::date), expires_on, days from hr.leave_credits where employee_id=:e "
+        "and leave_type=:t and status='approved'"), {"e": employee_id, "t": COMP, "tz": clock.TZ_NAME})]
     leaves = [tuple(r) for r in await s.execute(text(
         "select id, start_date, end_date, days from hr.leave_requests where employee_id=:e and leave_type=:t and status in ('pending','approved')"),
         {"e": employee_id, "t": COMP})]
@@ -68,7 +71,7 @@ async def available_for(s: AsyncSession, employee_id: int, start: date, end: dat
     """Compensatory days a new request for [start, end] could use, after the person's existing compensatory leave is matched."""
     credits, leaves = await _comp_state(s, employee_id)
     left, _ = allocate(credits, leaves)
-    return sum(left[c[0]] for c in credits if c[1] < start and c[2] >= end)
+    return sum(left[c[0]] for c in credits if c[1] <= start and c[2] >= end)
 
 
 async def summary(s: AsyncSession, employee_id: int) -> dict | None:
@@ -129,6 +132,7 @@ async def claim(ctx: HRRequestContext, work_date: date, note: str | None) -> dic
                             {"e": ctx.employee_id, "d": work_date})).first():
             raise Conflict(f"You already asked for a compensatory day for {work_date.isoformat()}.")
         mgr, code = (await s.execute(text("select manager_id, code from hr.employees where id=:i"), {"i": ctx.employee_id})).one()
+        mgr = await approvals.deciding_manager(s, mgr)
         cid = (await s.execute(text(
             "insert into hr.leave_credits (employee_id, leave_type, kind, days, work_date, expires_on, reason, status, requested_by_id, created_at) "
             "values (:e,:t,'worked_day',1,:d,:x,:r,'pending',:e,:n) returning id"),
@@ -182,7 +186,7 @@ async def credit(ctx: HRRequestContext, employee_code: str, leave_type: str, day
             r = await rules(s)
             if r is None:
                 raise Invalid("The company does not offer compensatory leave.")
-            year, expires = None, t + timedelta(days=r[0])
+            year = None  # lapses `expires_after_days` after approval (set then)
         else:
             year = year or t.year
             if year not in (t.year, t.year + 1):
@@ -192,12 +196,14 @@ async def credit(ctx: HRRequestContext, employee_code: str, leave_type: str, day
             "insert into hr.leave_credits (employee_id, leave_type, kind, days, year, expires_on, reason, status, requested_by_id, created_at) "
             "values (:e,:t,'manual',:n,:y,:x,:r,'pending',:b,:now) returning id"),
             {"e": emp[0], "t": leave_type, "n": days, "y": year, "x": expires, "r": reason[:200], "b": ctx.employee_id, "now": clock.now()})).scalar_one()
+        approver = await _approver(s, emp[0])  # an HR manager's own credit goes to their reporting manager
         req = await approvals.create(s, type_="leave_credit", payload={"credit_id": cid, "employee_code": code, "leave_type": leave_type, "days": days,
                                                                         "year": year},
-                                     requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=None)
+                                     requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=approver)
         s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="leave.credit", target=f"leave_credit:{cid}", status="ok",
                          meta={"approval_id": req.id, "employee": code, "leave_type": leave_type, "days": days}))
-    return {"credit_id": cid, "approval_id": req.id, "status": "pending", "approver": "HR manager", "expires_on": expires.isoformat() if expires else None}
+    return {"credit_id": cid, "approval_id": req.id, "status": "pending", "approver": "their reporting manager" if approver else "HR manager",
+            "expires_on": None}
 
 
 async def recent(ctx: HRRequestContext, limit: int = 100) -> list[dict]:
@@ -256,6 +262,8 @@ async def _lock(s: AsyncSession, req) -> tuple:
 
 async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     eid, leave_type, kind, days, year, work_date, *_ = await _lock(s, req)
+    if approver_id == eid:
+        raise NotAllowed("You cannot approve leave credited to yourself.")
     if work_date:  # overtime for the day is dropped from pay: only while that month's payroll is open
         await locks.ensure_open(s, work_date, what="This compensatory day")
     if leave_type != COMP:
@@ -264,8 +272,14 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
                                {"n": days, "e": eid, "t": leave_type, "y": year})
         if not done.rowcount:
             raise Conflict(f"No {leave_type} balance for {year}.")
-    await s.execute(text("update hr.leave_credits set status='approved', decided_by_id=:a, decided_at=:n where id=:i"),
-                    {"a": approver_id, "n": clock.now(), "i": req.payload["credit_id"]})
+    expires = None
+    if leave_type == COMP and kind == "manual":
+        r = await rules(s)
+        if r is None:
+            raise Conflict("The company no longer offers compensatory leave.")
+        expires = clock.today() + timedelta(days=r[0])
+    await s.execute(text("update hr.leave_credits set status='approved', decided_by_id=:a, decided_at=:n, expires_on=coalesce(:x, expires_on) where id=:i"),
+                    {"a": approver_id, "n": clock.now(), "x": expires, "i": req.payload["credit_id"]})
     what = f"for working on {work_date.isoformat()}" if work_date else "added by HR"
     await notifications.notify(s, eid, "leave_decision", "Leave credit approved", f"{days} {leave_type} leave day(s) {what} were approved.",
                                f"leave_credit:{req.payload['credit_id']}")

@@ -53,7 +53,7 @@ class PayrollRecord(HrTable, Base):
     run_id: Mapped[int] = fk("hr.payroll_runs.id")
     employee_id: Mapped[int] = fk("hr.employees.id")
     gross: Mapped[int] = mapped_column(Integer)
-    days_unpaid: Mapped[int] = mapped_column(Integer, default=0)
+    days_unpaid: Mapped[float] = mapped_column(Float, default=0)  # absent days, half-day absences (0.5) and unpaid leave
     overtime_minutes: Mapped[int] = mapped_column(Integer, default=0)
     overtime_pay: Mapped[int] = mapped_column(Integer, default=0)
     absence_deduction: Mapped[int] = mapped_column(Integer, default=0)
@@ -156,6 +156,7 @@ class PaymentDetail(HrTable, Base):
     method: Mapped[str] = mapped_column(String(10))  # bank | bkash | nagad | rocket
     routing_number: Mapped[str | None] = mapped_column(String(9))  # 9-digit BEFTN branch routing number; not secret
     wallet_number: Mapped[str | None] = mapped_column(String(255))  # encrypted (core/crypto.py)
+    wallet_index: Mapped[str | None] = mapped_column(String(64), index=True)  # keyed blind index: one wallet is never two people's
     approval_id: Mapped[int | None] = mapped_column(Integer)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
@@ -165,7 +166,7 @@ class PaymentFile(HrTable, Base):
     __tablename__ = "payment_files"
     run_id: Mapped[int] = fk("hr.payroll_runs.id")
     kind: Mapped[str] = mapped_column(String(10))  # bank | wallet
-    status: Mapped[str] = mapped_column(String(12))  # pending | approved | rejected | downloaded
+    status: Mapped[str] = mapped_column(String(12))  # pending | approved | rejected | downloaded | stale (details changed: ask again)
     people: Mapped[int] = mapped_column(Integer)
     total: Mapped[int] = mapped_column(Integer)
     approval_id: Mapped[int | None] = mapped_column(Integer)
@@ -173,6 +174,7 @@ class PaymentFile(HrTable, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     downloaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     sha256: Mapped[str | None] = mapped_column(String(64))  # of the file handed out, so a copy can be checked later
+    content_hash: Mapped[str | None] = mapped_column(String(64))  # keyed hash of every line at request: approval and download must see the same
 
 
 class WppfYear(HrTable, Base):
