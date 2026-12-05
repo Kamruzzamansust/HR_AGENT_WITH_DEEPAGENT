@@ -218,3 +218,14 @@ class WppfShare(HrTable, Base):
     wppf_id: Mapped[int] = fk("hr.wppf_years.id")
     employee_id: Mapped[int] = fk("hr.employees.id")
     amount: Mapped[int] = mapped_column(Integer)
+
+
+class GratuityPosting(HrTable, Base):
+    """The gratuity provision the journal posted for a month: the next month posts its liability less this one, so the account never drifts."""
+    __tablename__ = "gratuity_postings"
+    __table_args__ = (UniqueConstraint("year", "month"), {"schema": "hr"})
+    year: Mapped[int] = mapped_column(Integer)
+    month: Mapped[int] = mapped_column(Integer)
+    liability: Mapped[int] = mapped_column(BigInteger)  # the provision at the month end, as posted
+    previous: Mapped[int] = mapped_column(BigInteger)  # the posted figure it moved from (0 for the first posting: the opening balance)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

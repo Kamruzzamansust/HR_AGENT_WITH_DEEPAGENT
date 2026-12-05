@@ -51,7 +51,8 @@ function Decision({ item }: { item: PendingApproval }) {
   });
   // plain values, plus one level of grouped values (e.g. a payroll run compared with the previous month); lists are shown below
   const facts = Object.entries(item).flatMap(([k, v]): [string, unknown][] =>
-    COMMON.has(k) || v === null || v === "" || Array.isArray(v) ? [] : typeof v === "object" ? Object.entries(v as object).map(([k2, v2]) => [`${k}: ${humanize(k2)}`, v2]) : [[k, v]]);
+    COMMON.has(k) || v === null || v === "" || Array.isArray(v) ? [] : typeof v === "object"
+      ? Object.entries(v as object).filter(([, v2]) => v2 !== null && v2 !== "").map(([k2, v2]): [string, unknown] => [`${k}: ${humanize(k2)}`, v2]) : [[k, v]]);
   const warnings = Array.isArray(item.team_warnings) ? (item.team_warnings as string[]) : [];
   const flags = Array.isArray(item.flags) ? (item.flags as string[]) : []; // screening found something a person must check before deciding
 

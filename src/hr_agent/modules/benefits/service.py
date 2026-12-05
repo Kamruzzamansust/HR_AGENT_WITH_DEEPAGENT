@@ -81,6 +81,10 @@ async def add_dependant(ctx: HRRequestContext, full_name: str, relation: str, bi
 async def remove_dependant(ctx: HRRequestContext, dependant_id: int) -> dict:
     rbac.authorize(ctx, "benefits.self")
     async with db.session() as s, s.begin():
+        await s.execute(text("select 1 from hr.employees where id=:i for update"), {"i": ctx.employee_id})  # as an enrolment does
+        if (await s.execute(text("select 1 from hr.benefit_enrolments where employee_id=:e and action='join' and status in ('active','pending') "
+                                 "and dependant_ids @> to_jsonb(cast(:i as int))"), {"e": ctx.employee_id, "i": dependant_id})).first():
+            raise Conflict("This dependant is on your health cover: change the cover first (outside the enrolment window that is a life event HR approves).")
         done = await s.execute(text("update hr.dependants set status='removed' where id=:i and employee_id=:e and status in ('pending','verified','rejected')"),
                                {"i": dependant_id, "e": ctx.employee_id})
         if not done.rowcount:
@@ -180,7 +184,8 @@ async def submit(ctx: HRRequestContext, kind: str, category: str, spent_on: date
                     raise Invalid(f"Medical claims are at most {c.medical_yearly_cap:,} BDT a year; {used:,} is already claimed for {spent_on.year}.")
             if (await s.execute(text("select 1 from hr.claims where receipt_hash=:h and status in ('pending','approved')"), {"h": digest})).first():
                 raise Conflict("This receipt was already claimed.")
-            if (await s.execute(text("select 1 from hr.final_settlements where employee_id=:e and status in ('pending','approved')"), {"e": ctx.employee_id})).first():
+            if (await s.execute(text("select 1 from hr.final_settlements f where f.employee_id=:e and f.status in ('pending','approved') "
+                                     "and f.last_working_day >= (select x.join_date from hr.employees x where x.id=f.employee_id)"), {"e": ctx.employee_id})).first():  # this employment's
                 raise Conflict("Your final settlement is already prepared; ask HR to add the claim to it.")
             mgr, code = await _first_approver(s, ctx.employee_id)
             stage = "manager" if mgr else "hr"
@@ -293,7 +298,8 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
         await _ask(s, cid, code, kind, amount, "hr", eid, None)
         await notifications.notify(s, eid, "benefits", "Claim approved by your manager", f"Your {kind} claim of {amount:,} BDT now goes to the HR manager.", f"claim:{cid}")
         return
-    if (await s.execute(text("select 1 from hr.final_settlements where employee_id=:e and status in ('pending','approved')"), {"e": eid})).first():
+    if (await s.execute(text("select 1 from hr.final_settlements f where f.employee_id=:e and f.status in ('pending','approved') "
+                             "and f.last_working_day >= (select x.join_date from hr.employees x where x.id=f.employee_id)"), {"e": eid})).first():  # this employment's (a re-hire's old one does not count)
         raise Conflict("This person's final settlement is already prepared; reject the claim and add it to the settlement instead.")
     leaving = (await s.execute(text("select exit_date from hr.employees where id=:i"), {"i": eid})).scalar()
     y, m = await adjustments.next_open_month(s)

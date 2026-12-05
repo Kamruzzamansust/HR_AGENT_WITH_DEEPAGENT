@@ -78,7 +78,7 @@ export default function AppShell({ user, onSignOut }: { user: Me; onSignOut: () 
     "/letters": <LettersPage user={user} />, "/development": <DevelopmentPage user={user} />, "/training": <TrainingPage user={user} />,
     "/grievances": <GrievancesPage user={user} />, "/grievances/:code": <GrievanceCasePage user={user} />, "/feedback": <FeedbackPage />, "/colleague-feedback": <ColleagueFeedbackPage />,
     "/analytics": <AnalyticsPage user={user} />, "/monitoring": <MonitoringPage user={user} />, "/announcements": <AnnouncementsPage user={user} />,
-    "/payslips": <MyPayslipsPage />, "/benefits": <BenefitsPage />, "/benefits-admin": <BenefitsAdminPage />, "/payroll": <PayrollPage user={user} />,
+    "/payslips": <MyPayslipsPage />, "/benefits": <BenefitsPage />, "/benefits-admin": <BenefitsAdminPage user={user} />, "/payroll": <PayrollPage user={user} />,
     "/admin/audit": <AuditPage />, "/admin/users": <UsersPage user={user} />,
   };
 

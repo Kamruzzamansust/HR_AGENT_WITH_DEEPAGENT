@@ -4,9 +4,11 @@ The statement adds up what the policy offers, line by line:
 - pay for the days worked in the last month (none when the person works to the month's last day: that month's payroll pays them);
 - unused annual leave, at gross / 30 a day;
 - separation pay: months of the policy's base (basic or gross) for how the person left (for example 2 months for a termination);
-- gratuity: months of the last base per year of service (by tier), from the minimum years, unless the separation type is excluded;
+- gratuity: months of the last base per year of service (by tier; the separation type's own scale if the policy gives one), from the
+  minimum years, unless the separation type is excluded;
 - the provident fund: the person's own contributions, and the company's once they have served the vesting years;
-- approved adjustments for the exit month or later (the person is in no run for those months); recoveries are subtracted.
+- approved adjustments for the exit month or later (the person is in no run for those months); recoveries are subtracted;
+- benefit plans in a mid-month exit month: the allowance for the days worked, and the month's insurance premium share (cover ran that month).
 Tax on the settlement is left to Finance.
 
 The payroll officer works it out and sends it to the HR manager (an HR manager's own goes to their reporting manager). Approval checks the
@@ -25,6 +27,7 @@ from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.benefits import plans
 from hr_agent.modules.leave import balances
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import fund, policy, rules
@@ -71,10 +74,13 @@ async def compute(s: AsyncSession, emp, separation_type: str | None, lwd: date |
         lines.append({"item": item, "amount": amount, "detail": detail})
 
     month_end = lwd.day == calendar.monthrange(lwd.year, lwd.month)[1]
+    # a run past draft that already paid the person for the exit month (exit entered after it was prepared) pays those days: never twice
+    in_exit_run = (await s.execute(text("select 1 from hr.payroll_records p join hr.payroll_runs r on r.id=p.run_id where p.employee_id=:i and r.year=:y and r.month=:m "
+                                        "and r.status <> 'draft'"), {"i": emp[0], "y": lwd.year, "m": lwd.month})).first()  # a draft is worked out again without them
     worked_from = max(emp[3], date(lwd.year, lwd.month, 1))  # a person who joined this month is paid from the join date
-    days = 0 if month_end else min((lwd - worked_from).days + 1, rules.DAYS_IN_PAY_MONTH)
+    days = 0 if month_end or in_exit_run else min((lwd - worked_from).days + 1, rules.DAYS_IN_PAY_MONTH)
     await balances.ensure(s, emp[0], lwd.year)  # balance rows are made lazily; without this a leaver who never opened leave gets 0
-    line("final_month_pay", round(day * days), f"paid in the {lwd:%B %Y} payroll" if month_end else f"{days} day(s) of {lwd:%B %Y} at gross / 30")
+    line("final_month_pay", round(day * days), f"paid in the {lwd:%B %Y} payroll" if month_end or in_exit_run else f"{days} day(s) of {lwd:%B %Y} at gross / 30")
     unused = max((await s.execute(text("select coalesce(entitled-used-pending, 0) from hr.leave_balances where employee_id=:i and leave_type='annual' and year=:y"),
                                   {"i": emp[0], "y": lwd.year})).scalar() or 0, 0)
     line("leave_encashment", round(day * unused), f"{unused:g} unused annual leave day(s)")  # compensatory days are never paid: they lapse at exit
@@ -86,9 +92,13 @@ async def compute(s: AsyncSession, emp, separation_type: str | None, lwd: date |
     if g.enabled:
         gy = rules.service_years(emp[3], lwd, g.count_part_year_over_months)
         due = gy >= g.min_service_years and separation_type not in g.not_for
-        rate = max((t for t in g.tiers if gy >= t.from_years), key=lambda t: t.from_years, default=None)
-        line("gratuity", rules.gratuity(policy.base_amount(gross, g.base, st), gy, g.tiers) if due else 0,
-             f"{gy} year(s) of service x {rate.months_per_year:g} month(s) of {g.base}" if due and rate else
+        scale = g.tiers_for(separation_type)
+        rate = max((t for t in scale if gy >= t.from_years), key=lambda t: t.from_years, default=None)
+        line("gratuity", rules.gratuity(policy.base_amount(gross, g.base, st), gy, scale) if due else 0,
+             f"{gy} year(s) of service x {round(rate.months_per_year * rules.DAYS_IN_PAY_MONTH, 2):g} days of {g.base} a year"
+             + (f" ({separation_type.replace('_', ' ')} scale)" if separation_type in g.by_separation else "") if due and rate else
+             f"not due: {gy} year(s) of service, below the first tier of the "
+             + (f"{separation_type.replace('_', ' ')} scale" if separation_type in g.by_separation else "gratuity scale") if due else
              f"not due: {gy} year(s) of service, minimum {g.min_service_years}" if separation_type not in g.not_for else f"not paid on {separation_type}")
     own, company = await fund.balance(s, emp[0])  # contributions in handed-off runs plus the yearly returns credited
     if own or company or pol.provident_fund.enabled:
@@ -101,6 +111,12 @@ async def compute(s: AsyncSession, emp, separation_type: str | None, lwd: date |
             "and not exists (select 1 from hr.payroll_records p join hr.payroll_runs r on r.id=p.run_id where p.employee_id=a.employee_id and r.year=a.year and r.month=a.month) "
             "order by a.year, a.month, a.id"), {"i": emp[0], "y": lwd.year, "m": lwd.month}):
         line(kind, -amount if kind in ALL_DEDUCTIONS else amount, f"approved adjustment for {y}-{m:02d}")
+    if days:  # a mid-month leaver is in no run for the exit month; a run that already paid them carries these lines (days is then 0)
+        for kind, amount in (await plans.month_lines(s, lwd.year, lwd.month, [emp[0]])).get(emp[0], []):
+            if kind == "benefit_allowance":
+                line(kind, round(amount * days / rules.DAYS_IN_PAY_MONTH), f"{days} day(s) of the {lwd:%B %Y} benefit allowance")
+            else:
+                line(kind, -amount, f"{lwd:%B %Y} insurance premium, employee's share")
     return {"employee_code": emp[1], "separation_type": separation_type, "last_working_day": lwd.isoformat(), "completed_years": years, "gross": gross,
             "lines": lines, "total": sum(x["amount"] for x in lines), "policy_version": version, "rules_version": rules.RULES_VERSION, "note": NOTE}
 

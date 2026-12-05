@@ -93,7 +93,7 @@ export interface Transcript { interview_id: number; status: string; end_reason: 
 export interface PayrollRun { id: number; period: string; status: string; rules_version: string | null; employees: number; total_gross: number; total_net: number;
   prepared_at: string | null; validated_at: string | null; approved_at: string | null; handed_off_at: string | null }
 export interface PayrollPreview { period: string; rules_version: string; employees: number; total_gross: number; total_net: number; [k: string]: unknown;
-  left_out: { employee_code: string; reason: string }[];
+  left_out: { employee_code: string; reason: string; benefit_lines?: { kind: string; amount: number }[] }[];  // benefit_lines: a joiner's plan cover this month
   stored_run: { status: string; records: number; matches: number; employees_with_differences: number } | null }
 export interface Discrepancies { period: string; run_status: string; count: number; discrepancies: { employee_code: string; kind: string; difference: number; detail: string }[]; note: string }
 export interface SlipRow { period: string; year: number; month: number; month_name: string; net_pay: number }
@@ -189,12 +189,14 @@ export interface BudgetRow { department_code: string; department: string; year: 
 // ---- phase P: pay policy, adjustments, final settlement ----
 export type Separation = "resignation" | "termination" | "dismissal" | "retirement" | "death" | "contract_end";
 export type PayBase = "basic" | "gross";
+/** months_per_year: a month is 30 days of the base (45 days = 1.5); the screen edits it in days. */
+export interface GratuityTier { from_years: number; months_per_year: number }
 export interface PayPolicy {
   salary_structure: { method: "percent_of_gross" | "fixed_allowances"; basic_percent: number; house_rent_percent: number; medical_percent: number;
     house_rent_percent_of_basic: number; fixed_medical: number; fixed_conveyance: number };
   provident_fund: { enabled: boolean; base: PayBase; employee_percent: number; employer_percent: number; employer_share_vests_after_years: number; members: "all" | "confirmed" };
-  gratuity: { enabled: boolean; base: PayBase; tiers: { from_years: number; months_per_year: number }[]; min_service_years: number;
-    count_part_year_over_months: number | null; not_for: Separation[] };
+  gratuity: { enabled: boolean; base: PayBase; tiers: GratuityTier[]; min_service_years: number;
+    count_part_year_over_months: number | null; not_for: Separation[]; by_separation?: Partial<Record<Separation, GratuityTier[]>> };
   festival_bonus: { enabled: boolean; base: PayBase; months: number; min_service_months: number };
   performance_bonus: { enabled: boolean; base: PayBase; months_by_rating: Partial<Record<"1" | "2" | "3" | "4" | "5", number>> };
   profit_bonus: { enabled: boolean; method: "months_of_base" | "equal_share_of_pool"; base: PayBase; months: number; min_service_months: number };
@@ -213,7 +215,8 @@ export interface PayPolicy {
 }
 export type FileField = "employee_code" | "account_name" | "account_number" | "routing_number" | "wallet_provider" | "wallet_number" | "amount" | "reference";
 export interface FileColumn { header: string; field: FileField }
-export type JournalAccount = "salary_expense" | "employer_pf_expense" | "net_pay_payable" | "tax_payable" | "pf_payable" | "other_deductions" | "reimbursement_expense" | "staff_loans_receivable";
+export type JournalAccount = "salary_expense" | "employer_pf_expense" | "net_pay_payable" | "tax_payable" | "pf_payable" | "other_deductions" | "reimbursement_expense" | "staff_loans_receivable"
+  | "benefit_premiums_payable" | "gratuity_expense" | "gratuity_liability";
 export interface PolicyView { version: number; policy: PayPolicy; presets: string[]; set_by: string | null; set_at: string | null }
 export interface AdjustmentRow { id: number; employee_code: string; employee_name: string; kind: string; amount: number; deduction: boolean; note: string; status: string; approval_id: number | null }
 export interface SettlementLine { item: string; amount: number; detail: string }
@@ -290,3 +293,16 @@ export interface ClaimIn { kind: "expense" | "medical"; category: string; spent_
 export interface Loan { id: number; employee_code: string; employee_name: string; amount: number; months: number; instalment: number; reason: string;
   status: string; paid_with: string | null; created_at: string; repaid: number; remaining: number }
 export interface MyLoans { offered: boolean; max_amount: number; max_months: number; max_instalment: number; loans: Loan[] }
+// ---- S3: benefit plans, gratuity provision ----
+export type PlanKind = "health" | "life" | "allowance";
+export interface Plan { id: number; name: string; kind: PlanKind; employee_share: number; allowance: number; description: string; active: boolean }
+export interface PlanIn { name: string; kind: PlanKind; employee_share: number; allowance: number; description: string }
+export interface Nominee { name: string; relation: string; share: number }
+export interface Enrolment { id: number; plan_id: number; plan: string; kind: PlanKind; action: "join" | "leave"; dependants: number; reason: string; status: string; starts: string | null;
+  ends: string | null; monthly_deduction: number; monthly_allowance: number; employee_code: string; employee_name: string;
+  dependant_ids?: number[] | null; nominees?: Nominee[] | null }  // the last two only on the person's own enrolments
+export interface BenefitWindow { id: number; opens_on: string; closes_on: string; open_now: boolean }
+export interface EnrolmentSent { enrolment_id: number; status: string; approval_id: number | null; approver: string | null }
+export interface MyPlans { window: { opens_on: string; closes_on: string } | null; new_joiner_until: string | null; plans: Plan[]; enrolments: Enrolment[] }
+export interface Provision { period: string; as_of: string; liability: number; previous: number; movement: number; note: string;
+  people: { employee_code: string; employee_name: string; years: number; base: number; amount: number; previous: number; change: number }[] }

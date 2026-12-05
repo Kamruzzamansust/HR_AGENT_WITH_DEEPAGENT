@@ -252,6 +252,19 @@ def test_a_claim_is_not_approved_once_the_settlement_is_prepared_and_a_settled_l
     assert (mine["status"], mine["remaining"]) == ("settled", 0)
 
 
+def test_a_rehired_persons_old_settlement_neither_settles_a_new_loan_nor_blocks_a_claim(c):
+    me = ctx_of(EMPLOYEE)
+    set_policy(c, claims={"enabled": True}, loans={"enabled": True, "max_multiple_of_basic": 2})
+    x("insert into hr.final_settlements (employee_id, separation_type, last_working_day, lines, total, policy_version, status, approval_id, prepared_by_id, created_at) "
+      "values (:e,'resignation','2001-06-30','[]',0,0,'approved',0,:e,'2001-07-05')", e=me.employee_id)  # a former employment, before the join date
+    loan = call(c, loans.request, me, 6000, 3, "Rent deposit")
+    assert call(c, approvals.decide, ctx_of(HR_MANAGER), loan["approval_id"], "approve") == "approved"
+    mine = call(c, loans.mine, me)["loans"][0]
+    assert mine["status"] == "approved" and mine["remaining"] == 6000
+    sent = call(c, benefits.submit, me, "expense", "travel", date(2026, 11, 20), 2000, "Taxi", None, pdf())
+    assert call(c, approvals.decide, ctx_of(boss()), sent["approval_id"], "approve") == "approved"
+
+
 def test_a_rejected_dependant_can_be_removed(c):
     me = ctx_of(EMPLOYEE)
     d = call(c, benefits.add_dependant, me, "Test Spouse", "spouse", date(1992, 5, 5))

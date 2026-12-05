@@ -1,7 +1,8 @@
 """Dependants and claims (expense and medical). Receipts are files in encrypted storage (`core/storage.py`), never in the database."""
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from hr_agent.core.db import Base, HrTable, fk
@@ -38,5 +39,48 @@ class Claim(HrTable, Base):
     approval_id: Mapped[int | None] = mapped_column(Integer, index=True)
     pay_year: Mapped[int | None] = mapped_column(Integer)
     pay_month: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class BenefitPlan(HrTable, Base):
+    """A health or life insurance plan or an allowance scheme. Never edited: the HR manager closes it and adds a new one, so a run can
+    always be worked out again from what people enrolled in."""
+    __tablename__ = "benefit_plans"
+    name: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(10))  # health | life | allowance
+    employee_share: Mapped[int] = mapped_column(Integer, default=0)  # BDT a month per person covered (health: employee + dependants); 0 = company pays
+    allowance: Mapped[int] = mapped_column(Integer, default=0)  # allowance schemes: BDT a month paid with salary (taxable)
+    description: Mapped[str] = mapped_column(String(300))
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_by_id: Mapped[int] = fk("hr.employees.id")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class BenefitWindow(HrTable, Base):
+    """The yearly enrolment window the HR manager opens; inside it people enrol or change without approval."""
+    __tablename__ = "benefit_windows"
+    opens_on: Mapped[date] = mapped_column(Date)
+    closes_on: Mapped[date] = mapped_column(Date)
+    opened_by_id: Mapped[int] = fk("hr.employees.id")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class BenefitEnrolment(HrTable, Base):
+    """One person in one plan from a payroll month on. Outside a window it needs a life event or a recent join, and HR approves."""
+    __tablename__ = "benefit_enrolments"
+    employee_id: Mapped[int] = mapped_column(Integer, ForeignKey("hr.employees.id"), index=True)
+    plan_id: Mapped[int] = fk("hr.benefit_plans.id")
+    dependant_ids: Mapped[list] = mapped_column(JSONB, default=list)  # health: verified dependants covered
+    nominees: Mapped[list] = mapped_column(JSONB, default=list)  # life: [{name, relation, share}] shares add up to 100
+    action: Mapped[str] = mapped_column(String(5), default="join")  # join (or change cover) | leave (a marker row that ends cover)
+    reason: Mapped[str] = mapped_column(String(12))  # window | life_event | joiner | leave
+    event_note: Mapped[str | None] = mapped_column(String(200))
+    status: Mapped[str] = mapped_column(String(10))  # pending | active | ended | rejected | cancelled | expired
+    start_year: Mapped[int | None] = mapped_column(Integer)
+    start_month: Mapped[int | None] = mapped_column(Integer)
+    end_year: Mapped[int | None] = mapped_column(Integer)  # last month covered; None = ongoing
+    end_month: Mapped[int | None] = mapped_column(Integer)
+    approval_id: Mapped[int | None] = mapped_column(Integer, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

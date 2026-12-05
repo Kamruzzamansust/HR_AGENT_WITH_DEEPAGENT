@@ -26,6 +26,7 @@ from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.benefits import plans
 from hr_agent.modules.leave.service import counted_days
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import fund, overtime, policy, rules, settlement, tax
@@ -74,6 +75,10 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
     pf, st = pol.provident_fund, pol.salary_structure
     ot_min = await overtime.counted(s, pol.overtime, ids, first, last)
     adj = await approved_for(s, year, month, ids)
+    for eid, extra in (await plans.month_lines(s, year, month, ids)).items():  # benefit premiums and allowances
+        adj.setdefault(eid, []).extend(extra)
+    ny, nm = (year + 1, 1) if month == 12 else (year, month + 1)  # the allowance still running next month recurs: the tax projection counts it like salary
+    recurring = {eid: sum(a for k, a in b if k == "benefit_allowance") for eid, b in (await plans.month_lines(s, ny, nm, ids)).items()}
     out: dict[int, dict] = {}
     people: dict[int, dict] = {}  # for the salary tax
     for eid, code, status, join, exit_, gender, born in emps:
@@ -93,7 +98,7 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
         untaxed = sum(a for k, a in lines if k in NON_TAXABLE)  # claim reimbursements and loan money are not income
         out[eid] = {"employee_id": eid, "code": code, "gross": g, "days_unpaid": unpaid, "overtime_minutes": otm, "overtime_pay": ot, "absence_deduction": ab, "tax": 0,
                     "other_deduction": other, "additions": add, "pf_employee": pf_e, "pf_employer": pf_c}
-        people[eid] = {"income": g + ot + add - untaxed - ab, "regular": g, "pf_employer": pf_c, "join": join, "exit": exit_, "gender": gender, "born": born}
+        people[eid] = {"income": g + ot + add - untaxed - ab, "regular": g + recurring.get(eid, 0), "pf_employer": pf_c, "join": join, "exit": exit_, "gender": gender, "born": born}
     year_rules = await tax.rules_for(s, rules.fiscal_year(year, month))
     if year_rules is not None and year_rules.employer_pf_taxable:
         for p_ in people.values():
@@ -111,6 +116,13 @@ async def calculate(s: AsyncSession, year: int, month: int, employee_code: str |
         {"f": first, "l": last}))]
     if employee_code:
         left_out = [x for x in left_out if x["employee_code"] == employee_code.strip().upper()]
+    joiners = dict((await s.execute(text("select code, id from hr.employees where code = any(:c) and (exit_date is null or exit_date >= :l)"),  # one who also
+                                    {"c": [x["employee_code"] for x in left_out if "join_date" in x], "l": last})).all())  # leaves mid-month is settled
+    benefit = await plans.month_lines(s, year, month, list(joiners.values())) if joiners else {}
+    for x in left_out:  # a joiner's cover already runs this month: Finance adds these to the pro-rata pay by hand, the allowance pro-rated like a settlement's
+        if (b := benefit.get(joiners.get(x["employee_code"]))):
+            days = min((last - x["join_date"]).days + 1, rules.DAYS_IN_PAY_MONTH)
+            x["benefit_lines"] = [{"kind": k, "amount": round(a * days / rules.DAYS_IN_PAY_MONTH) if k == "benefit_allowance" else a} for k, a in b]
     return out, left_out
 
 

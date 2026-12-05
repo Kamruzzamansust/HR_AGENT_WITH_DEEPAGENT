@@ -24,7 +24,8 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, crypto, db, rbac
 from hr_agent.core.errors import Conflict, Invalid, NotFound
 from hr_agent.modules.audit.models import AuditEvent
-from hr_agent.modules.payroll import policy, rules, slip, tax
+from hr_agent.modules.benefits import plans
+from hr_agent.modules.payroll import gratuity, policy, rules, slip, tax
 
 COMPANY = "Meghna Digital Ltd."
 _PAID = "p.gross + p.overtime_pay + p.additions - p.absence_deduction"  # everything paid before deductions (the net-pay identity)
@@ -137,7 +138,14 @@ async def journal(ctx: HRRequestContext, year: int, month: int) -> tuple[str, st
             "where a.year=:y and a.month=:m and a.status='approved' and a.kind in ('reimbursement','loan_disbursement','loan_recovery') group by 1"),
             {"r": run[0], "y": year, "m": month})).all())
         reimbursed, lent, repaid = (int(kinds.get(k, 0)) for k in ("reimbursement", "loan_disbursement", "loan_recovery"))
-        salary, other = paid - reimbursed - lent, other - repaid
+        # the employees' insurance premium share is owed to the insurer (enrolments for a closed month no longer change)
+        ids = list((await s.execute(text("select employee_id from hr.payroll_records where run_id=:r"), {"r": run[0]})).scalars())
+        premiums = sum(a for lines_ in (await plans.month_lines(s, year, month, ids)).values() for k, a in lines_ if k == "benefit_premium")
+        salary, other = paid - reimbursed - lent, other - repaid - premiums
+        if salary < 0 or other < 0:  # the stored run no longer matches its adjustments or enrolments: the journal would not make sense
+            raise Conflict("The run's claims, loans or benefit premiums do not match its records; the journal would not balance. Check the run first.")
+        # what Finance books: posted once the run is handed off; before that a preview that stores nothing
+        g_now, g_before = await gratuity.posted(s, year, month, persist=run[1] == "handed_to_finance")
         s.add(_audit(ctx, "payroll.journal_export", f"{year}-{month:02d}"))
     lines = [(acc.salary_expense, "Salaries and allowances", salary, 0), (acc.employer_pf_expense, "Provident fund, company share", er_pf, 0),
              (acc.net_pay_payable, "Net salary payable", 0, net), (acc.tax_payable, "Tax deducted at source payable", 0, tx),
@@ -145,6 +153,10 @@ async def journal(ctx: HRRequestContext, year: int, month: int) -> tuple[str, st
              (acc.reimbursement_expense, "Expense and medical claims reimbursed", reimbursed, 0)]
     if lent or repaid:  # one receivable account: net of money lent and instalments recovered this month
         lines.append((acc.staff_loans_receivable, "Staff loans (lent less recovered)", max(lent - repaid, 0), max(repaid - lent, 0)))
+    lines.append((acc.benefit_premiums_payable, "Insurance premiums, employees' share", 0, premiums))
+    g = g_now - g_before  # gratuity provision: the change against the figure last posted; a fall reverses the entry
+    lines += [(acc.gratuity_expense, "Gratuity provision for the month", max(g, 0), max(-g, 0)),
+              (acc.gratuity_liability, "Gratuity provision (liability)", max(-g, 0), max(g, 0))]
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(["date", "account", "description", "debit", "credit", "reference"])

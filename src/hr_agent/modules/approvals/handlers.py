@@ -6,6 +6,7 @@ request runs its handler's clean-up. Add a module here when it registers a new r
 from hr_agent.modules.admin import service as _admin  # noqa: F401  role_grant
 from hr_agent.modules.announcements import service as _announcements  # noqa: F401  announcement_publish
 from hr_agent.modules.attendance import home_office as _home_office  # noqa: F401  home_office
+from hr_agent.modules.benefits import plans as _plans  # noqa: F401  benefit_enrolment
 from hr_agent.modules.benefits import service as _benefits  # noqa: F401  claim
 from hr_agent.modules.leave import credits as _leave_credits  # noqa: F401  leave_credit
 from hr_agent.modules.leave import service as _leave  # noqa: F401  leave_request

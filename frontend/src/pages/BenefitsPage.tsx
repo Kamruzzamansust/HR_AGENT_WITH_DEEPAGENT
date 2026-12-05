@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as api from "../api";
 import { approverText, errorText, humanize, isoDay, receiptProblem } from "../format";
-import type { Claim, MyBenefits } from "../types";
+import type { Claim, Dependant, Enrolment, MyBenefits, Nominee, Plan } from "../types";
 
 export const money = (n: number) => n.toLocaleString("en-BD");
 
@@ -15,6 +15,7 @@ export default function BenefitsPage() {
       {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : <>
         <Dependants d={q.data} />
         <Claims d={q.data} />
+        <Plans dependants={q.data.dependants} />
       </>}
       <Loans />
     </div>
@@ -51,6 +52,125 @@ function Dependants({ d }: { d: MyBenefits }) {
               <td><button disabled={remove.isPending} onClick={() => remove.mutate(x.id)}>Remove</button></td></tr>))}</tbody></table>
       )}
     </section>
+  );
+}
+
+/** Why a life plan's nominees would be refused (1 to 5, each named with a whole share 1-100, shares adding up to 100), or null. The server checks again. */
+export function nomineeProblem(rows: Nominee[]): string | null {
+  if (rows.length < 1 || rows.length > 5) return "Name 1 to 5 nominees.";
+  if (rows.some((n) => n.name.trim().length < 2 || n.relation.trim().length < 2 || !Number.isInteger(n.share) || n.share < 1 || n.share > 100))
+    return "Each nominee needs a name, a relation and a whole-number share from 1 to 100.";
+  const total = rows.reduce((t, n) => t + n.share, 0);
+  return total === 100 ? null : `The shares add up to ${total}, not 100.`;
+}
+
+/** What a plan costs or pays a month, as the plan list shows it. */
+export const planTerms = (p: Plan) => p.kind === "allowance" ? `${money(p.allowance)} BDT a month allowance (taxable)`
+  : p.employee_share ? `${money(p.employee_share)} BDT a month per person covered` : "The company pays";
+
+const firstNominee = (): Nominee => ({ name: "", relation: "", share: 100 });
+
+/** Health and life insurance and allowance schemes: join, change cover, leave. Outside the enrolment window a change needs a life event and HR's approval. */
+function Plans({ dependants }: { dependants: Dependant[] }) {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["benefits", "plans", "me"], queryFn: api.myPlans });
+  const refresh = () => qc.invalidateQueries({ queryKey: ["benefits"] });
+  const [planId, setPlanId] = useState("");
+  const [deps, setDeps] = useState<number[]>([]);
+  const [noms, setNoms] = useState<Nominee[]>([firstNominee()]);
+  const [note, setNote] = useState("");
+  const verified = dependants.filter((x) => x.status === "verified");
+  const d = q.data;
+  const plan = d?.plans.find((p) => String(p.id) === planId) ?? d?.plans[0];
+  const current = (id: number) => d?.enrolments.find((e) => e.plan_id === id && e.status === "active");
+  const waiting = (id: number) => d?.enrolments.some((e) => e.plan_id === id && e.status === "pending");
+  const lifeEvent = () => (d?.window ? null : note.trim() || null);
+  const cur = plan ? current(plan.id) : undefined;
+  // "Change cover" starts from the current cover, so submitting it unchanged keeps the dependants and nominees already covered
+  useEffect(() => {
+    setDeps((cur?.dependant_ids ?? []).filter((id) => verified.some((x) => x.id === id)));
+    setNoms(cur?.nominees?.length ? cur.nominees : [firstNominee()]);
+  }, [plan?.id, cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const go = useMutation({
+    mutationFn: () => {
+      const bad = plan?.kind === "life" ? nomineeProblem(noms) : null;
+      if (bad) throw new Error(bad);
+      return api.enrol({ plan_id: plan!.id, dependant_ids: plan!.kind === "health" ? deps : [],
+        nominees: plan!.kind === "life" ? noms.map((n) => ({ ...n, name: n.name.trim(), relation: n.relation.trim() })) : [], life_event: lifeEvent() });
+    },
+    onSuccess: () => { setNote(""); refresh(); },
+    onError: refresh,  // the window may have closed meanwhile: the life-event field then appears
+  });
+  const leave = useMutation({ mutationFn: (id: number) => api.leavePlan(id, lifeEvent()), onSuccess: () => { setNote(""); refresh(); }, onError: refresh });
+  const cancel = useMutation({ mutationFn: api.cancelEnrolment, onSuccess: refresh });
+  if (!d) return q.isError ? <p className="error">{errorText(q.error)}</p> : null;
+  const sent = go.data ?? leave.data, err = go.error ?? leave.error;
+  const setNom = (i: number, v: Partial<Nominee>) => { go.reset(); setNoms(noms.map((n, j) => (j === i ? { ...n, ...v } : n))); };
+  return (
+    <section>
+      <h3>Benefit plans</h3>
+      <p className="muted">{d.window ? <>The enrolment window is open until {d.window.closes_on}: enrol, change or leave a plan at once.</>
+        : <>The enrolment window is closed. To enrol, change cover or leave, say which life event allows it (marriage, a birth, …); the HR manager approves.
+          {d.new_joiner_until && <> As a new joiner you can enrol without one until {d.new_joiner_until}.</>}</>}
+        {" "}Cover starts from the next open payroll month.</p>
+      {d.plans.length === 0 ? <p className="muted">The company offers no benefit plans.</p> : (
+        <>
+          <table className="grid"><thead><tr><th>Plan</th><th>Kind</th><th>Monthly</th><th>About</th><th>You</th></tr></thead>
+            <tbody>{d.plans.map((p) => (
+              <tr key={p.id}><td>{p.name}</td><td>{humanize(p.kind)}</td><td>{planTerms(p)}</td><td>{p.description}</td>
+                <td>{waiting(p.id) ? "Change waiting" : current(p.id) ? "Covered" : ""}</td></tr>))}</tbody></table>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); leave.reset(); go.mutate(); }}>
+            <label>Plan<select value={plan?.id ?? ""} onChange={(e) => { go.reset(); setPlanId(e.target.value); }}>
+              {d.plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+            {plan?.kind === "health" && (
+              <fieldset className="wide"><legend>Dependants to cover (verified only)</legend>
+                {verified.length === 0 ? <p className="muted">None verified: add dependants above and wait for HR to verify them.</p>
+                  : verified.map((x) => <label key={x.id} className="check"><input type="checkbox" checked={deps.includes(x.id)}
+                    onChange={(e) => setDeps(e.target.checked ? [...deps, x.id] : deps.filter((i) => i !== x.id))} /> {x.full_name} ({x.relation})</label>)}
+                {plan.employee_share > 0 && <p className="muted">About {money(plan.employee_share * (1 + deps.length))} BDT a month from your salary.</p>}
+              </fieldset>
+            )}
+            {plan?.kind === "life" && (
+              <fieldset className="wide"><legend>Nominees (shares add up to 100)</legend>
+                {noms.map((n, i) => (
+                  <div key={i} className="form">
+                    <label>Name<input required minLength={2} maxLength={120} value={n.name} onChange={(e) => setNom(i, { name: e.target.value })} /></label>
+                    <label>Relation<input required minLength={2} maxLength={30} value={n.relation} onChange={(e) => setNom(i, { relation: e.target.value })} /></label>
+                    <label>Share (%)<input type="number" required min={1} max={100} step={1} value={n.share || ""} onChange={(e) => setNom(i, { share: Math.trunc(Number(e.target.value)) })} /></label>
+                    {noms.length > 1 && <div className="buttons"><button type="button" onClick={() => setNoms(noms.filter((_, j) => j !== i))}>Remove</button></div>}
+                  </div>))}
+                {noms.length < 5 && <div className="buttons"><button type="button" onClick={() => setNoms([...noms, { name: "", relation: "", share: 0 }])}>Add nominee</button></div>}
+              </fieldset>
+            )}
+            {!d.window && <label className="wide">Life event (needed to enrol, change or leave outside the window)<input maxLength={200} value={note}
+              onChange={(e) => { go.reset(); leave.reset(); setNote(e.target.value); }} placeholder="e.g. Married on 2026-11-20" /></label>}
+            {plan && waiting(plan.id) && <p className="muted wide">A change to this plan is waiting for approval: cancel it below to ask for another.</p>}
+            <div className="buttons"><button className="primary" disabled={go.isPending || !plan || waiting(plan.id)}>{plan && current(plan.id) ? "Change cover" : "Enrol"}</button>
+              {plan && current(plan.id) && <button type="button" disabled={leave.isPending || waiting(plan.id)}
+                onClick={() => { go.reset(); leave.mutate(plan.id); }}>Leave plan</button>}</div>
+            {err && <p className="error wide">{err instanceof api.ApiError ? errorText(err) : err.message}</p>}
+            {sent && <p className="wide" role="status">{sent.approver ? `Sent to ${approverText(sent.approver)}.` : `Done: ${humanize(sent.status)}.`}</p>}
+          </form>
+        </>
+      )}
+      {cancel.isError && <p className="error">{errorText(cancel.error)}</p>}
+      {d.enrolments.length > 0 && <EnrolmentTable rows={d.enrolments} onCancel={(id) => cancel.mutate(id)} busy={cancel.isPending} />}
+    </section>
+  );
+}
+
+/** Enrolments; `onCancel` adds a Cancel button to pending rows (own enrolments only), otherwise an Employee column. */
+export function EnrolmentTable({ rows, onCancel, busy }: { rows: Enrolment[]; onCancel?: (id: number) => void; busy?: boolean }) {
+  return (
+    <table className="grid"><thead><tr>{!onCancel && <th>Employee</th>}<th>Plan</th><th>Kind</th><th>Dependants</th><th>Reason</th><th>Status</th><th>From</th><th>Until</th>
+      <th>Monthly (BDT)</th>{onCancel && <th></th>}</tr></thead>
+      <tbody>{rows.map((e) => (
+        <tr key={e.id}>{!onCancel && <td>{e.employee_code} <span className="muted">{e.employee_name}</span></td>}
+          <td>{e.plan}</td><td>{humanize(e.kind)}</td><td>{e.kind === "health" ? e.dependants : ""}</td><td>{humanize(e.reason)}</td><td>{e.action === "leave" ? `Leave (${humanize(e.status)})` : humanize(e.status)}</td>
+          {e.action === "leave" ? <td colSpan={2}>{e.ends ? `Cover ends after ${e.ends}` : ""}</td>  // a leave row only marks where cover stops
+            : e.starts && e.ends && e.ends < e.starts ? <td colSpan={2} className="muted">Never started</td> : <><td>{e.starts ?? ""}</td><td>{e.ends ?? ""}</td></>}
+          <td>{e.action === "leave" ? "" : e.monthly_allowance ? `+${money(e.monthly_allowance)}` : e.monthly_deduction ? `−${money(e.monthly_deduction)}` : "0"}</td>
+          {onCancel && <td>{e.status === "pending" && <button disabled={busy} onClick={() => onCancel(e.id)}>Cancel</button>}</td>}</tr>))}</tbody></table>
   );
 }
 

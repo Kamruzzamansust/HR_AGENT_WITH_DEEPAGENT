@@ -106,3 +106,104 @@ class LoanSent(BaseModel):
     status: str
     instalment: int
     approver: str
+
+
+class PlanIn(BaseModel):
+    name: str = Field(min_length=3, max_length=80)
+    kind: str = Field(pattern="^(health|life|allowance)$")
+    employee_share: int = Field(default=0, ge=0, le=1_000_000)
+    allowance: int = Field(default=0, ge=0, le=1_000_000)
+    description: str = Field(default="", max_length=300)
+
+
+class PlanOut(BaseModel):
+    id: int
+    name: str
+    kind: str
+    employee_share: int
+    allowance: int
+    description: str
+    active: bool
+
+
+class WindowIn(BaseModel):
+    opens_on: date
+    closes_on: date
+
+
+class WindowOut(BaseModel):
+    id: int
+    opens_on: str
+    closes_on: str
+    open_now: bool
+
+
+class Nominee(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    relation: str = Field(min_length=2, max_length=30)
+    share: int = Field(ge=1, le=100)
+
+
+class EnrolIn(BaseModel):
+    plan_id: int
+    dependant_ids: list[int] = Field(default_factory=list, max_length=20)
+    nominees: list[Nominee] = Field(default_factory=list, max_length=5)
+    life_event: str | None = Field(default=None, max_length=200)
+
+
+class LeavePlanIn(BaseModel):
+    plan_id: int
+    life_event: str | None = Field(default=None, max_length=200)
+
+
+class EnrolmentOut(BaseModel):
+    id: int
+    plan_id: int
+    plan: str
+    kind: str
+    action: str  # join | leave (a leave row ends cover and costs nothing)
+    dependants: int
+    reason: str
+    status: str
+    starts: str | None
+    ends: str | None
+    monthly_deduction: int
+    monthly_allowance: int
+    employee_code: str
+    employee_name: str
+    dependant_ids: list[int] | None = None
+    nominees: list[dict] | None = None
+
+
+class EnrolmentSent(BaseModel):
+    enrolment_id: int
+    status: str
+    approval_id: int | None
+    approver: str | None
+
+
+class MyPlans(BaseModel):
+    window: dict[str, str] | None
+    new_joiner_until: str | None
+    plans: list[PlanOut]
+    enrolments: list[EnrolmentOut]
+
+
+class ProvisionPerson(BaseModel):
+    employee_code: str
+    employee_name: str
+    years: int
+    base: int
+    amount: int
+    previous: int
+    change: int
+
+
+class Provision(BaseModel):
+    period: str
+    as_of: str
+    liability: int
+    previous: int
+    movement: int
+    people: list[ProvisionPerson]
+    note: str

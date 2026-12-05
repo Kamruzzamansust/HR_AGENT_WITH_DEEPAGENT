@@ -8,7 +8,7 @@ from hr_agent.modules.approvals.models import ApprovalRequest  # noqa: F401
 from hr_agent.modules.assets.models import Asset, AssetAssignment  # noqa: F401
 from hr_agent.modules.attendance.models import AttendanceRecord, HomeOfficePolicy, HomeOfficeRequest, Roster  # noqa: F401
 from hr_agent.modules.audit.models import AuditEvent  # noqa: F401
-from hr_agent.modules.benefits.models import Claim, Dependant  # noqa: F401
+from hr_agent.modules.benefits.models import BenefitEnrolment, BenefitPlan, BenefitWindow, Claim, Dependant  # noqa: F401
 from hr_agent.modules.employees.models import AppUser, Assignment, Department, Designation, Employee, EmployeeDocument, EmploymentHistory, Holiday, Shift  # noqa: F401
 from hr_agent.modules.feedback.models import Feedback, FeedbackReceipt  # noqa: F401
 from hr_agent.modules.grievances.models import Grievance, GrievanceNote  # noqa: F401
@@ -20,6 +20,7 @@ from hr_agent.modules.monitoring.models import MonitorFinding, MonitorRun  # noq
 from hr_agent.modules.notifications.models import Notification  # noqa: F401
 from hr_agent.modules.payroll.models import (  # noqa: F401
     FinalSettlement,
+    GratuityPosting,
     Loan,
     PaymentDetail,
     PaymentFile,

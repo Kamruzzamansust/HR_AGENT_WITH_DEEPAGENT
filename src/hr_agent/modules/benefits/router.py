@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from hr_agent.agents.context import HRRequestContext
 from hr_agent.api.deps import current_ctx, read_capped
 from hr_agent.core import storage
-from hr_agent.modules.benefits import service
+from hr_agent.modules.benefits import plans, service
 from hr_agent.modules.benefits.schemas import (
     ClaimIn,
     ClaimOut,
@@ -14,14 +14,24 @@ from hr_agent.modules.benefits.schemas import (
     DependantIn,
     DependantOut,
     DependantPending,
+    EnrolIn,
+    EnrolmentOut,
+    EnrolmentSent,
+    LeavePlanIn,
     LoanIn,
     LoanOut,
     LoanSent,
     MyBenefits,
     MyLoans,
+    MyPlans,
+    PlanIn,
+    PlanOut,
+    Provision,
     VerifyIn,
+    WindowIn,
+    WindowOut,
 )
-from hr_agent.modules.payroll import loans
+from hr_agent.modules.payroll import gratuity, loans
 
 router = APIRouter(prefix="/api/v1", tags=["benefits"])
 MEDIA = {"pdf": "application/pdf", "png": "image/png", "jpg": "image/jpeg"}
@@ -98,3 +108,65 @@ async def cancel_loan(loan_id: int, ctx: HRRequestContext = Depends(current_ctx)
 @router.get("/loans", response_model=list[LoanOut])
 async def list_loans(ctx: HRRequestContext = Depends(current_ctx)):
     return await loans.listing(ctx)
+
+
+@router.get("/benefits/plans/me", response_model=MyPlans)
+async def my_plans(ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.mine(ctx)
+
+
+@router.get("/benefits/plans", response_model=list[PlanOut])
+async def all_plans(ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.plans(ctx)
+
+
+@router.post("/benefits/plans", response_model=PlanOut, status_code=201)
+async def add_plan(body: PlanIn, ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.add_plan(ctx, body.name, body.kind, body.employee_share, body.allowance, body.description)
+
+
+@router.post("/benefits/plans/{plan_id}/close")
+async def close_plan(plan_id: int, ctx: HRRequestContext = Depends(current_ctx)) -> dict:
+    return await plans.close_plan(ctx, plan_id)
+
+
+@router.post("/benefits/windows", status_code=201)
+async def open_window(body: WindowIn, ctx: HRRequestContext = Depends(current_ctx)) -> dict:
+    return await plans.open_window(ctx, body.opens_on, body.closes_on)
+
+
+@router.get("/benefits/windows", response_model=list[WindowOut])
+async def windows(ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.windows(ctx)
+
+
+@router.post("/benefits/windows/{window_id}/close", response_model=WindowOut)
+async def close_window(window_id: int, ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.close_window(ctx, window_id)
+
+
+@router.post("/benefits/enrolments", response_model=EnrolmentSent, status_code=201)
+async def enrol(body: EnrolIn, ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.enrol(ctx, body.plan_id, body.dependant_ids, [n.model_dump() for n in body.nominees], body.life_event)
+
+
+@router.post("/benefits/enrolments/leave", response_model=EnrolmentSent, status_code=201)
+async def leave_plan(body: LeavePlanIn, ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.leave_plan(ctx, body.plan_id, body.life_event)
+
+
+@router.post("/benefits/enrolments/{enrolment_id}/cancel")
+async def cancel_enrolment(enrolment_id: int, ctx: HRRequestContext = Depends(current_ctx)) -> dict:
+    return await plans.cancel(ctx, enrolment_id)
+
+
+@router.get("/benefits/enrolments", response_model=list[EnrolmentOut])
+async def enrolments(plan_id: int | None = None, ctx: HRRequestContext = Depends(current_ctx)):
+    return await plans.listing(ctx, plan_id)
+
+
+@router.get("/payroll/gratuity-provision", response_model=Provision)
+async def gratuity_provision(year: int, month: int, response: Response, ctx: HRRequestContext = Depends(current_ctx)):
+    """Read-only: what everyone employed at the month end would be owed in gratuity, against the month before."""
+    response.headers.update({"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+    return await gratuity.provision(ctx, year, month)

@@ -24,6 +24,7 @@ from hr_agent.agents.context import HRRequestContext
 from hr_agent.core import clock, db, rbac
 from hr_agent.core.errors import Invalid, NotFound
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.benefits import plans
 from hr_agent.modules.payroll import policy, rules
 
 CATEGORIES = ("general", "female_or_senior", "disabled", "third_gender", "freedom_fighter")
@@ -232,12 +233,16 @@ async def my_projection(ctx: HRRequestContext) -> dict:
         _, pol = await policy.current(s)
         prof = (await s.execute(text("select category, parent_of_disabled, declared_investment from hr.tax_profiles where employee_id=:i and tax_year=:y"),
                                 {"i": ctx.employee_id, "y": code})).first() or (None, False, 0)
-    after = (last_y, last_m) if n else (0, 0)
-    remaining = len([x for x in employed_months(months, e[0], e[1]) if x > after])  # months still to be paid; a missed past month is not income
+        after = (last_y, last_m) if n else (0, 0)
+        left = [x for x in employed_months(months, e[0], e[1]) if x > after]  # months still to be paid; a missed past month is not income
+        allowance = 0  # a benefit allowance is taxable: each month still to be paid carries what its enrolments pay, as its run will
+        for y, m in left:
+            allowance += sum(a for k, a in (await plans.month_lines(s, y, m, [ctx.employee_id])).get(ctx.employee_id, []) if k == "benefit_allowance")
+    remaining = len(left)
     pf = pol.provident_fund
     employer_pf = rules.percent_of(policy.base_amount(gross, pf.base, pol.salary_structure), pf.employer_percent) \
         if r.employer_pf_taxable and pf.enabled and (pf.members == "all" or e[4] != "probation") else 0
-    projected = paid_income + (gross + employer_pf) * remaining
+    projected = paid_income + (gross + employer_pf) * remaining + allowance
     cat = category_of(prof[0], e[2], e[3], _year_end(months), r.senior_age)
     out = annual(r, projected, cat, prof[1], prof[2])
     return {"tax_year": code, "available": True, "category": cat, "declared_investment": prof[2], **out, "deducted_so_far": paid_tax,

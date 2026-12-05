@@ -2,17 +2,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import { errorText, humanize } from "../format";
-import type { FileColumn, FileField, JournalAccount, PayBase, PayPolicy as Policy, Separation } from "../types";
+import type { FileColumn, FileField, GratuityTier, JournalAccount, PayBase, PayPolicy as Policy, Separation } from "../types";
 
 export const SEPARATIONS: Separation[] = ["resignation", "termination", "dismissal", "retirement", "death", "contract_end"];
 const RATINGS = ["5", "4", "3", "2", "1"] as const;
 const FIELDS: FileField[] = ["routing_number", "account_number", "account_name", "wallet_provider", "wallet_number", "amount", "reference", "employee_code"];
 const ACCOUNTS: [JournalAccount, string][] = [["salary_expense", "Salaries (expense)"], ["employer_pf_expense", "Company's provident fund share (expense)"],
   ["net_pay_payable", "Net salary payable"], ["tax_payable", "Tax deducted payable"], ["pf_payable", "Provident fund payable"], ["other_deductions", "Recoveries and other deductions"],
-  ["reimbursement_expense", "Claims reimbursed (expense)"], ["staff_loans_receivable", "Staff loans (receivable)"]];
-// Policies saved before claims and loans existed lack these sections.
+  ["reimbursement_expense", "Claims reimbursed (expense)"], ["staff_loans_receivable", "Staff loans (receivable)"],
+  ["benefit_premiums_payable", "Insurance premiums deducted, owed to the insurer"], ["gratuity_expense", "Gratuity provision (expense)"], ["gratuity_liability", "Gratuity provision (liability)"]];
+// Policies saved before claims, loans and benefit plans existed lack these sections.
 const withDefaults = (p: Policy): Policy => ({ ...p,
-  journal_accounts: { reimbursement_expense: "5120", staff_loans_receivable: "1150", ...(p.journal_accounts as Partial<Record<JournalAccount, string>>) } as Record<JournalAccount, string>,
+  journal_accounts: { reimbursement_expense: "5120", staff_loans_receivable: "1150",
+    benefit_premiums_payable: "2140", gratuity_expense: "5130", gratuity_liability: "2150", ...(p.journal_accounts as Partial<Record<JournalAccount, string>>) } as Record<JournalAccount, string>,
   claims: p.claims ?? { enabled: false, hr_approval_above: 5000, expense_max_per_claim: 20000, medical_yearly_cap: 30000, claim_within_days: 60 },
   loans: p.loans ?? { enabled: false, max_multiple_of_basic: 3, max_months: 12, max_instalment_percent_of_gross: 25 } });
 type Section = "salary_structure" | "provident_fund" | "gratuity" | "festival_bonus" | "performance_bonus" | "profit_bonus";
@@ -93,18 +95,32 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
             <label>From (years of service)<input type="number" min={0} max={10} value={g.min_service_years} onChange={(e) => set("gratuity", { min_service_years: num(e.target.value) })} /></label>
             <label>A part year counts as a year after (months; empty = never)<input type="number" min={1} max={11} value={g.count_part_year_over_months ?? ""}
               onChange={(e) => set("gratuity", { count_part_year_over_months: e.target.value ? num(e.target.value) : null })} /></label>
-            <fieldset className="wide"><legend>Months of the base per year of service (the tier reached applies to every year)</legend>
-              {g.tiers.map((t, i) => (
-                <span key={i} className="row">
-                  <label>From year<input type="number" min={0} max={40} value={t.from_years} onChange={(e) => set("gratuity", { tiers: g.tiers.map((x, j) => j === i ? { ...x, from_years: num(e.target.value) } : x) })} /></label>
-                  <label>Months a year<input type="number" min={0.5} max={6} step={0.5} value={t.months_per_year} onChange={(e) => set("gratuity", { tiers: g.tiers.map((x, j) => j === i ? { ...x, months_per_year: num(e.target.value) } : x) })} /></label>
-                  {g.tiers.length > 1 && <button type="button" onClick={() => set("gratuity", { tiers: g.tiers.filter((_, j) => j !== i) })}>Remove</button>}
-                </span>))}
-              {g.tiers.length < 5 && <button type="button" onClick={() => set("gratuity", { tiers: [...g.tiers, { from_years: (g.tiers.at(-1)?.from_years ?? 0) + 5, months_per_year: 1.5 }] })}>Add tier</button>}
+            <fieldset className="wide"><legend>Days of the base per year of service (30 days = one month; the tier reached applies to every year)</legend>
+              <Tiers tiers={g.tiers} onChange={(tiers) => set("gratuity", { tiers })} />
+            </fieldset>
+            <fieldset className="wide"><legend>Own scale by how the person leaves (otherwise the scale above)</legend>
+              {SEPARATIONS.filter((s) => !g.not_for.includes(s)).map((s) => {
+                const own = g.by_separation?.[s];
+                const put = (v: GratuityTier[] | undefined) => {
+                  const next = { ...(g.by_separation ?? {}) };
+                  if (v) next[s] = v; else delete next[s];
+                  set("gratuity", { by_separation: next });
+                };
+                return (
+                  <div key={s}>
+                    <label className="check"><input type="checkbox" checked={!!own} onChange={(e) => put(e.target.checked ? g.tiers.map((t) => ({ ...t })) : undefined)} /> {humanize(s)}</label>
+                    {own && <Tiers tiers={own} onChange={put} />}
+                  </div>
+                );
+              })}
             </fieldset>
             <fieldset><legend>Not paid on</legend>{SEPARATIONS.map((s) => (
               <label key={s} className="check"><input type="checkbox" checked={g.not_for.includes(s)}
-                onChange={(e) => set("gratuity", { not_for: e.target.checked ? [...g.not_for, s] : g.not_for.filter((x) => x !== s) })} /> {humanize(s)}</label>))}
+                onChange={(e) => {
+                  const own = { ...(g.by_separation ?? {}) };
+                  if (e.target.checked) delete own[s];  // nothing is paid on it: its own scale would be dead, hidden config
+                  set("gratuity", { not_for: e.target.checked ? [...g.not_for, s] : g.not_for.filter((x) => x !== s), by_separation: own });
+                }} /> {humanize(s)}</label>))}
             </fieldset>
           </>}
         </fieldset>
@@ -238,5 +254,23 @@ export default function PayPolicy({ canEdit }: { canEdit: boolean }) {
         {save.isSuccess && <p className="wide" role="status">{save.data.changed ? `Saved as version ${save.data.version}.` : "No change."}</p>}
       </form>
     </section>
+  );
+}
+
+/** Gratuity tiers edited in days a year (stored as months of 30 days, so 14 days keeps its exact value). */
+function Tiers({ tiers, onChange }: { tiers: GratuityTier[]; onChange: (t: GratuityTier[]) => void }) {
+  const num = (v: string) => Number(v) || 0;
+  const at = (i: number, v: Partial<GratuityTier>) => onChange(tiers.map((x, j) => (j === i ? { ...x, ...v } : x)));
+  return (
+    <>
+      {tiers.map((t, i) => (
+        <span key={i} className="row">
+          <label>From year<input type="number" min={0} max={40} value={t.from_years} onChange={(e) => at(i, { from_years: num(e.target.value) })} /></label>
+          <label>Days a year<input type="number" min={0.5} max={180} step="any" value={Math.round(t.months_per_year * 30 * 100) / 100}
+            onChange={(e) => at(i, { months_per_year: num(e.target.value) / 30 })} /></label>
+          {tiers.length > 1 && <button type="button" onClick={() => onChange(tiers.filter((_, j) => j !== i))}>Remove</button>}
+        </span>))}
+      {tiers.length < 5 && <button type="button" onClick={() => onChange([...tiers, { from_years: (tiers.at(-1)?.from_years ?? 0) + 5, months_per_year: 1.5 }])}>Add tier</button>}
+    </>
   );
 }

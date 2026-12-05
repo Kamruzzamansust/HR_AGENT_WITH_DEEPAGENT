@@ -28,3 +28,16 @@ Pending test (2026-12-01): voice and AI interview, end to end in the browser
 
 
 Careers notice: the privacy text says "48 hours" in the page itself. If you change CAREERS_CONFIRM_HOURS, update that text too.
+
+
+
+in s3 
+
+Not done yet:
+
+Benefit plans and enrolment windows (insurance and allowance schemes).
+The monthly gratuity provision.
+Paying off a loan early or changing its schedule; payroll would correct it with an adjustment.
+The assistant has no tools for claims or loans.
+I haven't checked the new screens in a browser.
+Nothing is committed.

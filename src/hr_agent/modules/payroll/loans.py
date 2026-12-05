@@ -44,7 +44,7 @@ async def _gross(s: AsyncSession, eid: int) -> int | None:
 _DEDUCTED = (
     "exists (select 1 from hr.payroll_runs r join hr.payroll_records pr on pr.run_id=r.id and pr.employee_id=a.employee_id "
     "        where r.year=a.year and r.month=a.month and r.status='handed_to_finance') "
-    "or exists (select 1 from hr.final_settlements f where f.employee_id=a.employee_id and f.status='approved' "
+    "or exists (select 1 from hr.final_settlements f where f.employee_id=a.employee_id and f.status='approved' and f.created_at >= a.created_at "  # this loan's
     "        and a.year * 12 + a.month >= extract(year from f.last_working_day) * 12 + extract(month from f.last_working_day) "
     "           + case when extract(day from f.last_working_day + 1) = 1 then 1 else 0 end)")
 
@@ -54,14 +54,14 @@ async def _rows(s: AsyncSession, where: str, p: dict) -> list[dict]:
         "select l.id, e.code, e.full_name, l.amount, l.months, l.instalment, l.reason, l.status, l.first_year, l.first_month, l.created_at, "
         "(select coalesce(sum(a.amount),0)::int from hr.payroll_adjustments a where a.approval_id=l.approval_id and a.kind='loan_recovery' "
         " and a.status='approved' and (" + _DEDUCTED + ")), "
-        "exists (select 1 from hr.final_settlements f where f.employee_id=l.employee_id and f.status='approved') "
+        "exists (select 1 from hr.final_settlements f where f.employee_id=l.employee_id and f.status='approved' and f.created_at >= l.created_at) "
         "from hr.loans l join hr.employees e on e.id=l.employee_id " + where + " order by l.created_at desc, l.id desc limit 200"), p)).all()
     out = []
     for r in rows:
         repaid, done = int(r[11]), r[7] == "approved" and int(r[11]) >= r[3]
         out.append({"id": r[0], "employee_code": r[1], "employee_name": r[2], "amount": r[3], "months": r[4], "instalment": r[5], "reason": r[6],
                     "status": ("settled" if r[12] else "repaid") if done else r[7], "paid_with": f"{r[8]}-{r[9]:02d}" if r[8] else None,
-                    "created_at": r[10].isoformat(), "repaid": repaid, "remaining": r[3] - repaid if r[7] == "approved" else 0})
+                    "created_at": r[10].isoformat(), "repaid": repaid, "remaining": max(r[3] - repaid, 0) if r[7] == "approved" else 0})
     return out
 
 
@@ -163,7 +163,8 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
         raise NotAllowed("You cannot approve your own loan.")
     # employee row locked like settlement.propose does, so a settlement and this approval cannot pass each other
     leaving = (await s.execute(text("select exit_date from hr.employees where id=:i for update"), {"i": eid})).scalar()
-    if leaving or (await s.execute(text("select 1 from hr.final_settlements where employee_id=:e and status in ('pending','approved')"), {"e": eid})).first():
+    if leaving or (await s.execute(text("select 1 from hr.final_settlements f where f.employee_id=:e and f.status in ('pending','approved') "
+                                        "and f.last_working_day >= (select x.join_date from hr.employees x where x.id=f.employee_id)"), {"e": eid})).first():  # this employment's (a re-hire's old one does not count)
         raise Conflict("This person is leaving or their final settlement is prepared; reject the loan.")
     y, m = await adjustments.next_open_month(s)
     lid, now = req.payload["loan_id"], clock.now()

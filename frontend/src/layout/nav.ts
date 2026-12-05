@@ -22,7 +22,7 @@ const ROUTES: [string, string | null, string | string[] | null][] = [
   ["/leave-adjustments", "Leave adjustments", "leave.adjust"],
   ["/payslips", "My payslips", "payroll.read_self"],
   ["/benefits", "Benefits", "benefits.self"],
-  ["/benefits-admin", "Claims and loans", "benefits.manage"],
+  ["/benefits-admin", "Claims, loans and plans", "benefits.manage"],
   ["/payroll", "Payroll", ["payroll.preview", "payroll.summary"]],
   ["/recruitment", "Recruitment", ["recruit.read_all", "recruit.read_assigned"]],
   ["/recruitment/:code", null, ["recruit.read_all", "recruit.read_assigned"]],

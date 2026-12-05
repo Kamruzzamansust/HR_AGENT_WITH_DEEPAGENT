@@ -30,7 +30,9 @@ KINDS = EARNINGS + DEDUCTIONS  # what the payroll officer may ask for
 # written only by their own approved workflows (claims, loans), never asked for here; not taxable income
 SYSTEM_EARNINGS = rules.NON_TAXABLE
 SYSTEM_DEDUCTIONS = ("loan_recovery",)
-ALL_DEDUCTIONS = DEDUCTIONS + SYSTEM_DEDUCTIONS
+# worked out each month from benefit enrolments (`benefits/plans.py`), never stored as adjustments: premium share deducted, allowance paid (taxable)
+BENEFIT_DEDUCTIONS = ("benefit_premium",)
+ALL_DEDUCTIONS = DEDUCTIONS + SYSTEM_DEDUCTIONS + BENEFIT_DEDUCTIONS
 NON_TAXABLE = SYSTEM_EARNINGS
 GATED = ("festival_bonus", "performance_bonus", "profit_bonus", "leave_encashment")  # only when the pay policy offers them
 ALWAYS_APPROVED_BY_HR = ("leave_encashment",)  # the HR manager decides these whatever the amount

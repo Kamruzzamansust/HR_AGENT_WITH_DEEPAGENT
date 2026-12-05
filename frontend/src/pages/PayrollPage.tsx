@@ -41,6 +41,7 @@ export default function PayrollPage({ user }: { user: Me }) {
         <>
           <label className="inline">Month<input type="month" value={period} onChange={(e) => e.target.value && setPeriod(e.target.value)} /></label>
           <Month key={period} year={year} month={month} status={runs.data?.find((r) => r.period === period)?.status} encash={!!pol.data?.policy.leave_encashment?.enabled} />
+          {pol.data?.policy.gratuity.enabled && <GratuityProvision year={year} month={month} />}
           <Settlements />
           {user.permissions.includes("payment.details") && <PaymentLookup self={user.employee_code} />}
           <StatutoryReports />
@@ -80,7 +81,8 @@ function Month({ year, month, status, encash }: { year: number; month: number; s
             <li className="card"><span className="card-value">{money(p.total_net)}</span><span>Net</span></li>
           </ul>
           {p.stored_run && <p>Stored run: {p.stored_run.records} records, {p.stored_run.matches} match the calculation, {p.stored_run.employees_with_differences} differ.</p>}
-          {p.left_out.length > 0 && <p className="muted">Paid by hand (joined or left mid-month): {p.left_out.map((x) => x.employee_code).join(", ")}</p>}
+          {p.left_out.length > 0 && <p className="muted">Paid by hand (joined or left mid-month): {p.left_out.map((x) => x.employee_code + (x.benefit_lines?.length
+            ? ` (benefit plans: ${x.benefit_lines.map((b) => `${b.kind === "benefit_allowance" ? "+" : "−"}${money(b.amount)}`).join(", ")})` : "")).join(", ")}</p>}
         </>
       )}
       {diffs.data && diffs.data.count > 0 && (
@@ -120,6 +122,33 @@ function PaymentLookup({ self }: { self?: string | null }) {
         <div className="buttons"><button>Look up</button></div>
       </form>
       {code && <PaymentDetailsSection key={code} code={code} self={code === self} />}
+    </section>
+  );
+}
+
+/** Read-only: what everyone employed at the month end would be owed in gratuity, against the month before. The journal posts the movement. */
+function GratuityProvision({ year, month }: { year: number; month: number }) {
+  const q = useQuery({ queryKey: ["payroll", "gratuity", year, month], queryFn: () => api.gratuityProvision(year, month) });
+  const p = q.data;
+  return (
+    <section>
+      <h3>Gratuity provision {p && <span className="muted">· as of {p.as_of}</span>}</h3>
+      {q.isPending ? <p className="muted">Calculating…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : p && (
+        <>
+          <ul className="cards">
+            <li className="card"><span className="card-value">{money(p.liability)}</span><span>Liability at the month end</span></li>
+            <li className="card"><span className="card-value">{money(p.previous)}</span><span>Previous month end</span></li>
+            <li className="card"><span className="card-value">{money(p.movement)}</span><span>Movement</span></li>
+          </ul>
+          {p.people.length > 0 && (
+            <table className="grid"><thead><tr><th>Employee</th><th>Years</th><th>Base</th><th>Provision</th><th>Previous</th><th>Change</th></tr></thead>
+              <tbody>{p.people.map((x) => (
+                <tr key={x.employee_code}><td>{x.employee_code} <span className="muted">{x.employee_name}</span></td><td>{x.years}</td><td>{money(x.base)}</td>
+                  <td>{money(x.amount)}</td><td>{money(x.previous)}</td><td>{money(x.change)}</td></tr>))}</tbody></table>
+          )}
+          <p className="muted">{p.note}</p>
+        </>
+      )}
     </section>
   );
 }

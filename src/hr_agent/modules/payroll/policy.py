@@ -5,8 +5,11 @@ to many), so every formula is data: a base (basic or gross) and an amount in mon
   house rent as a percent of basic (basic = (gross - fixed allowances) / (1 + house rent %), the minimum-wage style).
 - Provident fund: a percent of the base deducted each month, and the company's share. A leaver takes their own share (and its returns),
   and the company's share once they have served the vesting years. Yearly fund returns are credited in `fund.py`.
-- Gratuity: paid at exit, months of the last base per completed year; the tier the person reaches applies to all their years (for example
-  1 month a year, 1.5 from 10 years). A part year longer than `count_part_year_over_months` counts as a year.
+- Gratuity: paid at exit, months of the last base per completed year (a month is 30 days, so 30 days = 1, 45 days = 1.5, 14 days = 14/30);
+  the tier the person reaches applies to all their years (for example 1 month a year, 1.5 from 10 years). A part year longer than
+  `count_part_year_over_months` counts as a year. `by_separation` gives a separation type its own scale (for example resignation: nothing
+  under 5 years, 14 days a year from 5, 30 days from 10); other types use `tiers`, and `not_for` types get nothing. The monthly provision
+  uses `tiers` (people assumed to leave normally).
 - Festival, performance and profit bonus: months of the base (performance by final review rating); profit bonus may instead share a pool
   equally. The payroll screen works the amounts out and sends them as an adjustment request.
 - Separation pay: months of the base by how the person left (for example 2 months for a termination).
@@ -68,6 +71,10 @@ class Gratuity(BaseModel):
     min_service_years: int = Field(1, ge=0, le=10)
     count_part_year_over_months: int | None = Field(None, ge=1, le=11)  # e.g. 6: a part year longer than 6 months counts as a year
     not_for: list[Literal[SEPARATIONS]] = ["dismissal"]  # type: ignore[valid-type]
+    by_separation: dict[Literal[SEPARATIONS], list[GratuityTier]] = {}  # type: ignore[valid-type]  # a type's own scale; others use `tiers`
+
+    def tiers_for(self, separation: str | None) -> list[GratuityTier]:
+        return self.by_separation.get(separation) or self.tiers
 
 
 class FestivalBonus(BaseModel):
@@ -132,6 +139,9 @@ class JournalAccounts(BaseModel):
     other_deductions: str = Field("2130", min_length=1, max_length=20)
     reimbursement_expense: str = Field("5120", min_length=1, max_length=20)  # expense and medical claims
     staff_loans_receivable: str = Field("1150", min_length=1, max_length=20)  # loans paid out less instalments recovered
+    benefit_premiums_payable: str = Field("2140", min_length=1, max_length=20)  # employees' share of insurance premiums, owed to the insurer
+    gratuity_expense: str = Field("5130", min_length=1, max_length=20)  # the month's change in the gratuity provision
+    gratuity_liability: str = Field("2150", min_length=1, max_length=20)
 
 
 class Wppf(BaseModel):
@@ -219,8 +229,9 @@ class Policy(BaseModel):
     def _check(self):
         if any(not 0 <= v <= 24 for v in self.separation_pay_months.values()):
             raise ValueError("Separation pay is 0 to 24 months.")
-        if len({t.from_years for t in self.gratuity.tiers}) != len(self.gratuity.tiers):
-            raise ValueError("Each gratuity tier starts at a different number of years.")
+        for scale in (self.gratuity.tiers, *self.gratuity.by_separation.values()):
+            if not 1 <= len(scale) <= 5 or len({t.from_years for t in scale}) != len(scale):
+                raise ValueError("A gratuity scale has 1 to 5 tiers, each starting at a different number of years.")
         return self
 
 
