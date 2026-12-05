@@ -159,6 +159,36 @@ async def withdraw(ctx: HRRequestContext, tid: int) -> dict:
     return {"id": tid, "status": "withdrawn"}
 
 
+async def from_discipline(s: AsyncSession, ctx: HRRequestContext, employee_id: int, case_id: int, last_working_day: date) -> tuple[int, int]:
+    """A dismissal decided in a disciplinary case (`modules/discipline`). The case was the review, so the request goes straight to another
+    HR manager to approve (never the decider or the person). Details name only the case: the file stays in the case."""
+    code = (await s.execute(text("select code from hr.employees where id=:i"), {"i": employee_id})).scalar_one()
+    emp = await lifecycle._employee(s, code, lock=True)
+    if emp["status"] not in ("active", "probation"):
+        raise Invalid(f"{emp['code']} is '{emp['status']}', not an active employee.")
+    today = clock.today()
+    if not today - timedelta(days=MAX_BACKDATE_DAYS) <= last_working_day <= today + timedelta(days=MAX_LEAD_DAYS) or last_working_day < emp["join_date"]:
+        raise Invalid(f"The last working day must be within {MAX_BACKDATE_DAYS} days before and {MAX_LEAD_DAYS} days after today, and after the join date.")
+    if (await s.execute(text("select 1 from hr.terminations where employee_id=:e and status in ('requested','forwarded')"), {"e": emp["id"]})).first():
+        raise Conflict(f"{emp['code']} already has an open termination request.")
+    approver = (await s.execute(text(
+        "select u.employee_id from hr.users u join hr.employees e on e.id=u.employee_id where u.role='hr_manager' and u.is_active "
+        "and e.status in ('active','probation') and u.employee_id <> all(:x) order by u.employee_id limit 1"), {"x": [emp["id"], ctx.employee_id]})).scalar()
+    if approver is None:
+        raise Invalid("No other HR manager can approve the dismissal; escalate it outside the system.")
+    now = clock.now()
+    tid = (await s.execute(text(
+        "insert into hr.terminations (employee_id, requested_by_id, reason, details, last_working_day, notice, status, hr_note, reviewed_by_id, created_at, updated_at) "
+        "values (:e,:r,'misconduct',:d,:l,'worked','forwarded',:n,:r,:now,:now) returning id"),
+        {"e": emp["id"], "r": ctx.employee_id, "d": f"Dismissal decided in disciplinary case {case_id} after the enquiry.", "l": last_working_day,
+         "n": "From a disciplinary case: the file is with the HR managers.", "now": now})).scalar_one()
+    req = await approvals.create(s, type_="termination", payload={"termination_id": tid, "employee_code": emp["code"], "reason": "misconduct"},
+                                 requested_by_id=ctx.employee_id, required_role="hr_manager", approver_id=approver)
+    await s.execute(text("update hr.terminations set approval_id=:a where id=:i"), {"a": req.id, "i": tid})
+    s.add(_audit(ctx, "lifecycle.termination_forwarded", emp["code"], {"termination_id": tid, "approval_id": req.id, "case_id": case_id}))
+    return tid, req.id
+
+
 # ---- approval-engine handlers ---------------------------------------------------------------------------------------------------------
 async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
     tid = req.payload["termination_id"]
@@ -166,6 +196,8 @@ async def _on_approved(s: AsyncSession, req, approver_id: int) -> None:
                          {"i": tid})).mappings().one()
     if t["status"] != "forwarded":
         raise Conflict(f"This termination request is {t['status']}; nothing to approve.")
+    if (await s.execute(text("select 1 from hr.disciplinary_cases where termination_id=:t and status='appealed'"), {"t": tid})).first():
+        raise Conflict("The dismissal is under appeal; wait for the appeal decision.")
     if approver_id in (t["employee_id"], t["requested_by_id"]):
         raise NotAllowed("Neither the person nor the requester decides this termination.")
     emp = await lifecycle._employee(s, req.payload["employee_code"], lock=True)

@@ -8,6 +8,12 @@ export const errorText = (e: unknown) => (e instanceof ApiError ? e.message : "S
 /** YYYY-MM-DD in the browser's local time (not UTC), for date inputs. */
 export const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
+/** "2026-12-05T14:30:00" -> "2026-12-05 14:30"; empty for no value. */
+export const when = (iso?: string | null) => iso?.replace("T", " ").slice(0, 16) ?? "";
+
+/** A signature's kind for people: a "charge" signature is the receipt of a show-cause notice. */
+export const kindLabel = (kind: string) => (kind === "charge" ? "Notice receipt" : humanize(kind));
+
 /** One CSV cell. A leading =, +, -, @, tab or CR is prefixed with ' so a spreadsheet shows it as text instead of running it as a formula. */
 export function csvCell(v: unknown): string {
   let s = v == null ? "" : String(v);

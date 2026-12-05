@@ -32,10 +32,12 @@ class RagDocument(Base):
     indexing_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # a job stuck past the timeout is marked failed (tasks.py)
     supersedes_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("rag.documents.id", ondelete="SET NULL"))  # retired when this one is indexed
     requires_ack: Mapped[bool] = mapped_column(Boolean, server_default="false")  # everyone who may read it must confirm they have read this version
+    ack_due_on: Mapped[date | None] = mapped_column(Date)  # reminders before it, the line manager told the day after
+    ack_signature: Mapped[bool] = mapped_column(Boolean, server_default="false")  # confirm by e-signature (typed name + one-time code), not a click
 
 
 class PolicyAck(Base):
-    """One person confirmed reading one version of a policy. Not an e-signature (stage 2)."""
+    """One person confirmed reading one version of a policy (a click, or an e-signature in `hr.signature_requests` when the policy asks for one)."""
     __tablename__ = "policy_acks"
     __table_args__ = (UniqueConstraint("document_id", "employee_id"), {"schema": "hr"})
     id: Mapped[int] = mapped_column(primary_key=True)

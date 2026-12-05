@@ -125,7 +125,9 @@ async def decide(ctx: HRRequestContext, approval_id: int, decision: str, reason:
     return status
 
 
-AGENT_HIDDEN = {"candidate_name", "email_draft", "offer_terms", "claim_details", "loan_terms", "enrolment_details"}  # shown to the human approver, never to the assistant/LLM provider (offer_terms: pay; claim_details: what was bought, for whom: may be health data; loan_terms: pay; enrolment_details: life events, family)
+AGENT_HIDDEN = {"candidate_name", "email_draft", "offer_terms", "claim_details", "loan_terms", "enrolment_details", "letter_details"}  # shown to the human approver, never to the assistant/LLM provider (offer_terms: pay; claim_details: what was bought, for whom: may be health data; loan_terms: pay; enrolment_details: life events, family)
+
+AGENT_HIDDEN_TYPES = {"disciplinary_demotion"}  # the assistant never sees disciplinary matters, not even that one is waiting (a dismissal's case is only in the hidden "details")
 
 
 async def list_pending(ctx: HRRequestContext, *, for_agent: bool = False) -> list[dict]:
@@ -136,7 +138,7 @@ async def list_pending(ctx: HRRequestContext, *, for_agent: bool = False) -> lis
                                 .order_by(ApprovalRequest.created_at))).scalars().all()
         out = []
         for r in rows:
-            if is_eligible(ctx, r) and r.requested_by_id != ctx.employee_id:
+            if is_eligible(ctx, r) and r.requested_by_id != ctx.employee_id and not (for_agent and r.type in AGENT_HIDDEN_TYPES):
                 view = await HANDLERS[r.type].describe(s, r)
                 out.append({"id": r.id, "type": r.type, "required_role": r.required_role, "created_at": r.created_at.isoformat(),
                             "expires_at": r.expires_at.isoformat() if r.expires_at else None,

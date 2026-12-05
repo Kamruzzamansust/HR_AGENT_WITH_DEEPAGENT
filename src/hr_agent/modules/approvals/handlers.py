@@ -8,8 +8,11 @@ from hr_agent.modules.announcements import service as _announcements  # noqa: F4
 from hr_agent.modules.attendance import home_office as _home_office  # noqa: F401  home_office
 from hr_agent.modules.benefits import plans as _plans  # noqa: F401  benefit_enrolment
 from hr_agent.modules.benefits import service as _benefits  # noqa: F401  claim
+from hr_agent.modules.discipline import service as _discipline  # noqa: F401  disciplinary_demotion (and e-signature subject: charge)
+from hr_agent.modules.knowledge import library as _library  # noqa: F401  e-signature subject: policy
 from hr_agent.modules.leave import credits as _leave_credits  # noqa: F401  leave_credit
 from hr_agent.modules.leave import service as _leave  # noqa: F401  leave_request
+from hr_agent.modules.letters import service as _letters  # noqa: F401  letter (and e-signature subject: letter)
 from hr_agent.modules.lifecycle import service as _lifecycle  # noqa: F401  offboarding_start, transfer
 from hr_agent.modules.lifecycle import terminations as _terminations  # noqa: F401  termination
 from hr_agent.modules.payroll import adjustments as _adjustments  # noqa: F401  payroll_adjustment

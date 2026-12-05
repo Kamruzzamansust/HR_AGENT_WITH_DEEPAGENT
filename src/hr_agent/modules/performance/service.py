@@ -16,6 +16,7 @@ from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.discipline import holds
 from hr_agent.modules.employees import history
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import policy as pay_policy
@@ -382,6 +383,8 @@ async def _promotion_problems(s: AsyncSession, emp, new_designation: str, pct: i
         out.append(f"the latest finalized review rating must be at least {rules.PROMOTION_MIN_RATING}")
     if (await s.execute(text("select 1 from hr.pips where employee_id=:e and status='active'"), {"e": emp["id"]})).first():
         out.append("an active performance improvement plan is open")
+    if pct > 0 and (until := await holds.withheld_until(s, emp["id"], clock.today())):
+        out.append(f"an increment is withheld until {until.isoformat()} (a disciplinary decision)")
     cur = (await s.execute(text("select gross from hr.salary_structures where employee_id=:e"), {"e": emp["id"]})).scalar()
     if cur is None:
         out.append("no salary record")

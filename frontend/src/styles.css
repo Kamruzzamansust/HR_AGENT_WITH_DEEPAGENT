@@ -179,3 +179,6 @@ tr.muted td { color: var(--muted); }
 /* a list without bullets (check-ins, feedback notes, 360 answers) */
 .plain { list-style: none; padding: 0; margin: 6px 0; display: grid; gap: 6px; }
 table.roster select { min-width: 9rem; }
+/* survey results: a plain bar per answer, width = share of responses */
+.bar-row { display: grid; grid-template-columns: 2.5em minmax(80px, 320px) 3em; gap: 8px; align-items: center; }
+.bar { height: 10px; background: var(--accent); border-radius: 3px; }

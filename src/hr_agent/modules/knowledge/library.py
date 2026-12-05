@@ -7,12 +7,17 @@ supersedes. From then on `search_hr_documents` can cite it. A failed job leaves 
 Who sees what: everyone browses the documents their role may read, through the same row-level security as search (`hr_rag_reader`).
 Documents that belong to one person (employee letters) are never listed here. The HR manager (`knowledge.manage`) sees every policy,
 including inactive and failed ones. Downloads of confidential or restricted documents are audited.
+
+Confirmation (stage S4 depth): the HR manager asks everyone who may read an active policy to confirm it (`set_requires_ack`), with an
+optional due date and, if needed, an e-signature instead of a click (`ack_signature`: typed name and one-time code, `modules/signatures`,
+on the exact file). A daily job (`remind`) reminds those who have not confirmed 3 days before and on the due date, and the day after it
+tells each line manager which of their people have not (names only).
 """
 import asyncio
 import hashlib
 import logging
 import tempfile
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import filetype
@@ -27,6 +32,8 @@ from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.knowledge.embedder import embed_passages
 from hr_agent.modules.knowledge.ingest import DOCS, chunk, read_lines
 from hr_agent.modules.knowledge.models import RagChunk
+from hr_agent.modules.notifications import service as notifications
+from hr_agent.modules.signatures import service as signatures
 
 log = logging.getLogger(__name__)
 TYPES = {"application/pdf": "pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx"}
@@ -34,14 +41,15 @@ CLASSIFICATIONS = ("internal", "confidential", "restricted")
 UPLOADED = "storage:"  # rag.documents.file of an upload: storage:policies/<hex>.<ext>; seed files are paths under data/documents
 
 _COLS = ("d.id, d.title, d.category, d.version, d.effective_date, d.is_active, d.classification, d.allowed_roles, d.index_status, "
-         "d.uploaded_at, d.supersedes_id, d.file, d.requires_ack")
+         "d.uploaded_at, d.supersedes_id, d.file, d.requires_ack, d.ack_due_on, d.ack_signature")
 
 
 def _row(r) -> dict:
     return {"id": r["id"], "title": r["title"], "category": r["category"], "version": r["version"], "effective_date": r["effective_date"].isoformat(),
             "is_active": r["is_active"], "classification": r["classification"], "allowed_roles": list(r["allowed_roles"]),
             "index_status": r["index_status"] or "indexed", "uploaded_at": r["uploaded_at"].isoformat() if r["uploaded_at"] else None,
-            "supersedes_id": r["supersedes_id"], "file_type": r["file"].rsplit(".", 1)[-1].lower(), "requires_ack": r["requires_ack"]}
+            "supersedes_id": r["supersedes_id"], "file_type": r["file"].rsplit(".", 1)[-1].lower(), "requires_ack": r["requires_ack"],
+            "ack_due_on": r["ack_due_on"].isoformat() if r["ack_due_on"] else None, "ack_signature": r["ack_signature"]}
 
 
 async def _readable(s, ctx: HRRequestContext) -> None:
@@ -78,9 +86,14 @@ async def document_file(ctx: HRRequestContext, doc_id: int) -> tuple[bytes, str,
         async with db.session() as s, s.begin():  # a separate transaction: the reader role above may not write the audit log
             s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="knowledge.download", target=f"document:{doc_id}", status="ok", meta=None))
     ext = r[0].rsplit(".", 1)[-1].lower()
-    data = storage.get(r[0][len(UPLOADED):].rsplit(".", 1)[0]) if r[0].startswith(UPLOADED) else (DOCS / r[0]).read_bytes()
+    data = _bytes(r[0])
     safe = lambda v: "".join(ch if ch.isalnum() or ch in "._" else "-" for ch in v).strip("-.")[:60] or "document"  # noqa: E731  (header-safe)
     return data, next(m for m, e in TYPES.items() if e == ext), f"{safe(r[1])}-v{safe(r[2])}.{ext}"
+
+
+def _bytes(file: str) -> bytes:
+    """A policy file's bytes: an upload from encrypted storage, a seed document from data/documents."""
+    return storage.get(file[len(UPLOADED):].rsplit(".", 1)[0]) if file.startswith(UPLOADED) else (DOCS / file).read_bytes()
 
 
 async def upload(ctx: HRRequestContext, meta: dict, data: bytes) -> dict:
@@ -165,15 +178,18 @@ _NOTIFY_READERS = (f"insert into hr.notifications (employee_id, kind, title, bod
 
 
 async def acknowledge(ctx: HRRequestContext, doc_id: int) -> dict:
-    """The caller confirms reading this version. Only for an active policy they may read that asks for it."""
+    """The caller confirms reading this version. Only for an active policy they may read that asks for it (and not for an e-signature)."""
     rbac.authorize(ctx, "knowledge.search")
     async with db.session() as s, s.begin():
         await _readable(s, ctx)
-        ok = (await s.execute(text("select requires_ack from rag.documents where id=:i and is_active and owner_employee_id is null"), {"i": doc_id})).scalar()
-    if ok is None:
+        r = (await s.execute(text("select requires_ack, ack_signature from rag.documents where id=:i and is_active and owner_employee_id is null"),
+                             {"i": doc_id})).first()
+    if r is None:
         raise NotFound("Document not found")
-    if not ok:
+    if not r[0]:
         raise Invalid("This document does not ask for confirmation.")
+    if r[1]:
+        raise Invalid("This policy asks for your e-signature: open it from Sign and sign it.")
     async with db.session() as s, s.begin():
         new = (await s.execute(text("insert into hr.policy_acks (document_id, employee_id, acknowledged_at) values (:d,:e,:n) on conflict do nothing returning id"),
                                {"d": doc_id, "e": ctx.employee_id, "n": clock.now()})).scalar()
@@ -182,33 +198,107 @@ async def acknowledge(ctx: HRRequestContext, doc_id: int) -> dict:
     return {"id": doc_id, "acknowledged": True}
 
 
-async def set_requires_ack(ctx: HRRequestContext, doc_id: int, required: bool) -> dict:
-    """Ask (or stop asking) everyone who may read an active policy to confirm it. Asking notifies them."""
-    rbac.authorize(ctx, "knowledge.manage")
+async def sign_request(ctx: HRRequestContext, doc_id: int) -> dict:
+    """The caller's signature request for a signature-required policy they may read (made on first use; the file's hash is fixed then)."""
+    rbac.authorize(ctx, "knowledge.search")
     async with db.session() as s, s.begin():
-        r = (await s.execute(text("update rag.documents set requires_ack=:a where id=:i and is_active and owner_employee_id is null and requires_ack <> :a "
-                                  "returning title, allowed_roles"), {"a": required, "i": doc_id})).first()
+        await _readable(s, ctx)
+        r = (await s.execute(text("select title, version, file, requires_ack, ack_signature from rag.documents where id=:i and is_active and owner_employee_id is null"),
+                             {"i": doc_id})).first()
+    if r is None:
+        raise NotFound("Document not found")
+    if not (r[3] and r[4]):
+        raise Invalid("This policy does not ask for an e-signature.")
+    async with db.session() as s, s.begin():
+        if (await s.execute(text("select 1 from hr.policy_acks where document_id=:d and employee_id=:e"), {"d": doc_id, "e": ctx.employee_id})).first():
+            raise Conflict("You have already confirmed this policy.")
+        rid = await signatures.request(s, "policy", doc_id, ctx.employee_id, f"{r[0]} (version {r[1]})", _bytes(r[2]))
+    return {"id": doc_id, "signature_id": rid}
+
+
+async def set_requires_ack(ctx: HRRequestContext, doc_id: int, required: bool, due_on: date | None = None, signature: bool = False) -> dict:
+    """Ask (or stop asking) everyone who may read an active policy to confirm it, by a due date if given, by e-signature if asked.
+    Turning it on notifies them."""
+    rbac.authorize(ctx, "knowledge.manage")
+    if required and due_on is not None and due_on < clock.today():
+        raise Invalid("The due date is already past.")
+    due_on, signature = (due_on, signature) if required else (None, False)
+    async with db.session() as s, s.begin():
+        old = (await s.execute(text("select requires_ack, ack_signature from rag.documents where id=:i and is_active and owner_employee_id is null for update"),
+                               {"i": doc_id})).first()
+        if old is None:
+            raise Conflict("No active policy with that id.")
+        if signature and not old[1] and (await s.execute(text("select 1 from hr.policy_acks where document_id=:d limit 1"), {"d": doc_id})).first():
+            raise Conflict("Some readers already confirmed it with a click. To ask everyone to sign, publish it as a new version.")
+        r = (await s.execute(text("update rag.documents set requires_ack=:a, ack_due_on=:due, ack_signature=:sig where id=:i "
+                                  "and (requires_ack, ack_due_on, ack_signature) is distinct from (:a, cast(:due as date), :sig) returning title, allowed_roles"),
+                             {"a": required, "due": due_on, "sig": signature, "i": doc_id})).first()
         if not r:
-            raise Conflict("No active policy with that id, or it is already set that way.")
-        if required:
-            await s.execute(text(_NOTIFY_READERS), {"roles": list(r[1]), "d": doc_id, "t": f"Please read: {r[0]}"[:120], "b": "Open the policy library and confirm you have read it.",
+            raise Conflict("The policy is already set that way.")
+        if required:  # first asked, or now by signature or by a new date: those not yet confirmed are told
+            how = "sign it" if signature else "confirm you have read it"
+            await s.execute(text(_NOTIFY_READERS), {"roles": list(r[1]), "d": doc_id, "t": f"Please read: {r[0]}"[:120],
+                                                    "b": f"Open the policy library and {how}" + (f" by {due_on.isoformat()}." if due_on else "."),
                                                     "ref": f"policy:{doc_id}", "n": clock.now()})
-        s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="knowledge.require_ack", target=f"document:{doc_id}", status="ok", meta={"required": required}))
-    return {"id": doc_id, "requires_ack": required}
+        if not signature:  # a click is enough now: open signature requests for it are withdrawn
+            await signatures.cancel(s, "policy", doc_id)
+        s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="knowledge.require_ack", target=f"document:{doc_id}", status="ok",
+                         meta={"required": required, "due_on": due_on.isoformat() if due_on else None, "signature": signature}))
+    return {"id": doc_id, "requires_ack": required, "ack_due_on": due_on.isoformat() if due_on else None, "ack_signature": signature}
 
 
 async def ack_status(ctx: HRRequestContext, doc_id: int) -> dict:
     """Who has confirmed a policy and who has not yet (current employees whose role may read it)."""
     rbac.authorize(ctx, "knowledge.manage")
     async with db.session() as s:
-        d = (await s.execute(text("select title, version, allowed_roles, requires_ack from rag.documents where id=:i and owner_employee_id is null"), {"i": doc_id})).first()
+        d = (await s.execute(text("select title, version, allowed_roles, requires_ack, ack_due_on, ack_signature from rag.documents where id=:i and owner_employee_id is null"),
+                             {"i": doc_id})).first()
         if not d:
             raise NotFound("Document not found")
         rows = (await s.execute(text(f"select e.code, e.full_name, dp.name, a.acknowledged_at from (select e.* {_READERS}) e "
                                      "left join hr.departments dp on dp.id=e.department_id left join hr.policy_acks a on a.document_id=:d and a.employee_id=e.id "
                                      "order by a.acknowledged_at is not null, dp.name nulls last, e.full_name"), {"roles": list(d[2]), "d": doc_id})).all()
     pending = [{"employee_code": r[0], "full_name": r[1], "department": r[2]} for r in rows if r[3] is None]
-    return {"id": doc_id, "title": d[0], "version": d[1], "requires_ack": d[3], "expected": len(rows), "acknowledged": len(rows) - len(pending), "pending": pending[:500]}
+    return {"id": doc_id, "title": d[0], "version": d[1], "requires_ack": d[3], "ack_due_on": d[4].isoformat() if d[4] else None, "ack_signature": d[5],
+            "overdue": bool(d[4] and d[4] < clock.today() and pending), "expected": len(rows), "acknowledged": len(rows) - len(pending), "pending": pending[:500]}
+
+
+REMIND_DAYS_BEFORE = 3
+OVERDUE_CATCH_UP_DAYS = 7  # the overdue notice to managers is still sent if the daily run was down for up to a week
+
+
+async def remind() -> int:
+    """Daily: remind those who have not confirmed (from 3 days before, and on the due date), then tell line managers once it is overdue
+    (names only). Each notice goes once: its `ref` names the policy, the due date and the step, so a missed run catches up and a new date
+    reminds again."""
+    today, sent = clock.today(), 0
+    async with db.session() as s, s.begin():
+        docs = (await s.execute(text("select id, title, allowed_roles, ack_due_on, ack_signature from rag.documents where is_active and requires_ack "
+                                     "and owner_employee_id is null and ack_due_on is not null and ack_due_on >= :y"), {"y": today - timedelta(days=OVERDUE_CATCH_UP_DAYS)})).all()
+        for did, title, roles, due, sig in docs:
+            pend = f"select e.id, e.full_name, e.manager_id {_READERS} and not exists (select 1 from hr.policy_acks a where a.document_id=:d and a.employee_id=e.id)"
+            people = (await s.execute(text(pend), {"roles": list(roles), "d": did})).all()
+            if due - timedelta(days=REMIND_DAYS_BEFORE) <= today <= due:
+                step = "due" if today == due else "soon"
+                ref = f"policy:{did}:{due.isoformat()}:{step}"
+                done = set((await s.execute(text("select employee_id from hr.notifications where ref=:r"), {"r": ref})).scalars())
+                ids = [p[0] for p in people if p[0] not in done]
+                how = "sign" if sig else "confirm"
+                await notifications.notify_many(s, ids, "policy", f"Reminder: {title}"[:120], f"Please {how} it by {due.isoformat()} (policy library).", ref)
+                sent += len(ids)
+            elif today > due:
+                ref = f"policy:{did}:{due.isoformat()}:overdue"
+                done = set((await s.execute(text("select employee_id from hr.notifications where ref=:r"), {"r": ref})).scalars())
+                teams: dict[int, list[str]] = {}
+                for _, name, mgr in people:
+                    if mgr is not None and mgr not in done:
+                        teams.setdefault(mgr, []).append(name)
+                for mgr, names in teams.items():
+                    shown = ", ".join(sorted(names)[:8]) + (f" and {len(names) - 8} more" if len(names) > 8 else "")
+                    await notifications.notify(s, mgr, "policy", f"Not confirmed: {title}"[:120],
+                                               f"Due {due.isoformat()}; not yet confirmed by: {shown}.", ref)
+                    sent += 1
+    return sent
 
 
 async def unread_required_count(ctx: HRRequestContext) -> int:
@@ -273,3 +363,19 @@ def fail_stuck(now: datetime | None = None) -> int:
 def mark_failed(doc_id: int) -> None:
     with Session(get_engine()) as s, s.begin():
         s.execute(text("update rag.documents set index_status='failed' where id=:i and index_status in ('queued','indexing')"), {"i": doc_id})
+
+
+# ---- e-signature subject: policy -------------------------------------------------------------------------------------------------------------
+async def _policy_file(s, doc_id: int) -> bytes:
+    f = (await s.execute(text("select file from rag.documents where id=:i and owner_employee_id is null"), {"i": doc_id})).scalar()
+    if f is None:
+        raise NotFound("Document not found")
+    return _bytes(f)
+
+
+async def _policy_signed(s, sig: dict) -> None:
+    await s.execute(text("insert into hr.policy_acks (document_id, employee_id, acknowledged_at) values (:d,:e,:n) on conflict do nothing"),
+                    {"d": sig["subject_id"], "e": sig["employee_id"], "n": sig["signed_at"]})
+
+
+signatures.register("policy", signatures.Subject(file=_policy_file, on_signed=_policy_signed))

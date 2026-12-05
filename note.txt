@@ -41,3 +41,10 @@ Paying off a loan early or changing its schedule; payroll would correct it with 
 The assistant has no tools for claims or loans.
 I haven't checked the new screens in a browser.
 Nothing is committed.
+
+What you need to do in S4
+
+Second HR manager: create one in the real company's setup (Users page, as system administrator). A dismissal cannot be approved until you do.
+Legal sign-off: send legal two questions.
+Is a typed name plus a one-time code enough as a record of acceptance for warning letters, appointment letters and policy confirmations? It is not a digital signature under the ICT Act 2006.
+Confirm the four discipline timelines (reply window 7 days, hearing notice 3, suspension during the enquiry 60, suspension as a penalty 7). Once confirmed, the HR manager enters them on the Rules form of the Disciplinary cases page; no code change is needed.

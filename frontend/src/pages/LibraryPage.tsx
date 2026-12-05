@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import * as api from "../api";
 import { errorText, humanize, isoDay } from "../format";
 import type { Me, PolicyDoc, PolicyUploadIn } from "../types";
@@ -18,9 +19,11 @@ export default function LibraryPage({ user }: { user: Me }) {
   const act = useMutation({ mutationFn: async ({ id, what }: { id: number; what: "retire" | "reindex" }): Promise<unknown> => (what === "retire" ? api.retirePolicy(id) : api.reindexPolicy(id)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["library"] }) });
   const ack = useMutation({ mutationFn: api.acknowledgePolicy, onSuccess: () => ["library", "dashboard"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })) });
-  const ask = useMutation({ mutationFn: ({ id, on }: { id: number; on: boolean }) => api.requireAck(id, on), onSuccess: () => ["library", "dashboard"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })) });
-  const run = (go: () => void) => { [download, act, ack, ask].forEach((m) => m.reset()); go(); }; // one action's error at a time
+  const navigate = useNavigate();
+  const signIt = useMutation({ mutationFn: api.signPolicy, onSuccess: () => navigate("/sign") }); // the signing itself happens on the Sign page
+  const run = (go: () => void) => { [download, act, ack, signIt].forEach((m) => m.reset()); go(); }; // one action's error at a time
   const [shown, setShown] = useState<number | null>(null);
+  const [asking, setAsking] = useState<number | null>(null);
   const docs = q.data ?? [];
   const categories = [...new Set(docs.map((d) => d.category))];
 
@@ -34,13 +37,15 @@ export default function LibraryPage({ user }: { user: Me }) {
             <tbody>{docs.filter((d) => d.category === c).map((d) => (
               <tr key={d.id} className={d.is_active ? "" : "muted"}>
                 <td>{d.title}</td><td>{d.version}</td><td>{d.effective_date}</td><td>{humanize(d.classification)}</td>
-                <td>{!d.requires_ack ? <span className="muted">not asked</span> : d.acknowledged ? "Confirmed" : d.is_active
-                  ? <button disabled={ack.isPending} onClick={() => window.confirm(`Confirm that you have read "${d.title}" version ${d.version}?`) && run(() => ack.mutate(d.id))}>I have read it</button> : "—"}</td>
+                <td>{!d.requires_ack ? <span className="muted">not asked</span> : d.acknowledged ? "Confirmed" : !d.is_active ? "—" : d.ack_signature
+                  ? <button disabled={signIt.isPending} onClick={() => run(() => signIt.mutate(d.id))}>Sign</button>
+                  : <button disabled={ack.isPending} onClick={() => window.confirm(`Confirm that you have read "${d.title}" version ${d.version}?`) && run(() => ack.mutate(d.id))}>I have read it</button>}
+                  {d.requires_ack && d.ack_due_on && <div className="muted">Confirm by {d.ack_due_on}</div>}</td>
                 {manage && <td>{d.index_status !== "indexed" ? humanize(d.index_status) : d.is_active ? "Active" : "Retired"}</td>}
                 <td className="buttons">
                   <button disabled={download.isPending} onClick={() => run(() => download.mutate(d))}>Download</button>
                   {manage && d.is_active && <button disabled={act.isPending} onClick={() => window.confirm(`Retire "${d.title}"? The assistant stops citing it at once.`) && run(() => act.mutate({ id: d.id, what: "retire" }))}>Retire</button>}
-                  {manage && d.is_active && <button disabled={ask.isPending} onClick={() => (d.requires_ack || window.confirm(`Ask everyone who may read "${d.title}" to confirm it? They are notified now.`)) && run(() => ask.mutate({ id: d.id, on: !d.requires_ack }))}>{d.requires_ack ? "Stop asking to confirm" : "Ask readers to confirm"}</button>}
+                  {manage && d.is_active && <button onClick={() => setAsking(asking === d.id ? null : d.id)}>{d.requires_ack ? "Confirm settings" : "Ask readers to confirm"}</button>}
                   {manage && d.requires_ack && <button onClick={() => setShown(shown === d.id ? null : d.id)}>{shown === d.id ? "Hide" : "Who confirmed"}</button>}
                   {manage && d.index_status === "failed" && <button disabled={act.isPending} onClick={() => run(() => act.mutate({ id: d.id, what: "reindex" }))}>Index again</button>}
                 </td>
@@ -48,7 +53,8 @@ export default function LibraryPage({ user }: { user: Me }) {
             ))}</tbody></table>
         </section>
       ))}
-      {(download.error ?? act.error ?? ack.error ?? ask.error) && <p className="error">{errorText(download.error ?? act.error ?? ack.error ?? ask.error)}</p>}
+      {(download.error ?? act.error ?? ack.error ?? signIt.error) && <p className="error">{errorText(download.error ?? act.error ?? ack.error ?? signIt.error)}</p>}
+      {manage && docs.filter((d) => d.id === asking && d.is_active).map((d) => <AskConfirm key={d.id} doc={d} onDone={() => setAsking(null)} />)}
       {manage && shown !== null && <Acks id={shown} />}
       {manage && <Upload active={docs.filter((d) => d.is_active)} />}
     </div>
@@ -96,6 +102,32 @@ function Upload({ active }: { active: PolicyDoc[] }) {
   );
 }
 
+/** The HR manager asks readers to confirm a policy: optionally by a date, and optionally by e-signature instead of a click. */
+function AskConfirm({ doc, onDone }: { doc: PolicyDoc; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [due, setDue] = useState(doc.ack_due_on ?? "");
+  const [signature, setSignature] = useState(doc.ack_signature);
+  const save = useMutation({
+    mutationFn: (on: boolean) => api.requireAck(doc.id, on, on ? due || null : null, on && signature),
+    onSuccess: () => { ["library", "dashboard"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })); onDone(); },
+  });
+  return (
+    <section>
+      <h3>Confirming "{doc.title}"</h3>
+      <form className="form" onSubmit={(e) => { e.preventDefault(); if (doc.requires_ack || window.confirm(`Ask everyone who may read "${doc.title}" to confirm it? They are notified now.`)) save.mutate(true); }}>
+        <label>Confirm by (optional)<input type="date" min={isoDay(new Date())} value={due} onChange={(e) => setDue(e.target.value)} /></label>
+        <label className="check wide"><input type="checkbox" checked={signature} onChange={(e) => setSignature(e.target.checked)} /> Ask for an e-signature (typed name and a one-time code) instead of a click</label>
+        <div className="buttons wide">
+          <button className="primary" disabled={save.isPending}>{doc.requires_ack ? "Save" : "Ask readers to confirm"}</button>
+          {doc.requires_ack && <button type="button" disabled={save.isPending} onClick={() => save.mutate(false)}>Stop asking to confirm</button>}
+          <button type="button" onClick={onDone}>Close</button>
+        </div>
+        {save.isError && <p className="error wide">{errorText(save.error)}</p>}
+      </form>
+    </section>
+  );
+}
+
 /** Who has confirmed a policy, and who has not yet. */
 function Acks({ id }: { id: number }) {
   const q = useQuery({ queryKey: ["library", "acks", id], queryFn: () => api.ackStatus(id) });
@@ -104,7 +136,8 @@ function Acks({ id }: { id: number }) {
   const a = q.data;
   return (
     <section>
-      <h3>{a.title} v{a.version}: {a.acknowledged} of {a.expected} confirmed</h3>
+      <h3>{a.title} v{a.version}: {a.acknowledged} of {a.expected} confirmed {a.overdue && <span className="error">Overdue</span>}</h3>
+      {(a.ack_due_on || a.ack_signature) && <p className="muted">{a.ack_due_on && `Confirm by ${a.ack_due_on}. `}{a.ack_signature && "By e-signature."}</p>}
       {a.pending.length > 0 && (
         <table className="grid"><thead><tr><th>Not confirmed yet</th><th>Department</th></tr></thead>
           <tbody>{a.pending.map((p) => <tr key={p.employee_code}><td>{p.full_name} <span className="muted">{p.employee_code}</span></td><td>{p.department ?? "—"}</td></tr>)}</tbody></table>

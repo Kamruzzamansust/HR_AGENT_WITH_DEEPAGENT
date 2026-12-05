@@ -1,5 +1,5 @@
 import { parseSSE } from "./sse";
-import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason, PaymentDetails, PaymentFile, Reconciliation, WppfYear, OrgOn, PersonOn, JobRecord, RosterWeek, RosterEntry, MyRoster, OvertimeMonth, Encashment, LeaveCredit, MyCredits, CreditSent, MyHomeOffice, HomeOfficeSent, HomeOfficePolicy, Dependant, DependantPending, Claim, ClaimIn, MyBenefits, Loan, MyLoans, Plan, PlanIn, Nominee, BenefitWindow, Enrolment, EnrolmentSent, MyPlans, Provision } from "./types";
+import type { AuditRow, LoginRow, UserResult, AnalyticsView, FeedbackSummary, Finding, Forecast, GrievanceCase, GrievanceFile, MonitorRow, PolicyConflicts, QueryResult, ReportJob, AckStatus, ActivePip, AppraisalSummary, Pips, Recommendations, SkillGaps, TrainingList, TrainingReport, Announcement, AnnouncementDraft, PolicyDoc, PolicyUploadIn, QueueRow, TicketView, CycleDetail, GoalIn, MyReview, ReviewCycle, ReviewCycleIn, ReviewForm, TeamReview, Discrepancies, PayrollPreview, PayrollRun, Salary, SlipRow, ApplicationDetail, CandidateView, MyInterview, Transcript, VacancyDetail, VacancyIn, VacancyRow, Asset, Task, Workflow, WorkflowDetail, MasterData, NewEmployee, OrgNode, Page, PersonCard, Profile, AttendanceMonth, Away, DashboardCard, InterviewInfo, LeaveBalance, LeaveCheck, LeaveIn, LeaveRow, LeaveSubmit, MyRecord, MyRequest, PendingApproval, Ticket, InterviewJoin, Me, Notice, StreamEvent, ThreadItem, ThreadState, VoiceToken , InterviewLanguage , CareersVacancy, HireIn, OfferInfo, OfferTerms, OfferView , BudgetRow, Checkin, Course, FeedbackNote, ManagerGoal, MyTraining, Pending360, Results360 , AdjustmentRow, PayPolicy, PolicyView, ProvidentFund, Separation, SettlementEstimate, SettlementRow, BonusResult, PfReturn, TaxCategory, TaxProfile, TaxProjection, TaxRules, TaxYear, Termination, TerminationReason, PaymentDetails, PaymentFile, Reconciliation, WppfYear, OrgOn, PersonOn, JobRecord, RosterWeek, RosterEntry, MyRoster, OvertimeMonth, Encashment, LeaveCredit, MyCredits, CreditSent, MyHomeOffice, HomeOfficeSent, HomeOfficePolicy, Dependant, DependantPending, Claim, ClaimIn, MyBenefits, Loan, MyLoans, Plan, PlanIn, Nominee, BenefitWindow, Enrolment, EnrolmentSent, MyPlans, Provision, SignatureOut, LetterTemplate, TemplateIn, LetterIn, LetterRow, DisciplinePolicy, ConductReport, CaseRow, CaseFile, MyCase, Survey, SurveyIn, SurveyResults, SignatureRecord, SignatureEvidence } from "./types";
 
 /**
  * The access token lives in sessionStorage: it is gone when the tab closes, and never in localStorage.
@@ -271,7 +271,10 @@ export const announcementDrafts = () => json<AnnouncementDraft[]>("/api/v1/annou
 export const draftAnnouncement = (b: { title: string; body: string; audience: string }) => post<{ approval_id: number }>("/api/v1/announcements/drafts", b);
 export const publishAnnouncement = (b: { title: string; body: string; audience: string }) => post<Announcement>("/api/v1/announcements", b);
 export const acknowledgePolicy = (id: number) => post<{ acknowledged: boolean }>(`/api/v1/library/documents/${id}/ack`);
-export const requireAck = (id: number, requires_ack: boolean) => json<{ requires_ack: boolean }>(`/api/v1/library/documents/${id}`, { method: "PATCH", body: JSON.stringify({ requires_ack }) });
+export const requireAck = (id: number, requires_ack: boolean, due_on: string | null = null, signature = false) =>
+  json<{ requires_ack: boolean }>(`/api/v1/library/documents/${id}`, { method: "PATCH", body: JSON.stringify({ requires_ack, due_on, signature }) });
+/** My signature request for a policy that asks for an e-signature; it is then signed on the Sign page. */
+export const signPolicy = (id: number) => post<{ id: number; signature_id: number }>(`/api/v1/library/documents/${id}/sign`);
 export const ackStatus = (id: number) => json<AckStatus>(`/api/v1/library/documents/${id}/acks`);
 
 // ---- development: skills, training, PIPs, promotions (existing performance endpoints) ----
@@ -453,3 +456,45 @@ export const enrolments = (plan_id?: number) => json<Enrolment[]>(`/api/v1/benef
 export const benefitWindows = () => json<BenefitWindow[]>("/api/v1/benefits/windows");
 export const closeWindow = (id: number) => post<BenefitWindow>(`/api/v1/benefits/windows/${id}/close`);
 export const gratuityProvision = (year: number, month: number) => json<Provision>(`/api/v1/payroll/gratuity-provision?year=${year}&month=${month}`);
+// ---- S4: e-signature, letters ----
+export const mySignatures = () => json<SignatureOut[]>("/api/v1/signatures/me");
+export const signaturePath = (id: number) => `/api/v1/signatures/${id}/file`;
+/** The 6-digit code arrives as an in-app notification, never in this response. */
+export const sendSignCode = (id: number) => post<{ id: number; sent: boolean; expires_in_minutes: number }>(`/api/v1/signatures/${id}/code`);
+export const sign = (id: number, full_name: string, code: string) =>
+  post<{ id: number; status: string; signed_at: string; document_sha256: string }>(`/api/v1/signatures/${id}/sign`, { full_name, code });
+export const letterTemplates = () => json<LetterTemplate[]>("/api/v1/letters/templates");
+export const saveTemplate = (b: TemplateIn) => post<LetterTemplate>("/api/v1/letters/templates", b);
+export const loadStarterTemplates = () => post<{ added: string[] }>("/api/v1/letters/templates/starters");
+export const retireTemplate = (key: string) => post<{ key: string; active: boolean }>(`/api/v1/letters/templates/${encodeURIComponent(key)}/retire`);
+export const previewLetter = (b: LetterIn) => post<{ template: string; body: string; requires_signature: boolean }>("/api/v1/letters/preview", b);
+export const draftLetter = (b: LetterIn) => post<{ id: number; status: string; approval_id: number }>("/api/v1/letters", b);
+export const letters = (status?: string) => json<LetterRow[]>(`/api/v1/letters${status ? `?status=${encodeURIComponent(status)}` : ""}`);
+export const myLetters = () => json<LetterRow[]>("/api/v1/letters/me");
+export const cancelLetter = (id: number) => post<{ id: number; status: string }>(`/api/v1/letters/${id}/cancel`);
+export const letterPath = (id: number) => `/api/v1/letters/${id}/file`;
+// ---- S4: discipline (case pages are served no-store; nothing here is kept beyond the in-memory query cache) ----
+export const disciplinePolicy = () => json<DisciplinePolicy>("/api/v1/discipline/policy");
+export const setDisciplinePolicy = (b: DisciplinePolicy) => json<DisciplinePolicy>("/api/v1/discipline/policy", { method: "PUT", body: JSON.stringify(b) });
+export const reportConduct = (employee_code: string, allegation: string) => post<{ id: number; status: string }>("/api/v1/discipline/reports", { employee_code, allegation });
+export const myConductReports = () => json<ConductReport[]>("/api/v1/discipline/reports/mine");
+export const openCase = (employee_code: string, allegation: string) => post<{ id: number; status: string }>("/api/v1/discipline/cases", { employee_code, allegation });
+export const disciplineCases = () => json<CaseRow[]>("/api/v1/discipline/cases");
+export const caseFile = (id: number) => json<CaseFile>(`/api/v1/discipline/cases/${id}`);
+/** One step on a case: assign, charge, suspend, lift-suspension, hearing, report, decide or close. */
+export const caseStep = (id: number, step: string, body: object) => post<{ id: number; status: string; manual_step?: string | null }>(`/api/v1/discipline/cases/${id}/${step}`, body);
+export const noticePath = (id: number) => `/api/v1/discipline/cases/${id}/notice`;
+export const myCases = () => json<MyCase[]>("/api/v1/discipline/me");
+export const appealCase = (id: number, grounds: string) => post<{ id: number }>(`/api/v1/discipline/me/${id}/appeal`, { grounds });
+export const replyToCase = (id: number, reply_text: string) => post<{ id: number }>(`/api/v1/discipline/me/${id}/reply`, { reply_text });
+// ---- S4: anonymous engagement surveys ----
+export const createSurvey = (b: SurveyIn) => post<Survey>("/api/v1/surveys", b);
+export const surveys = () => json<Survey[]>("/api/v1/surveys");
+export const openSurveys = () => json<Survey[]>("/api/v1/surveys/open");
+export const setSurveyState = (id: number, what: "open" | "close") => post<{ id: number; status: string }>(`/api/v1/surveys/${id}/${what}`);
+export const respondSurvey = (id: number, answers: Record<string, number | string>) => post<{ received: boolean; note: string }>(`/api/v1/surveys/${id}/respond`, { answers });
+export const surveyResults = (id: number) => json<SurveyResults>(`/api/v1/surveys/${id}/results`);
+// ---- S4: signature records for HR (listing and checking are audited by the server) ----
+export const signatureRecords = (f: { status?: string; kind?: string; employee_code?: string }) =>
+  json<SignatureRecord[]>(`/api/v1/signatures?${new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])}`);
+export const signatureEvidence = (id: number) => json<SignatureEvidence>(`/api/v1/signatures/${id}/evidence`);

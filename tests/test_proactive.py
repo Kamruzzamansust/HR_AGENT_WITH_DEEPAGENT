@@ -33,7 +33,7 @@ TODAY = date(2026, 11, 27)
 TRUTH = json.loads(Path("data/seed_truth.json").read_text())
 USERS = TRUTH["test_users"]
 HR_EXEC, HR_MANAGER, EMPLOYEE, MANAGER, PAYROLL, SYSADMIN = (USERS[k] for k in ("hr_executive", "hr_manager", "employee", "manager", "payroll_officer", "sysadmin"))
-CREATED = ["hr.monitor_findings", "hr.monitor_runs", "hr.notifications", "hr.hr_tasks", "hr.feedback", "hr.feedback_receipts", "audit.events", "hr.performance_reviews"]
+CREATED = ["hr.monitor_findings", "hr.monitor_runs", "hr.notifications", "hr.hr_tasks", "hr.feedback", "audit.events", "hr.performance_reviews"]  # receipts have no id: snapshot by key
 UNDO: list = []
 
 
@@ -65,6 +65,7 @@ def call(c, fn, *a, **k):
 def sandbox(monkeypatch):
     monkeypatch.setattr(clock, "today", lambda: TODAY)
     mx = {t: q(f"select coalesce(max(id),0) from {t}")[0][0] for t in CREATED}
+    receipts = set(q("select employee_id, month from hr.feedback_receipts"))
     UNDO.clear()
     yield
     with get_engine().begin() as conn:
@@ -73,6 +74,8 @@ def sandbox(monkeypatch):
             conn.execute(text(sql), p)
         for t in CREATED:
             conn.execute(text(f"delete from {t} where id > :i"), {"i": mx[t]})
+        for e, m in set(conn.execute(text("select employee_id, month from hr.feedback_receipts")).all()) - receipts:
+            conn.execute(text("delete from hr.feedback_receipts where employee_id=:e and month=:m"), {"e": e, "m": m})
         conn.execute(text("update hr.hr_tasks set status = status where false"))
 
 

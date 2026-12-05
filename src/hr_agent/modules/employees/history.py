@@ -21,7 +21,7 @@ from hr_agent.modules.audit.models import AuditEvent
 from hr_agent.modules.payroll import locks
 
 FIELDS = ("department_id", "designation_id", "manager_id", "shift_id", "work_location")
-REASONS = ("join", "transfer", "promotion", "correction", "shift_change", "backfill")
+REASONS = ("join", "transfer", "promotion", "demotion", "correction", "shift_change", "backfill")  # demotion: a disciplinary decision
 
 
 async def start(s: AsyncSession, employee_id: int, join_date: date, values: dict) -> None:

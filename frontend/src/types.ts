@@ -122,12 +122,13 @@ export interface TicketView { ticket_id: number; subject: string; details: strin
 export interface QueueRow { ticket_id: number; subject: string; category: string; status: string; priority: string; opened: string; due_at: string | null; overdue: boolean;
   first_response_at: string | null; resolved: string | null; employee_code: string; employee_name: string; assignee: string | null }
 export interface PolicyDoc { id: number; title: string; category: string; version: string; effective_date: string; is_active: boolean; classification: string;
-  allowed_roles: string[]; index_status: string; uploaded_at: string | null; supersedes_id: number | null; file_type: string; requires_ack: boolean; acknowledged: boolean }
+  allowed_roles: string[]; index_status: string; uploaded_at: string | null; supersedes_id: number | null; file_type: string; requires_ack: boolean;
+  ack_due_on: string | null; ack_signature: boolean; acknowledged: boolean }
 export interface PolicyUploadIn { title: string; category: string; version: string; effective_date: string; classification: string; allowed_roles: string[]; supersedes_id: number | null; requires_ack: boolean }
 export interface Announcement { id: number; title: string; body: string; audience: string; published_at: string | null }
 export interface AnnouncementDraft { id: number; title: string; body: string; audience: string; status: string; created_at: string; author: string; approval_id: number | null }
 
-export interface AckStatus { id: number; title: string; version: string; requires_ack: boolean; expected: number; acknowledged: number; pending: { employee_code: string; full_name: string; department: string | null }[] }
+export interface AckStatus { id: number; title: string; version: string; requires_ack: boolean; ack_due_on: string | null; ack_signature: boolean; overdue: boolean; expected: number; acknowledged: number; pending: { employee_code: string; full_name: string; department: string | null }[] }
 export interface SkillGaps { employee_code: string; designation: string; required_skills: number; gaps: { skill: string; required: number; current: number; gap: number }[] }
 export interface TrainingItem { employee_code: string; programme: string; due_date: string; status: string; days_overdue: number; record_id: number }
 export interface TrainingList { as_of: string; overdue: number; count: number; items: TrainingItem[]; truncated: boolean }
@@ -306,3 +307,43 @@ export interface EnrolmentSent { enrolment_id: number; status: string; approval_
 export interface MyPlans { window: { opens_on: string; closes_on: string } | null; new_joiner_until: string | null; plans: Plan[]; enrolments: Enrolment[] }
 export interface Provision { period: string; as_of: string; liability: number; previous: number; movement: number; note: string;
   people: { employee_code: string; employee_name: string; years: number; base: number; amount: number; previous: number; change: number }[] }
+// ---- S4: e-signature, letters ----
+export interface SignatureOut { id: number; kind: "letter" | "policy" | "charge"; subject_id: number; title: string; document_sha256: string; status: "pending" | "signed" | "cancelled";
+  signed_name?: string | null; signed_at?: string | null; created_at: string }
+export interface TemplateField { name: string; label: string }
+export interface TemplateIn { key: string; name: string; body: string; fields: TemplateField[]; requires_signature: boolean }
+export interface LetterTemplate extends TemplateIn { id: number; version: number; active: boolean }
+export interface LetterIn { template_id: number; employee_code: string; fields: Record<string, string> }
+export interface LetterRow { id: number; employee_code: string; employee_name: string; template: string; template_version: number; status: string; created_at: string;
+  issued_at?: string | null; signature_id?: number | null; signature_status?: string | null; signed_at?: string | null; requires_signature: boolean; sha256?: string | null }
+// ---- S4: discipline ----
+export interface DisciplinePolicy { reply_days: number; hearing_notice_days: number; suspension_max_days: number; penalty_suspension_max_days: number;
+  appeal_days: number; increment_hold_max_months: number }
+export interface ConductReport { id: number; employee_code: string; employee_name: string; created_at: string; state: "open" | "closed" }
+export type CaseStatus = "reported" | "open" | "charged" | "hearing" | "enquired" | "decided" | "appealed" | "closed";
+export interface CaseRow { id: number; employee_code: string; employee_name: string; source: string; status: CaseStatus; officer?: string | null; reply_due_on?: string | null;
+  replied: boolean; reply_overdue: boolean; suspended: boolean; hearing_at?: string | null; outcome?: string | null; created_at: string }
+export interface CaseFile extends CaseRow { raised_by: string; allegation: string; charge_text?: string | null; charged_at?: string | null; charge_received_at?: string | null;
+  reply_text?: string | null; replied_at?: string | null; suspended_from?: string | null; suspended_until?: string | null; hearing_place?: string | null;
+  enquiry_report?: string | null; outcome_note?: string | null; decided_at?: string | null; decided_by?: string | null; termination_status?: string | null;
+  approval_status?: string | null; increment_withheld_until?: string | null; appeal_due_on?: string | null; appeal_text?: string | null;
+  appealed_at?: string | null; appeal_outcome?: string | null; appeal_note?: string | null; appeal_decided_at?: string | null; can_hear_appeal?: boolean;
+  events: { step: string; note?: string | null; at: string; by?: string | null }[] }
+export interface MyCase { id: number; status: "open" | "closed"; charge_text?: string | null; charged_at?: string | null; charge_signature_id?: number | null;
+  charge_signature_status?: string | null; reply_due_on?: string | null; reply_text?: string | null; replied_at?: string | null; can_reply: boolean;
+  suspended_from?: string | null; suspended_until?: string | null; hearing_at?: string | null; hearing_place?: string | null; outcome?: string | null;
+  outcome_note?: string | null; decided_at?: string | null;
+  appeal_due_on?: string | null; appeal_text?: string | null; appealed_at?: string | null; can_appeal?: boolean; appeal_outcome?: string | null; appeal_note?: string | null }
+export interface SignatureRecord extends SignatureOut { employee_code: string; employee_name: string }
+export interface SignatureEvidence extends SignatureOut { employee_code: string; signed_from?: string | null; file_intact: boolean }
+// ---- S4: anonymous engagement surveys ----
+export type QuestionKind = "rating" | "enps" | "comment";
+export interface SurveyQuestion { key: string; kind: QuestionKind; text: string }
+export interface SurveyIn { title: string; intro: string; questions: { kind: QuestionKind; text: string }[]; closes_on: string }
+export interface Survey { id: number; title: string; intro: string; questions: SurveyQuestion[]; status: "draft" | "open" | "closed"; opens_on?: string | null;
+  closes_on: string; responses?: number | null; answered?: boolean | null }
+export interface QuestionResult extends SurveyQuestion { shown: boolean; responses?: number; average?: number; counts?: number[]; promoters_pct?: number;
+  passives_pct?: number; detractors_pct?: number; enps?: number; average_sentiment?: number; common_words?: [string, number][] }
+export interface SurveyResults extends Survey { responses: number | null; shown: boolean; reason?: string; questions: QuestionResult[];
+  departments: { department: string; responses: number; questions: QuestionResult[] }[]; note?: string }
+

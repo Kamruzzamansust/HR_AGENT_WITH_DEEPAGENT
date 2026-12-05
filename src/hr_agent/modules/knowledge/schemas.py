@@ -17,6 +17,8 @@ class PolicyRow(BaseModel):
     supersedes_id: int | None = None
     file_type: str
     requires_ack: bool
+    ack_due_on: str | None = None
+    ack_signature: bool = False
     acknowledged: bool  # by the caller
 
 
@@ -45,6 +47,8 @@ class Letter(BaseModel):
 
 class AckRequirement(BaseModel):
     requires_ack: bool
+    due_on: date | None = None
+    signature: bool = False
 
 
 class Pending(BaseModel):
@@ -58,6 +62,9 @@ class AckStatus(BaseModel):
     title: str
     version: str
     requires_ack: bool
+    ack_due_on: str | None = None
+    ack_signature: bool = False
+    overdue: bool = False
     expected: int
     acknowledged: int
     pending: list[Pending]

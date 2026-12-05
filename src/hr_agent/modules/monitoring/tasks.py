@@ -6,6 +6,7 @@ from hr_agent.core.celery_app import celery_app
 from hr_agent.modules.feedback import service as feedback
 from hr_agent.modules.insights import anomalies
 from hr_agent.modules.monitoring import compliance, digest, service
+from hr_agent.modules.surveys import service as surveys
 
 log = logging.getLogger(__name__)
 
@@ -45,4 +46,4 @@ def monthly_digest() -> dict | None:
 
 @celery_app.task(name="hr.purge_feedback")
 def purge_feedback() -> int:
-    return asyncjob.run(feedback.purge_comments)
+    return asyncjob.run(feedback.purge_comments) + asyncjob.run(surveys.purge_comments)  # survey comments 90 days after the survey closed

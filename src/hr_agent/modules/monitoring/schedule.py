@@ -22,6 +22,7 @@ BEAT_SCHEDULE = {
     "monthly-digest": {"task": "hr.monthly_digest", "schedule": crontab(hour=7, minute=30, day_of_month=1)},
     "purge-feedback-comments": {"task": "hr.purge_feedback", "schedule": crontab(hour=3, minute=0, day_of_month=2)},
     "retention": {"task": "hr.retention", "schedule": crontab(hour=2, minute=30, day_of_month=3)},  # counts only until RETENTION_ENABLED
+    "policy-ack-reminders": {"task": "hr.policy_ack_reminders", "schedule": crontab(hour=9, minute=5)},  # before and on the confirm-by date, then the manager
     "fail-stuck-indexing": {"task": "hr.fail_stuck_indexing", "schedule": crontab(minute="*/15")},  # policy uploads whose worker died
     "interview-reminders": {"task": "hr.interview_reminders", "schedule": crontab(minute="*/15")},  # the day-before email, once
     "interview-no-shows": {"task": "hr.interview_no_shows", "schedule": crontab(minute="*/10")},

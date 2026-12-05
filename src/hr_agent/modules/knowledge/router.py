@@ -52,7 +52,13 @@ async def acknowledge(doc_id: int, ctx: HRRequestContext = Depends(current_ctx))
 
 @router.patch("/library/documents/{doc_id}")
 async def require_ack(doc_id: int, body: AckRequirement, ctx: HRRequestContext = Depends(current_ctx)) -> dict:
-    return await library.set_requires_ack(ctx, doc_id, body.requires_ack)
+    return await library.set_requires_ack(ctx, doc_id, body.requires_ack, body.due_on, body.signature)
+
+
+@router.post("/library/documents/{doc_id}/sign")
+async def sign_request(doc_id: int, ctx: HRRequestContext = Depends(current_ctx)) -> dict:
+    """My signature request for a policy that asks for an e-signature (then sign it under /signatures)."""
+    return await library.sign_request(ctx, doc_id)
 
 
 @router.get("/library/documents/{doc_id}/acks", response_model=AckStatus)

@@ -47,12 +47,13 @@ function Decision({ item }: { item: PendingApproval }) {
   const decide = useMutation({
     mutationFn: (d: "approve" | "reject") => api.decide(item.id, d, reason.trim() || undefined),
     // a leave decision changes the team calendar; a hiring decision moves the application on its board
-    onSuccess: () => ["approvals", "dashboard", "leave", "vacancies", "vacancy", "application", "candidate", "payroll", "salary", "announcements", "benefits", "loans", "home-office"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
+    onSuccess: () => ["approvals", "dashboard", "leave", "vacancies", "vacancy", "application", "candidate", "payroll", "salary", "announcements", "benefits", "loans", "home-office", "letters", "signatures"].forEach((k) => qc.invalidateQueries({ queryKey: [k] })),
   });
   // plain values, plus one level of grouped values (e.g. a payroll run compared with the previous month); lists are shown below
   const facts = Object.entries(item).flatMap(([k, v]): [string, unknown][] =>
-    COMMON.has(k) || v === null || v === "" || Array.isArray(v) ? [] : typeof v === "object"
+    COMMON.has(k) || k === "letter_details" || v === null || v === "" || Array.isArray(v) ? [] : typeof v === "object"
       ? Object.entries(v as object).filter(([, v2]) => v2 !== null && v2 !== "").map(([k2, v2]): [string, unknown] => [`${k}: ${humanize(k2)}`, v2]) : [[k, v]]);
+  const letterText = (item.letter_details as { text?: unknown } | undefined)?.text; // the full letter, shown as plain text below
   const warnings = Array.isArray(item.team_warnings) ? (item.team_warnings as string[]) : [];
   const flags = Array.isArray(item.flags) ? (item.flags as string[]) : []; // screening found something a person must check before deciding
 
@@ -61,6 +62,7 @@ function Decision({ item }: { item: PendingApproval }) {
       <strong>{humanize(item.type)} <span className="muted">#{item.id}</span></strong>
       <dl className="facts">{facts.map(([k, v]) => <div key={k}><dt>{humanize(k)}</dt><dd>{isReceipt(v)
         ? <button type="button" onClick={() => { setFileError(""); api.downloadProtected(v, "receipt").catch((e) => setFileError(errorText(e))); }}>Open receipt</button> : String(v)}</dd></div>)}</dl>
+      {typeof letterText === "string" && <pre className="letter">{letterText}</pre>}
       {fileError && <p className="error">{fileError}</p>}
       {warnings.length > 0 && <ul className="muted">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       {flags.length > 0 && <p className="error" role="alert">Needs a person to read the CV before deciding: {flags.map(humanize).join(", ")}. The screening score may be unreliable.</p>}

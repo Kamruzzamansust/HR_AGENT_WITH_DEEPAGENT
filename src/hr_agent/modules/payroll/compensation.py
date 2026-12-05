@@ -21,6 +21,7 @@ from hr_agent.core.errors import Conflict, Invalid, NotAllowed, NotFound
 from hr_agent.modules.approvals import service as approvals
 from hr_agent.modules.approvals.service import Handler
 from hr_agent.modules.audit.models import AuditEvent
+from hr_agent.modules.discipline import holds
 from hr_agent.modules.notifications import service as notifications
 from hr_agent.modules.payroll import policy, rules
 
@@ -76,6 +77,8 @@ async def _check(s: AsyncSession, e, new_gross: int, effective_date: date, lates
         raise Invalid(f"The new gross is outside the designation's pay band ({e[3]:,} to {e[4]:,}). Change the band or the designation first.")
     if latest and effective_date <= latest[0]:
         raise Invalid(f"The latest agreed change starts {latest[0].isoformat()}; a new one must start after it.")
+    if latest and new_gross > latest[1] and (until := await holds.withheld_until(s, e[0], effective_date)):
+        raise Invalid(f"An increment is withheld for {e[1]} until {until.isoformat()} (a disciplinary decision). Start the change after that.")
     locked = await _locked_until(s)
     if locked and effective_date <= locked:
         raise Invalid(f"Payroll up to {locked.isoformat()} is already validated or paid. Start the change after that; Finance corrects past months by adjustment.")

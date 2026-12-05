@@ -45,7 +45,7 @@ async def submit(ctx: HRRequestContext, topic: str, rating: int, comment: str | 
     async with db.session() as s, s.begin():
         if comment:
             _screen(comment, await _names(s))
-        taken = (await s.execute(text("insert into hr.feedback_receipts (employee_id, month) values (:e,:m) on conflict do nothing returning id"), {"e": ctx.employee_id, "m": month})).scalar()
+        taken = (await s.execute(text("insert into hr.feedback_receipts (employee_id, month) values (:e,:m) on conflict do nothing returning employee_id"), {"e": ctx.employee_id, "m": month})).scalar()
         if not taken:
             raise Conflict("You have already sent feedback this month. Thank you; you can send more next month.")
         size = (await s.execute(text("select count(*) from hr.employees where department_id=:d and status in ('active','probation')"), {"d": ctx.department_id})).scalar() if ctx.department_id else 0
