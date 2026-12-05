@@ -327,3 +327,19 @@ async def _describe(s: AsyncSession, req) -> dict:
 
 
 approvals.register("leave_request", Handler(on_approved=_on_approved, on_closed=_on_closed, describe=_describe))
+
+
+BALANCE_COLUMNS = ("employee_code", "full_name", "department", "leave_type", "days_entitled", "days_used", "days_pending", "days_balance")
+
+
+async def balances_report(ctx: HRRequestContext, year: int) -> dict:
+    """Leave still owed per person (report library, S5): current staff, one line per leave type, for HR (`leave.read_all`). Audited."""
+    rbac.authorize(ctx, "leave.read_all")
+    async with db.session() as s, s.begin():
+        rows = (await s.execute(text(
+            "select e.code, e.full_name, d.name, b.leave_type, b.entitled + coalesce(b.carried_forward, 0), b.used, b.pending, "
+            "b.entitled + coalesce(b.carried_forward, 0) - b.used - b.pending from hr.leave_balances b join hr.employees e on e.id=b.employee_id "
+            "left join hr.departments d on d.id=e.department_id where b.year=:y and e.status in ('active','probation') order by e.code, b.leave_type"),
+            {"y": year})).all()
+        s.add(AuditEvent(actor_id=int(ctx.user_id), role=ctx.role, action="leave.balances_report", target=f"year:{year}", status="ok", meta={"rows": len(rows)}))
+    return {"columns": list(BALANCE_COLUMNS), "rows": [list(r) for r in rows]}

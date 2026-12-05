@@ -50,12 +50,12 @@ def backtest(series: list[tuple[date, int, int, int]], hold: int = BACKTEST_MONT
     return {"months_held_out": hold, "mean_abs_error_headcount": round(statistics.fmean(errors), 1), "actual_inside_range": f"{inside} of {hold}"}
 
 
-async def forecast_headcount(ctx: HRRequestContext, months: int = 6) -> dict:
+async def forecast_headcount(ctx: HRRequestContext, months: int = 6, *, audited: bool = True) -> dict:
     rbac.authorize(ctx, "forecast.read")
     if not 1 <= months <= MAX_HORIZON:
         raise Invalid(f"months must be between 1 and {MAX_HORIZON}")
     first_of_month = clock.today().replace(day=1)
-    res = await analytics.run_sql(ctx, "select month, headcount_start, joiners, leavers from v_attrition_monthly order by month")
+    res = await analytics.run_sql(ctx, "select month, headcount_start, joiners, leavers from v_attrition_monthly order by month", audited=audited)
     series = [(date.fromisoformat(m), h, j, l_) for m, h, j, l_ in res["rows"] if date.fromisoformat(m) < first_of_month]  # the current month is not complete yet
     if len(series) < MIN_MONTHS:
         raise Invalid(f"Not enough history to forecast: {len(series)} complete months, at least {MIN_MONTHS} needed.")

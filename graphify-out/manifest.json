@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795868264.2530982,
-    "seen": 1795868288.3160145,
-    "ast_hash": "fa3684af5d9fd93ad86969785484bfa7",
+    "mtime": 1796490143.696919,
+    "seen": 1796491968.39526,
+    "ast_hash": "b49b3c996edc9ff37ec0de761167247b",
     "semantic_hash": ""
   },
   "_antigravity_plan.md": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/worker.py": {
-    "mtime": 1796397605.2133133,
-    "seen": 1796398647.837103,
-    "ast_hash": "ea9b7ec1296a7cb889291ee6b57586a8",
+    "mtime": 1796490365.3205993,
+    "seen": 1796491968.395045,
+    "ast_hash": "fe24971ffed1c377bff8225098fd714d",
     "semantic_hash": ""
   },
   "tests/test_recruitment.py": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/api/routers.py": {
-    "mtime": 1796461126.946918,
-    "seen": 1796461874.6763566,
-    "ast_hash": "496c02fb38a7de3ba39c111c4bb766d7",
+    "mtime": 1796490365.3205993,
+    "seen": 1796491968.3936505,
+    "ast_hash": "3da52fdb84f8bd967577bf0c1519d2b4",
     "semantic_hash": ""
   },
   "src/hr_agent/core/__init__.py": {
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/models.py": {
-    "mtime": 1796464457.9777634,
-    "seen": 1796465297.9954455,
-    "ast_hash": "35b40a3b5def636a19a7d0cc9fefd984",
+    "mtime": 1796489660.2839084,
+    "seen": 1796491968.393806,
+    "ast_hash": "9f473cf22f44664bc0fd6fe2b5286247",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/__init__.py": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/service.py": {
-    "mtime": 1796399391.0197992,
-    "seen": 1796400417.4343247,
-    "ast_hash": "c0935494b2dbf7d013d422f65d21c324",
+    "mtime": 1796490182.620219,
+    "seen": 1796491968.394453,
+    "ast_hash": "6aca3b051838da9001d6da4e42d40cba",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/leave/tools.py": {
@@ -696,9 +696,9 @@
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
-    "mtime": 1796483402.7715993,
-    "seen": 1796483454.5103252,
-    "ast_hash": "d5be8b974a4581d609b5f2029566bc8a",
+    "mtime": 1796490724.920221,
+    "seen": 1796491968.3954535,
+    "ast_hash": "874ad7842c619ea114eb4266b0b0da05",
     "semantic_hash": ""
   },
   "src/hr_agent/agents/subagents/employee_ops/__init__.py": {
@@ -864,9 +864,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/analytics/catalog.py": {
-    "mtime": 1795789219.8260365,
-    "seen": 1795789617.6648147,
-    "ast_hash": "591a222b282f1c0de74ba368c8dd72c6",
+    "mtime": 1796489800.9601445,
+    "seen": 1796491968.3938491,
+    "ast_hash": "f1149136eaeec83caae8c5b5d8891c09",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/analytics/charts.py": {
@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/analytics/service.py": {
-    "mtime": 1795789167.9058077,
-    "seen": 1795789617.6648328,
-    "ast_hash": "26bd3d933a052267375e4eef93b3dff2",
+    "mtime": 1796490509.0466592,
+    "seen": 1796491968.3938935,
+    "ast_hash": "688d5438636b46f00707813149f7b9eb",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/analytics/sql_guard.py": {
@@ -1212,9 +1212,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/service.py": {
-    "mtime": 1796407910.048494,
-    "seen": 1796408371.5296507,
-    "ast_hash": "8ea3b1c486ffc21900c5d5d07577a26e",
+    "mtime": 1796489912.69408,
+    "seen": 1796491968.3946304,
+    "ast_hash": "431a6c11bceb11d867665905b33e28b3",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/slip.py": {
@@ -1392,9 +1392,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/insights/forecast.py": {
-    "mtime": 1795857126.958946,
-    "seen": 1795857627.4772408,
-    "ast_hash": "c3fd0a809912f19ba3541a00a4dc842a",
+    "mtime": 1796490635.3275764,
+    "seen": 1796491968.3943546,
+    "ast_hash": "96ba2cc4d977a507d8ec084ebdbc4498",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/insights/router.py": {
@@ -1464,9 +1464,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/monitoring/schedule.py": {
-    "mtime": 1796459751.917614,
-    "seen": 1796460654.6646013,
-    "ast_hash": "0ea0f575dd48e1926ccc87847e6159ba",
+    "mtime": 1796490365.3215992,
+    "seen": 1796491968.394542,
+    "ast_hash": "827fe3d86bc5aee5022479d5d7611645",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/monitoring/schemas.py": {
@@ -1548,9 +1548,9 @@
     "semantic_hash": ""
   },
   "frontend/src/api.ts": {
-    "mtime": 1796465015.9974,
-    "seen": 1796465297.9945269,
-    "ast_hash": "77d7d0bb21f31fc6b38932ee125bd26c",
+    "mtime": 1796490943.8247795,
+    "seen": 1796491968.3923438,
+    "ast_hash": "c47c8e86802c2b66b5b9eb5ada1ddcb7",
     "semantic_hash": ""
   },
   "frontend/src/components/Chat.tsx": {
@@ -1602,9 +1602,9 @@
     "semantic_hash": ""
   },
   "frontend/src/types.ts": {
-    "mtime": 1796465015.9963999,
-    "seen": 1796465297.994952,
-    "ast_hash": "a90db82f277c3d283a58b1842c92565a",
+    "mtime": 1796490921.1146188,
+    "seen": 1796491968.3931007,
+    "ast_hash": "d769d5feadde7f7dfb4fe3d3b51167cb",
     "semantic_hash": ""
   },
   "frontend/tsconfig.json": {
@@ -1794,9 +1794,9 @@
     "semantic_hash": ""
   },
   "frontend/src/layout/AppShell.tsx": {
-    "mtime": 1796465015.9984,
-    "seen": 1796465297.994601,
-    "ast_hash": "fae40a12d5b62b612aff2e15c80ac6cd",
+    "mtime": 1796491261.5196757,
+    "seen": 1796491968.3925142,
+    "ast_hash": "89efc0321970a7a417a9f0dcd0c18d4c",
     "semantic_hash": ""
   },
   "frontend/src/layout/CopilotDrawer.tsx": {
@@ -1806,15 +1806,15 @@
     "semantic_hash": ""
   },
   "frontend/src/layout/nav.test.ts": {
-    "mtime": 1796105685.9596198,
-    "seen": 1796105729.9658148,
-    "ast_hash": "c9b97bc9a21cc5289513c39ef629c31a",
+    "mtime": 1796491282.7672584,
+    "seen": 1796491968.392526,
+    "ast_hash": "977362842bd9aff2a3fd003454c6d743",
     "semantic_hash": ""
   },
   "frontend/src/layout/nav.ts": {
-    "mtime": 1796465015.9984,
-    "seen": 1796465297.9946127,
-    "ast_hash": "ddc173ee1b5b218a10429d9fbfcc0af0",
+    "mtime": 1796491261.515676,
+    "seen": 1796491968.3925319,
+    "ast_hash": "9e0390fa01b072b02a2038c4dbc0b968",
     "semantic_hash": ""
   },
   "frontend/src/pages/AssistantPage.tsx": {
@@ -1824,9 +1824,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/HomePage.tsx": {
-    "mtime": 1796104648.0700848,
-    "seen": 1796104708.8680034,
-    "ast_hash": "8bd55da543bc76ec6c11a9a46327f9db",
+    "mtime": 1796491282.8742514,
+    "seen": 1796491968.3927202,
+    "ast_hash": "86083b3a4429384ad5474182a70285c5",
     "semantic_hash": ""
   },
   "frontend/src/pages/NotFoundPage.tsx": {
@@ -1896,21 +1896,21 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/dashboard/router.py": {
-    "mtime": 1796051251.387988,
-    "seen": 1796051508.4088576,
-    "ast_hash": "584bc046003de50ac406eea5a600988e",
+    "mtime": 1796490569.6321006,
+    "seen": 1796491968.3941357,
+    "ast_hash": "af74259c78ba4c770656df4e473d0481",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/dashboard/schemas.py": {
-    "mtime": 1796051251.382988,
-    "seen": 1796051508.4088604,
-    "ast_hash": "fd055c818a0c37d9dc607c1b29c70cd6",
+    "mtime": 1796490569.6191006,
+    "seen": 1796491968.394141,
+    "ast_hash": "fb4a01b9e675aada51a7f1dccd0307a4",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/dashboard/service.py": {
-    "mtime": 1796101785.1275818,
-    "seen": 1796101931.4220235,
-    "ast_hash": "814d330f86fbbdd6ac75d45ab061e9a9",
+    "mtime": 1796490635.3285766,
+    "seen": 1796491968.3941457,
+    "ast_hash": "e5ce6e3dc79b611698830cd82c36ca77",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/identity/service.py": {
@@ -2802,9 +2802,9 @@
     "semantic_hash": ""
   },
   "src/hr_agent/modules/performance/development.py": {
-    "mtime": 1796365125.7990882,
-    "seen": 1796365544.5938246,
-    "ast_hash": "0c07d2be8fd9bc14b2c0a23ab56e7d12",
+    "mtime": 1796490182.6242192,
+    "seen": 1796491968.394659,
+    "ast_hash": "f3d34c168c384654a2e190d3fe7880c5",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/performance/feedback.py": {
@@ -3459,6 +3459,174 @@
     "mtime": 1796464447.6186752,
     "seen": 1796465297.9956744,
     "ast_hash": "b3d2e7c166a622878cc295e30f73fb6b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/Charts.tsx": {
+    "mtime": 1796491079.6943002,
+    "seen": 1796491968.3924189,
+    "ast_hash": "e8c53c59b306ae31ab826dbbfc28e346",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/DataTable.tsx": {
+    "mtime": 1796491011.1442,
+    "seen": 1796491968.392426,
+    "ast_hash": "6c61ef8b06dab982cb3da2870dfabd2b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/Drawer.tsx": {
+    "mtime": 1796491021.6790822,
+    "seen": 1796491968.3924322,
+    "ast_hash": "aae33827f43b1caf1338c7eedf8a13fd",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/EmptyState.tsx": {
+    "mtime": 1796491011.1212025,
+    "seen": 1796491968.3924377,
+    "ast_hash": "917c4f1072a54c6d26b2361ff524f1e1",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/PageHeader.tsx": {
+    "mtime": 1796491011.1092038,
+    "seen": 1796491968.3924427,
+    "ast_hash": "b685255e931b90f424a6e512ee64e0ed",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/StatCard.tsx": {
+    "mtime": 1796491011.1272018,
+    "seen": 1796491968.3924477,
+    "ast_hash": "f7f5e28a1376347f974159381a4afb20",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/StatusBadge.tsx": {
+    "mtime": 1796491011.1152031,
+    "seen": 1796491968.392453,
+    "ast_hash": "6c7295943acc35a522b0ef862f670b94",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/Tabs.tsx": {
+    "mtime": 1796491011.1332011,
+    "seen": 1796491968.3924577,
+    "ast_hash": "ec9f0f0dc45eab786ccfa7571fceca34",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/chart.test.ts": {
+    "mtime": 1796491321.5158074,
+    "seen": 1796491968.3924623,
+    "ast_hash": "3d85032c9ae80b52f4f9555e3af2ff8b",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/chart.ts": {
+    "mtime": 1796491079.7022994,
+    "seen": 1796491968.3924682,
+    "ast_hash": "b730a46c87676326af074f12613bb5fa",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/DashboardWidgets.tsx": {
+    "mtime": 1796491282.804256,
+    "seen": 1796491968.392651,
+    "ast_hash": "39f1a036bb00e3c775418de17824a9b2",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/ReportsPage.tsx": {
+    "mtime": 1796491261.3796854,
+    "seen": 1796491968.392908,
+    "ast_hash": "42ec304284950ba1e55dc187df6af164",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/reports/BuilderFields.tsx": {
+    "mtime": 1796491139.5409458,
+    "seen": 1796491968.3930492,
+    "ast_hash": "84ba6f67e3cebafb01a6638deed4017f",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/reports/Lists.tsx": {
+    "mtime": 1796491229.0689468,
+    "seen": 1796491968.3930547,
+    "ast_hash": "dbf5907e8a66fb00d023e01164e36780",
+    "semantic_hash": ""
+  },
+  "frontend/src/pages/reports/Runner.tsx": {
+    "mtime": 1796491183.960332,
+    "seen": 1796491968.3930597,
+    "ast_hash": "bcec6ce549b15a00f599473118c05871",
+    "semantic_hash": ""
+  },
+  "frontend/src/reports.test.ts": {
+    "mtime": 1796491321.520807,
+    "seen": 1796491968.3930647,
+    "ast_hash": "09d6e6f9a0ec5f6b9b1093b28a44e8d1",
+    "semantic_hash": ""
+  },
+  "frontend/src/reports.ts": {
+    "mtime": 1796491116.1269712,
+    "seen": 1796491968.39307,
+    "ast_hash": "555086c0c136a9bef31b66fb59bc5900",
+    "semantic_hash": ""
+  },
+  "migrations/versions/0042_s5_reports.py": {
+    "mtime": 1796490330.4843392,
+    "seen": 1796491968.3934317,
+    "ast_hash": "66dd3c12eaab367abd08860d8c5c5fc9",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/__init__.py": {
+    "mtime": 1796489660.2769084,
+    "seen": 1796491968.3948033,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/builder.py": {
+    "mtime": 1796490509.0466592,
+    "seen": 1796491968.394809,
+    "ast_hash": "65e651bb16d6d7cab46b35b39cf8cb4b",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/exports.py": {
+    "mtime": 1796490201.8383663,
+    "seen": 1796491968.3948145,
+    "ast_hash": "05159c966621a3cc180b7a29ce0dd466",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/library.py": {
+    "mtime": 1796490236.7606325,
+    "seen": 1796491968.3948195,
+    "ast_hash": "c4bff22845402d90cde7a0155b3f2b11",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/models.py": {
+    "mtime": 1796489653.7028487,
+    "seen": 1796491968.3948247,
+    "ast_hash": "5bdee2ab3b5b212a1ef880188e8cdb00",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/router.py": {
+    "mtime": 1796490365.2565987,
+    "seen": 1796491968.3948298,
+    "ast_hash": "d50d64c7890ca2be6b42938e8a91e3bb",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/schemas.py": {
+    "mtime": 1796490365.2525988,
+    "seen": 1796491968.394835,
+    "ast_hash": "3fd199ed25de2b1fd69944d986621585",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/service.py": {
+    "mtime": 1796491896.1523452,
+    "seen": 1796491968.3948395,
+    "ast_hash": "cef56a103251ea6d66b7895f1986c9c6",
+    "semantic_hash": ""
+  },
+  "src/hr_agent/modules/reports/tasks.py": {
+    "mtime": 1796490365.2615988,
+    "seen": 1796491968.3948438,
+    "ast_hash": "543ad1c2832f361762a81812b1c4513f",
+    "semantic_hash": ""
+  },
+  "tests/test_reports.py": {
+    "mtime": 1796491848.6745203,
+    "seen": 1796491968.3952181,
+    "ast_hash": "608cc0d24dc286cd72c280f2904a4dc3",
     "semantic_hash": ""
   }
 }

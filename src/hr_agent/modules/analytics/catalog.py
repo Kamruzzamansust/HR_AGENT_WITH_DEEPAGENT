@@ -43,6 +43,18 @@ VIEWS: dict[str, View] = {v.name: v for v in (
           ("total_gross", "int", "BDT"), ("avg_net_pay", "int", "BDT"), ("total_overtime_pay", "int", "BDT"), ("total_tax", "int", "BDT")), "analytics.payroll"),
     View("v_gender_headcount", "Headcount by department and gender for lawful diversity reporting. Groups under 5 are hidden. HR manager only.",
          (("department", "text", ""), ("gender", "text", ""), ("headcount", "int", "")), "analytics.demographics"),
+    View("v_movement_dept", "Joiners and leavers per month and department for the last 24 months (current department). Counts under 5 are hidden.",
+         (("month", "date", "First day of the month"), ("department", "text", ""), ("joiners", "int", "NULL when under 5"), ("leavers", "int", "NULL when under 5"))),
+    View("v_leave_liability", "Leave days still owed per year, department and leave type (current staff). Groups under 5 employees are hidden.",
+         (("year", "int", ""), ("department", "text", ""), ("leave_type", "text", ""), ("employees", "int", ""), ("days_entitled", "numeric", "Entitlement plus carried forward"),
+          ("days_used", "numeric", ""), ("days_pending", "numeric", "Awaiting approval"), ("days_balance", "numeric", "Entitled minus used minus pending"))),
+    View("v_training_compliance", "Training completion per department and programme (current staff). Groups under 5 are hidden.",
+         (("department", "text", ""), ("program", "text", ""), ("category", "text", ""), ("mandatory", "bool", ""), ("assigned", "int", ""),
+          ("completed", "int", "NULL when under 5"), ("overdue", "int", "Not completed and past the due date; NULL when under 5"),
+          ("completion_pct", "numeric", "completed divided by assigned, percent; NULL when completed is hidden"))),
+    View("v_time_to_hire", "Accepted offers per month and department with the average days from application. Months with under 5 hires are hidden.",
+         (("month", "date", "Month the offer was accepted"), ("department", "text", ""), ("hires", "int", ""), ("avg_days_to_accept", "numeric", "Application to acceptance"),
+          ("avg_days_to_start", "numeric", "Application to start date"))),
 )}
 
 

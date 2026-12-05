@@ -14,6 +14,7 @@ from hr_agent.modules.leave import tasks as leave_tasks  # noqa: F401
 from hr_agent.modules.monitoring import tasks as monitoring_tasks  # noqa: F401
 from hr_agent.modules.monitoring.schedule import BEAT_SCHEDULE
 from hr_agent.modules.recruitment import tasks  # noqa: F401
+from hr_agent.modules.reports import tasks as report_tasks  # noqa: F401
 from hr_agent.modules.retention import tasks as retention_tasks  # noqa: F401
 
 app.conf.beat_schedule = BEAT_SCHEDULE  # run with: celery -A hr_agent.worker beat -l info

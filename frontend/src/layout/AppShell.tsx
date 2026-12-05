@@ -11,6 +11,7 @@ import { navFor, routesFor, type NavItem } from "./nav";
 const AuditPage = lazy(() => import("../pages/AuditPage"));
 const UsersPage = lazy(() => import("../pages/UsersPage"));
 const AnalyticsPage = lazy(() => import("../pages/AnalyticsPage"));
+const ReportsPage = lazy(() => import("../pages/ReportsPage"));
 const AnnouncementsPage = lazy(() => import("../pages/AnnouncementsPage"));
 const ApplicationPage = lazy(() => import("../pages/ApplicationPage"));
 const ApprovalsPage = lazy(() => import("../pages/ApprovalsPage"));
@@ -82,7 +83,7 @@ export default function AppShell({ user, onSignOut }: { user: Me; onSignOut: () 
     "/helpdesk/:id": <TicketPage user={user} />, "/helpdesk/queue": <HelpdeskQueuePage />, "/library": <LibraryPage user={user} />,
     "/letters": <LettersPage user={user} />, "/development": <DevelopmentPage user={user} />, "/training": <TrainingPage user={user} />,
     "/grievances": <GrievancesPage user={user} />, "/grievances/:code": <GrievanceCasePage user={user} />, "/feedback": <FeedbackPage />, "/colleague-feedback": <ColleagueFeedbackPage />,
-    "/analytics": <AnalyticsPage user={user} />, "/monitoring": <MonitoringPage user={user} />, "/announcements": <AnnouncementsPage user={user} />,
+    "/analytics": <AnalyticsPage user={user} />, "/reports": <ReportsPage />, "/monitoring": <MonitoringPage user={user} />, "/announcements": <AnnouncementsPage user={user} />,
     "/payslips": <MyPayslipsPage />, "/benefits": <BenefitsPage />, "/sign": <SignPage />, "/my-cases": <MyCasesPage user={user} />, "/discipline": <DisciplinePage user={user} />, "/surveys": <SurveysPage user={user} />, "/signature-records": <SignatureRecordsPage />, "/benefits-admin": <BenefitsAdminPage user={user} />, "/payroll": <PayrollPage user={user} />,
     "/admin/audit": <AuditPage />, "/admin/users": <UsersPage user={user} />,
   };

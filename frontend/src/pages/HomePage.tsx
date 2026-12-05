@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import * as api from "../api";
 import { routesFor } from "../layout/nav";
 import type { Me } from "../types";
+import DashboardWidgets from "./DashboardWidgets";
 
 /** Where each count is worked on (only linked when the person may open that page). */
 const TARGET: Record<string, string> = {
@@ -27,6 +28,7 @@ export default function HomePage({ user }: { user: Me }) {
           ))}
         </ul>
       )}
+      <DashboardWidgets />
     </div>
   );
 }

@@ -143,7 +143,8 @@ export interface AppraisalSummary { facts: { latest: { cycle: string; kpi_achiev
 export interface GrievanceCase { case_code: string; category: string; severity: string; status: string; created_at: string; acknowledged: boolean; acknowledge_by: string | null;
   acknowledge_overdue: boolean; resolved_at: string | null; assigned_to_me: boolean; employee_code: string | null }
 export interface GrievanceFile extends GrievanceCase { employee_name: string; department: string | null; officer: string; officer_code: string; notes: { body: string; at: string; author: string }[] }
-export interface AnalyticsView { view: string; description: string; columns: { name: string; type: string; meaning: string }[] }
+export type ColumnType = "text" | "int" | "numeric" | "date" | "bool";
+export interface AnalyticsView { view: string; description: string; columns: { name: string; type: ColumnType; meaning: string }[] }
 export interface QueryResult { views: string[]; columns: string[]; rows: unknown[][]; row_count: number; truncated: boolean }
 export interface MonthlyReport { month: string; variant: string; sections: string[]; files: Record<string, string>; links: Record<string, string>; headline: Record<string, string>; highlights: string[] }
 export interface ReportJob { job_id: number; month: string; status: string; report: MonthlyReport | null; error: string | null }
@@ -347,3 +348,22 @@ export interface QuestionResult extends SurveyQuestion { shown: boolean; respons
 export interface SurveyResults extends Survey { responses: number | null; shown: boolean; reason?: string; questions: QuestionResult[];
   departments: { department: string; responses: number; questions: QuestionResult[] }[]; note?: string }
 
+// ---- S5: reports and dashboard widgets ----
+export type FilterOp = "eq" | "ne" | "lt" | "le" | "gt" | "ge" | "in" | "contains" | "is_null" | "not_null";
+export interface BuilderFilter { column: string; op: FilterOp; value?: unknown }
+export interface BuilderSpec { view: string; columns?: string[] | null; filters?: BuilderFilter[]; sort?: { column: string; desc: boolean }[]; limit?: number }
+/** A builder spec for aggregate reports, or person-level options such as {year, month}. */
+export type ReportSpec = BuilderSpec | Record<string, unknown>;
+export interface LibraryReport { key: string; title: string; description: string; people: boolean; params: string[]; spec: BuilderSpec | null }
+export interface ReportResult { title: string; columns: string[]; rows: unknown[][]; truncated: boolean; people: boolean }
+export type ExportFormat = "csv" | "xlsx" | "pdf";
+export interface ReportExport { id: number; title: string; format: ExportFormat; rows: number; created_at: string; file_name: string; truncated?: boolean | null; scheduled?: boolean | null }
+export type ShareRole = "hr_executive" | "hr_manager" | "payroll_officer";
+export interface SavedReport { id: number; name: string; report_key: string | null; spec: ReportSpec; shared_role: ShareRole | null; mine: boolean;
+  owner: string | null; updated_at: string; runnable: boolean; schedule_id: number | null }
+export interface SavedReportIn { name: string; report_key: string | null; spec: ReportSpec; shared_role: ShareRole | null }
+export type Frequency = "weekly" | "monthly";
+export interface ReportSchedule { id: number; saved_report_id: number; name: string; frequency: Frequency; day: number; format: ExportFormat; next_run_on: string;
+  active: boolean; last_run_at: string | null; last_status: string | null }
+export interface ScheduleIn { saved_report_id: number; frequency: Frequency; day: number; format: ExportFormat }
+export interface Widget { key: string; title: string; kind: "bars" | "line" | "table"; columns: string[]; rows: unknown[][]; note: string | null }

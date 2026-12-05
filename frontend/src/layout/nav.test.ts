@@ -44,4 +44,10 @@ describe("navFor", () => {
     expect(routesFor(staff)).not.toContain("/people/new");
     expect(routesFor(me({ permissions: ["directory.read", "employee.create"] }))).toContain("/people/new");
   });
+
+  it("shows Reports in the Insight section to people who may query analytics", () => {
+    const item = navFor(me({ permissions: ["analytics.query"] })).find((i) => i.to === "/reports");
+    expect(item?.section).toBe("Insight");
+    expect(routesFor(me({ permissions: ["report.monthly"] }))).not.toContain("/reports");
+  });
 });

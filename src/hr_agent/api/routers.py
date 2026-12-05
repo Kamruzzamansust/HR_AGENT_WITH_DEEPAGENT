@@ -29,10 +29,11 @@ from hr_agent.modules.performance.router import router as performance
 from hr_agent.modules.recruitment.public import router as recruitment_public
 from hr_agent.modules.recruitment.router import router as recruitment
 from hr_agent.modules.relations.router import router as relations
+from hr_agent.modules.reports.router import router as reports
 from hr_agent.modules.signatures.router import router as signatures
 from hr_agent.modules.surveys.router import router as surveys
 from hr_agent.modules.system.router import router as system
 from hr_agent.modules.threads.router import router as threads
 from hr_agent.modules.voice.router import router as voice
 
-ROUTERS = (system, identity, dashboard, employees, leave, relations, assets, benefits, threads, approvals, attendance, recruitment, analytics, lifecycle, grievances, announcements, notifications, payroll, performance, monitoring, insights, feedback, voice, interviews, recruitment_public, knowledge, letters, signatures, discipline, surveys, admin)
+ROUTERS = (system, identity, dashboard, employees, leave, relations, assets, benefits, threads, approvals, attendance, recruitment, analytics, lifecycle, grievances, announcements, notifications, payroll, performance, monitoring, insights, feedback, voice, interviews, recruitment_public, knowledge, letters, signatures, discipline, surveys, reports, admin)

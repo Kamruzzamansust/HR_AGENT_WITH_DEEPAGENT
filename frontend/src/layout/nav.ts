@@ -51,6 +51,7 @@ const ROUTES: [string, string | null, string | string[] | null][] = [
   ["/discipline", "Disciplinary cases", "discipline.enquire"],
   ["/signature-records", "Signature records", "signature.verify"],
   ["/analytics", "Analytics", ["analytics.query", "report.monthly"]],
+  ["/reports", "Reports", "analytics.query"],
   ["/monitoring", "Monitoring", ["monitor.read", "compliance.read", "anomaly.read", "anomaly.payroll", "forecast.read", "policy.conflicts", "feedback.read"]],
 ];
 
@@ -95,6 +96,7 @@ const SECTION: Record<string, string> = {
   "/discipline": "HR desk",
   "/signature-records": "HR desk",
   "/analytics": "Insight",
+  "/reports": "Insight",
   "/monitoring": "Insight",
   "/admin/audit": "Administration",
   "/admin/users": "Administration",

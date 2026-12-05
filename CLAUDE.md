@@ -33,3 +33,12 @@ Rules:
 
 - `frontend/` is React + TypeScript (Vite). Keep the access token in `sessionStorage` only, load no third-party scripts, never render raw HTML from the assistant. Never put secrets, card data or real employee data in the frontend code, tests or fixtures. Run `npm run typecheck && npm test` in `frontend/` before finishing.
 
+- UI standards (new and changed screens; a full redesign of existing pages is planned after S5):
+  - Look: calm enterprise HRIS, not generic AI SaaS (no gradients, glows or emoji). Colours come only from the CSS variables in `styles.css`; the accent (`--accent`) is for primary actions and the active menu item. System fonts, no web fonts; `font-variant-numeric: tabular-nums` on amounts (BDT), dates, counts and hashes.
+  - Spacing on a 4px scale (4, 8, 12, 16, 24, 32); controls 36 to 40px high; clear type scale (page title, section heading, label, body, muted helper).
+  - Status values render as pill badges with text (never colour alone, WCAG AA in light and dark).
+  - Dense pages: tabs, and create or edit forms behind a header action (drawer or dialog) instead of stacking many forms; filters in one row above the table.
+  - Tables: inside a `.table-wrap` (`overflow-x: auto`), never `display: block` on the table; numbers right-aligned; clear empty states and skeletons instead of bare "Loading…".
+  - Reuse shared primitives (PageHeader, StatusBadge, Tabs, Drawer, DataTable, StatCard, EmptyState) once they exist instead of repeating markup.
+  - Accessibility: landmarks, one h1 then h2/h3 in order, labelled inputs, `aria-expanded`/`aria-pressed`/`role="status"`/`role="alert"` where they apply, full keyboard use (Escape closes drawers and dialogs), visible `:focus-visible`, targets of 40px, motion off under `prefers-reduced-motion`.
+  - Keep API contracts, permissions and exported test helpers intact when restyling; no UI framework or new npm package without asking.

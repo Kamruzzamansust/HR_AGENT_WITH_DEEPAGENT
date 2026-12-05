@@ -194,3 +194,20 @@ async def budget_report(ctx: HRRequestContext, year: int) -> list[dict]:
             "order by d.name"), {"y": year})).all()
     return [{"department_code": r[0], "department": r[1], "year": year, "budget": r[2], "committed": r[3], "pending": r[4],
              "remaining": None if r[2] is None else r[2] - r[3]} for r in rows]
+
+
+OVERDUE_COLUMNS = ("employee_code", "full_name", "department", "program", "status", "due_date", "days_overdue")
+
+
+async def mandatory_training_report(ctx: HRRequestContext) -> dict:
+    """Mandatory training not completed, per person (report library, S5): current staff, for HR (`performance.read_all`). Audited."""
+    rbac.authorize(ctx, "performance.read_all")
+    today = clock.today()
+    async with db.session() as s, s.begin():
+        rows = (await s.execute(text(
+            "select e.code, e.full_name, d.name, p.name, t.status, t.due_date from hr.training_records t join hr.training_programs p on p.id=t.program_id "
+            "join hr.employees e on e.id=t.employee_id left join hr.departments d on d.id=e.department_id "
+            "where p.mandatory and t.status <> 'completed' and e.status in ('active','probation') order by t.due_date nulls last, e.code"))).all()
+        s.add(_audit(ctx, "training.mandatory_report", "training_records", {"rows": len(rows)}))
+    return {"columns": list(OVERDUE_COLUMNS),
+            "rows": [[*r[:5], r[5].isoformat() if r[5] else None, max((today - r[5]).days, 0) if r[5] else None] for r in rows]}

@@ -53,6 +53,7 @@ from hr_agent.modules.performance.models import (  # noqa: F401
 )
 from hr_agent.modules.recruitment.models import Application, Candidate, CandidateMessage, Interview, JobVacancy, ScreeningBatch  # noqa: F401
 from hr_agent.modules.relations.models import HrTicket, TicketComment  # noqa: F401
+from hr_agent.modules.reports.models import ReportExport, ReportSchedule, SavedReport  # noqa: F401
 from hr_agent.modules.signatures.models import SignatureRequest  # noqa: F401
 from hr_agent.modules.surveys.models import Survey, SurveyReceipt, SurveyResponse  # noqa: F401
 from hr_agent.modules.threads.models import Thread  # noqa: F401

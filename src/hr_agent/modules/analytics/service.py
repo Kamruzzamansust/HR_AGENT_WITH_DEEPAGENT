@@ -43,7 +43,8 @@ async def _execute(ctx: HRRequestContext, safe_sql: str) -> tuple[list[str], lis
         raise Invalid("The database could not run that query. Check the column and view names in list_analytics_views.") from exc
 
 
-async def run_sql(ctx: HRRequestContext, sql: str) -> dict:
+async def run_sql(ctx: HRRequestContext, sql: str, *, audited: bool = True) -> dict:
+    """`audited=False` only for fixed queries whose caller writes its own audit row (the dashboards: one row per view, not per chart)."""
     rbac.authorize(ctx, "analytics.query")
     try:
         safe_sql, used = sql_guard.validate(sql, set(catalog.allowed_views(ctx)))
@@ -53,5 +54,6 @@ async def run_sql(ctx: HRRequestContext, sql: str) -> dict:
     columns, rows = await _execute(ctx, safe_sql)
     truncated = len(rows) > sql_guard.MAX_ROWS
     rows = rows[:sql_guard.MAX_ROWS]
-    await audit.record(ctx, "analytics.query", target=",".join(used), meta={"sql": safe_sql[:300], "rows": len(rows)})
+    if audited:
+        await audit.record(ctx, "analytics.query", target=",".join(used), meta={"sql": safe_sql[:300], "rows": len(rows)})
     return {"views": used, "columns": columns, "rows": [[_jsonable(v) for v in r] for r in rows], "row_count": len(rows), "truncated": truncated}

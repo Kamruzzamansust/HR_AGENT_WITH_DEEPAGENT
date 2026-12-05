@@ -441,6 +441,23 @@ async def export_csv(ctx: HRRequestContext, year: int, month: int) -> str:
     return out.getvalue()
 
 
+REGISTER_COLUMNS = ("employee_code", "full_name", "department", "run_status", "gross", "overtime_pay", "additions", "absence_deduction", "tax", "pf_employee",
+                    "other_deduction", "net_pay", "pf_employer")
+
+
+async def register(ctx: HRRequestContext, year: int, month: int) -> dict:
+    """The payroll register (report library, S5): one line per person with names and amounts, never bank details. The payroll officer only,
+    like the hand-over file (the payroll lines are row-level secured). Audited on every run."""
+    rbac.authorize(ctx, "payroll.prepare")
+    rows = await _read_records(ctx, "r.year=:y and r.month=:m", {"y": year, "m": month})
+    async with db.session() as s, s.begin():
+        people = {r[0]: r[1:] for r in (await s.execute(text("select e.id, e.code, e.full_name, d.name from hr.employees e left join hr.departments d on d.id=e.department_id "
+                                                              "where e.id = any(:ids)"), {"ids": [r["employee_id"] for r in rows]})).all()}
+        s.add(_audit(ctx, "payroll.register", f"{year}-{month:02d}", {"rows": len(rows)}))
+    out = [[*people[r["employee_id"]], *(r[k] for k in REGISTER_COLUMNS[3:])] for r in rows]
+    return {"columns": list(REGISTER_COLUMNS), "rows": sorted(out, key=lambda x: x[0])}
+
+
 # ---- final settlement estimate -------------------------------------------------------------------------------------------------------------
 async def estimate_settlement(ctx: HRRequestContext, employee_code: str, last_working_day: date | None = None, separation_type: str | None = None) -> dict:
     """Read-only final-settlement estimate from the pay policy (see `settlement.py`). Finance calculates the tax and pays the real one."""
