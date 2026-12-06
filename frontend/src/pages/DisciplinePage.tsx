@@ -3,6 +3,14 @@ import { useState, type ChangeEvent, type ReactElement } from "react";
 import * as api from "../api";
 import { errorText, humanize, isoDay, when } from "../format";
 import type { CaseFile, CaseStatus, DisciplinePolicy, Me } from "../types";
+import EmptyState from "../components/ui/EmptyState";
+import Loading from "../components/ui/Loading";
+import PageHeader from "../components/ui/PageHeader";
+import StatusBadge, { Status } from "../components/ui/StatusBadge";
+import Drawer from "../components/ui/Drawer";
+import Steps from "../components/ui/Steps";
+import Tabs, { type Tab } from "../components/ui/Tabs";
+import useTab from "../components/ui/useTab";
 
 export type Step = "assign" | "charge" | "suspend" | "lift-suspension" | "hearing" | "report" | "decide" | "close" | "appeal-decision";
 
@@ -56,46 +64,63 @@ export function stepBody(step: Step, v: Record<string, string>): Record<string, 
   }
 }
 
+const FLOW: CaseStatus[] = ["reported", "open", "charged", "hearing", "enquired", "decided", "closed"];
+const FLOW_LABELS = ["Reported", "Officer assigned", "Charged", "Hearing set", "Enquiry report", "Decided", "Closed"];
+
 /** HR: disciplinary cases from report to decision. Case files are confidential; the assistant has no access to them. */
 export default function DisciplinePage({ user }: { user: Me }) {
   const manage = user.permissions.includes("discipline.manage");
   const [status, setStatus] = useState("");
   const [shown, setShown] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [opened, setOpened] = useState<number | null>(null);
+  const tabs: Tab[] = [{ id: "cases", label: "Cases" }, ...(manage ? [{ id: "rules", label: "Rules" }] : [])];
+  const [tab, setTab] = useTab(tabs.map((t) => t.id));
   const q = useQuery({ queryKey: ["discipline", "cases"], queryFn: api.disciplineCases });
   const rows = (q.data ?? []).filter((c) => !status || c.status === status);
+  if (shown !== null) return <div className="page"><CaseView key={shown} id={shown} manage={manage} onBack={() => setShown(null)} /></div>;
   return (
     <div className="page">
-      <h2>Disciplinary cases</h2>
-      <p className="muted">Confidential. Open a case file only when you work on it.</p>
-      <label className="inline">Show<select value={status} onChange={(e) => setStatus(e.target.value)}>
-        <option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select></label>
-      {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : rows.length === 0 ? <p className="muted">No cases.</p> : (
-        <table className="grid"><thead><tr><th>Case</th><th>Employee</th><th>Status</th><th>Officer</th><th>Reply due</th><th>Hearing</th><th>Outcome</th><th></th></tr></thead>
-          <tbody>{rows.map((c) => (
-            <tr key={c.id}>
-              <td>#{c.id} <span className="muted">{humanize(c.source)}</span></td>
-              <td>{c.employee_code} <span className="muted">{c.employee_name}</span></td>
-              <td>{humanize(c.status)}{c.suspended && <span className="muted"> · suspended</span>}</td>
-              <td>{c.officer ?? "—"}</td>
-              <td>{c.reply_due_on ?? "—"}{c.replied ? <span className="muted"> · replied</span> : c.reply_overdue && <span className="error"> · overdue</span>}</td>
-              <td>{when(c.hearing_at) || "—"}</td>
-              <td>{c.outcome ? humanize(c.outcome) : "—"}</td>
-              <td><button onClick={() => setShown(shown === c.id ? null : c.id)}>{shown === c.id ? "Hide" : "Open"}</button></td>
-            </tr>
-          ))}</tbody></table>
-      )}
-      {shown !== null && <CaseView key={shown} id={shown} manage={manage} />}
-      {manage && <OpenCase />}
-      {manage && <PolicyForm />}
+      <PageHeader title="Disciplinary cases" description="Confidential. Open a case file only when you work on it."
+        actions={manage && <button className="primary" onClick={() => { setOpened(null); setAdding(true); }}>Open a case</button>} />
+      {opened !== null && <p className="ui-callout info" role="status">Case #{opened} opened. <button className="link" onClick={() => setShown(opened)}>Go to the case</button></p>}
+      <Tabs tabs={tabs} active={tab} onChange={setTab} label="Discipline sections">
+        {tab === "cases" && (
+          <>
+            <div className="ui-toolbar">
+              <label>Status<select value={status} onChange={(e) => setStatus(e.target.value)}>
+                <option value="">All</option>{STATUSES.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select></label>
+            </div>
+            {q.isPending ? <Loading /> : q.isError ? <p className="error" role="alert">{errorText(q.error)}</p> : rows.length === 0 ? <EmptyState title={status ? `No ${humanize(status).toLowerCase()} cases` : "No cases"} /> : (
+              <div className="table-wrap"><table className="grid"><thead><tr><th>Case</th><th>Employee</th><th>Status</th><th>Officer</th><th>Reply due</th><th>Hearing</th><th>Outcome</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                <tbody>{rows.map((c) => (
+                  <tr key={c.id}>
+                    <td><span className="ui-num">#{c.id}</span> <span className="muted">{humanize(c.source)}</span></td>
+                    <td>{c.employee_code} <span className="muted">{c.employee_name}</span></td>
+                    <td><span className="badges"><Status value={c.status} />{c.suspended && <StatusBadge tone="warn">Suspended</StatusBadge>}</span></td>
+                    <td>{c.officer ?? "—"}</td>
+                    <td><span className="badges">{c.reply_due_on ?? "—"}{c.replied ? <StatusBadge tone="good">Replied</StatusBadge> : c.reply_overdue && <StatusBadge tone="bad">Overdue</StatusBadge>}</span></td>
+                    <td>{when(c.hearing_at) || "—"}</td>
+                    <td>{c.outcome ? humanize(c.outcome) : "—"}</td>
+                    <td className="actions"><button onClick={() => setShown(c.id)} aria-label={`Open case #${c.id}`}>Open</button></td>
+                  </tr>
+                ))}</tbody></table></div>
+            )}
+          </>
+        )}
+        {tab === "rules" && <PolicyForm />}
+      </Tabs>
+      {manage && <Drawer open={adding} title="Open a case" onClose={() => setAdding(false)}><OpenCase onOpened={(id) => { setAdding(false); setOpened(id); }} /></Drawer>}
     </div>
   );
 }
 
-function CaseView({ id, manage }: { id: number; manage: boolean }) {
+function CaseView({ id, manage, onBack }: { id: number; manage: boolean; onBack: () => void }) {
   const q = useQuery({ queryKey: ["discipline", "case", id], queryFn: () => api.caseFile(id) });
   const notice = useMutation({ mutationFn: () => api.downloadProtected(api.noticePath(id), `notice-${id}.pdf`) });
-  if (q.isPending) return <p className="muted">Loading…</p>;
-  if (q.isError) return <p className="error">{errorText(q.error)}</p>;
+  const back = <button className="link ui-back" onClick={onBack}>‹ All cases</button>;
+  if (q.isPending) return <>{back}<Loading /></>;
+  if (q.isError) return <>{back}<p className="error" role="alert">{errorText(q.error)}</p></>;
   const c = q.data;
   const facts: [string, string | null | undefined][] = [
     ["Status", humanize(c.status)], ["Source", humanize(c.source)], ["Raised by", c.raised_by], ["Opened", c.created_at.slice(0, 10)], ["Officer", c.officer],
@@ -112,20 +137,31 @@ function CaseView({ id, manage }: { id: number; manage: boolean }) {
   const texts: [string, string | null | undefined][] = [["Allegation", c.allegation], ["Charge", c.charge_text], ["Reply", c.reply_text],
     ["Enquiry report", c.enquiry_report], ["Decision note", c.outcome_note], ["Appeal grounds", c.appeal_text], ["Appeal decision note", c.appeal_note]];
   return (
-    <section className="card">
-      <h3>Case #{c.id}: {c.employee_name} <span className="muted">{c.employee_code}</span></h3>
-      <dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {texts.filter(([, v]) => v).map(([k, v]) => <div key={k}><h4>{k}</h4><pre className="letter">{v}</pre></div>)}
-      {c.charged_at && <div className="buttons"><button disabled={notice.isPending} onClick={() => notice.mutate()}>Download the notice</button></div>}
-      {notice.isError && <p className="error">{errorText(notice.error)}</p>}
-      <h4>Timeline</h4>
-      <ul>{c.events.map((e, i) => <li key={i}>{when(e.at)} · {humanize(e.step)}{e.by && ` by ${e.by}`}{e.note && `: ${e.note}`}</li>)}</ul>
-      <Steps c={c} manage={manage} />
-    </section>
+    <>
+      {back}
+      <PageHeader title={<>Case <span className="ui-num">#{c.id}</span>: {c.employee_name}</>}
+        meta={<><Status value={c.status} />{c.suspended && <StatusBadge tone="warn">Suspended</StatusBadge>}<span className="ui-num">{c.employee_code}</span><span>{humanize(c.source)}</span></>}
+        actions={c.charged_at && <button disabled={notice.isPending} onClick={() => notice.mutate()}>Download the notice</button>} />
+      {c.status !== "appealed" && FLOW.includes(c.status) && <Steps steps={FLOW_LABELS} current={c.status === "closed" ? FLOW.length : FLOW.indexOf(c.status) + 1} label="Case progress" />}
+      {notice.isError && <p className="error" role="alert">{errorText(notice.error)}</p>}
+      <section aria-labelledby="next-title" className="ui-card">
+        <h3 id="next-title">Next step</h3>
+        <CaseActions c={c} manage={manage} />
+      </section>
+      <section aria-labelledby="facts-title">
+        <h3 id="facts-title">Facts</h3>
+        <dl className="facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      </section>
+      {texts.filter(([, v]) => v).map(([k, v]) => <section key={k}><h3>{k}</h3><pre className="letter">{v}</pre></section>)}
+      <section aria-labelledby="timeline-title">
+        <h3 id="timeline-title">Timeline</h3>
+        <ol className="timeline">{c.events.map((e, i) => <li key={i}><span className="muted ui-num">{when(e.at)}</span><span><strong>{humanize(e.step)}</strong>{e.by && ` by ${e.by}`}{e.note && `: ${e.note}`}</span></li>)}</ol>
+      </section>
+    </>
   );
 }
 
-function Steps({ c, manage }: { c: CaseFile; manage: boolean }) {
+function CaseActions({ c, manage }: { c: CaseFile; manage: boolean }) {
   const qc = useQueryClient();
   const [open, setOpen] = useState<Step | null>(null);
   const [manual, setManual] = useState<string | null>(null); // something the server could not do itself, e.g. reversing an applied demotion
@@ -135,7 +171,7 @@ function Steps({ c, manage }: { c: CaseFile; manage: boolean }) {
   });
   const steps = caseSteps(c, manage);
   const todo = manual && <p className="error" role="alert"><strong>Still to do by hand:</strong> {manual}</p>;
-  if (steps.length === 0) return todo || null;
+  if (steps.length === 0) return todo || <p className="ui-help">Nothing for you to do on this case now.</p>;
   return (
     <>
       {todo}
@@ -143,7 +179,8 @@ function Steps({ c, manage }: { c: CaseFile; manage: boolean }) {
         <button key={s} className={open === s ? "primary" : ""} onClick={() => { go.reset(); setOpen(open === s ? null : s); }}>{LABEL[s]}</button>
       ))}</div>
       {open && <StepForm key={open} step={open} busy={go.isPending} onSend={(body) => go.mutate({ step: open, body })} />}
-      {go.isError && <p className="error">{errorText(go.error)}</p>}
+      {go.isError && <p className="error" role="alert">{errorText(go.error)}</p>}
+      {go.isSuccess && !open && <p role="status">Saved.</p>}
     </>
   );
 }
@@ -187,25 +224,23 @@ function StepForm({ step, busy, onSend }: { step: Step; busy: boolean; onSend: (
   );
 }
 
-function OpenCase() {
+function OpenCase({ onOpened }: { onOpened: (id: number) => void }) {
   const qc = useQueryClient();
   const [code, setCode] = useState("");
   const [text, setText] = useState("");
   const send = useMutation({
     mutationFn: () => api.openCase(code.trim().toUpperCase(), text.trim()),
-    onSuccess: () => { setCode(""); setText(""); qc.invalidateQueries({ queryKey: ["discipline"] }); },
+    onSuccess: (r) => { setCode(""); setText(""); qc.invalidateQueries({ queryKey: ["discipline"] }); onOpened(r.id); },
   });
   return (
-    <details className="card">
-      <summary>Open a case</summary>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
+    <>
+      <form className="form drawer-form" onSubmit={(e) => { e.preventDefault(); send.mutate(); }}>
         <label>Employee code<input required pattern="EMP-[0-9]{1,6}" placeholder="EMP-012" value={code} onChange={(e) => setCode(e.target.value)} /></label>
         <label className="wide">Allegation (facts: what, when, where, who saw it)<textarea required rows={6} minLength={20} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} /></label>
         <div className="buttons wide"><button className="primary" disabled={send.isPending}>Open the case</button></div>
         {send.isError && <p className="error wide">{errorText(send.error)}</p>}
-        {send.isSuccess && <p className="wide" role="status">Case #{send.data.id} opened.</p>}
       </form>
-    </details>
+    </>
   );
 }
 
@@ -225,9 +260,9 @@ function PolicyForm() {
   const f = edit ?? q.data;
   const save = useMutation({ mutationFn: api.setDisciplinePolicy, onSuccess: () => { setEdit(null); qc.invalidateQueries({ queryKey: ["discipline", "policy"] }); } });
   return (
-    <details className="card">
-      <summary>Rules</summary>
-      <p className="muted">The defaults are placeholders until legal confirms them.</p>
+    <section aria-labelledby="rules-title">
+      <h3 id="rules-title">Rules</h3>
+      <p className="ui-callout">The defaults are placeholders until legal confirms them.</p>
       {q.isError && <p className="error">{errorText(q.error)}</p>}
       {f && (
         <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(f); }}>
@@ -239,6 +274,6 @@ function PolicyForm() {
           {save.isSuccess && <p className="wide" role="status">Saved.</p>}
         </form>
       )}
-    </details>
+    </section>
   );
 }

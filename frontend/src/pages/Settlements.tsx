@@ -4,6 +4,7 @@ import * as api from "../api";
 import { approverText, errorText, humanize } from "../format";
 import type { Separation, SettlementLine } from "../types";
 import { SEPARATIONS } from "./PayPolicy";
+import { Status } from "../components/ui/StatusBadge";
 
 const money = (n: number) => n.toLocaleString("en-BD");
 
@@ -41,12 +42,12 @@ export default function Settlements() {
       {send.isSuccess && <p role="status">Sent to {approverText(send.data.approver)} (#{send.data.approval_id}).</p>}
       {list.isError && <p className="error">{errorText(list.error)}</p>}
       {list.data && list.data.length > 0 && (
-        <table className="grid"><thead><tr><th>Employee</th><th>Type</th><th>Last day</th><th>Total (BDT)</th><th>Status</th><th></th></tr></thead>
+        <div className="table-wrap"><table className="grid"><thead><tr><th>Employee</th><th>Type</th><th>Last day</th><th className="num">Total (BDT)</th><th>Status</th><th></th></tr></thead>
           <tbody>{list.data.map((r) => (
             <tr key={r.id}><td>{r.employee_code} <span className="muted">{r.employee_name}</span></td><td>{humanize(r.separation_type)}</td><td>{r.last_working_day}</td>
-              <td>{money(r.total)}</td><td>{humanize(r.status)}</td>
+              <td className="num">{money(r.total)}</td><td><Status value={r.status} /></td>
               <td><details><summary>Lines</summary><Lines lines={r.lines} total={r.total} /></details></td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></div>
       )}
     </section>
   );
@@ -54,9 +55,9 @@ export default function Settlements() {
 
 function Lines({ lines, total }: { lines: SettlementLine[]; total: number }) {
   return (
-    <table className="grid"><tbody>
+    <div className="table-wrap"><table className="grid"><tbody>
       {lines.map((l, i) => <tr key={i}><td>{humanize(l.item)}</td><td className="muted">{l.detail}</td><td>{money(l.amount)}</td></tr>)}
       <tr><td><strong>Total</strong></td><td></td><td><strong>{money(total)}</strong></td></tr>
-    </tbody></table>
+    </tbody></table></div>
   );
 }

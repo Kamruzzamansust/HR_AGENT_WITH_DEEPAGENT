@@ -1,17 +1,17 @@
-# Graph Report - HR_AGENT  (2026-12-05)
+# Graph Report - HR_AGENT  (2026-12-06)
 
 ## Corpus Check
-- 600 files · ~393,633 words
+- 604 files · ~405,035 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 21 file(s) not represented in the graph (top: (none) 9, .j2 5, .ini 1)
 
 ## Summary
-- 6863 nodes · 22176 edges · 272 communities (199 shown, 73 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1695 edges (avg confidence: 0.94)
+- 6884 nodes · 23361 edges · 268 communities (195 shown, 73 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1790 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `666e54cf`
+- Built from commit: `f9b64f9c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -22,325 +22,322 @@
 - test_hiring.py
 - talent/agent.py
 - test_interviews.py
-- test_knowledge.py
+- sign_request
 - test_recruitment.py
-- assets/service.py
-- get
+- _describe
+- HRRequestContext
 - test_leave_approvals.py
 - recruitment/router.py
 - AGENTS.md
 - .mcp.json
 - hr-agent
 - test_report_jobs.py
-- Invalid
+- Conflict
 - test_lifecycle_relations.py
 - minio
 - HRIS plan: a traditional HRIS next to the HR agent
 - test_performance.py
 - api.ts
-- propose_revision
-- fakes.py
+- _service_months
+- tool_call
 - test_proactive.py
 - discipline/router.py
 - seed/documents.py
-- analytics/router.py
-- NotFound
+- _request
+- request
 - grievances/router.py
-- payroll/router.py
-- current
+- monitoring/tasks.py
+- calculate
 - Making the HR assistant voice-capable: full plan
 - guarded
 - post
-- Chat.tsx
-- charts.py
-- slip.py
-- performance/router.py
-- Runner.tsx
-- relations/router.py
-- q
-- test_payroll.py
-- typing
-- safe_say
-- BaseModel
 - SurveysPage.tsx
+- analytics/router.py
+- leave/tools.py
+- performance/router.py
+- errorText
+- relations/router.py
+- HrTable
+- get_engine
+- alembic
+- middleware.py
+- policy.py
+- AsyncSession
+- typing
 - sqlalchemy
 - test_interview_flow.py
-- session
+- authorize
 - employee_ops/agent.py
-- monthly
+- tax.py
 - test_discipline.py
-- AsyncSession
-- test_skills.py
+- charts.py
+- offers.py
 - test_analytics.py
-- alembic
+- today
 - Job description writing
 - InterviewJoin.tsx
 - attendance/router.py
 - compilerOptions
-- masterdata.py
+- set_requires_ack
 - hr_agent/worker.py
 - lifecycle/router.py
 - leave/router.py
 - employee_lifecycle/agent.py
-- HRRequestContext
-- hr_agent/models.py
-- identity/router.py
+- get
+- Base
+- deps.py
 - reports/service.py
-- anomalies.py
-- payroll/schemas.py
+- test_letters_signatures.py
+- payroll/router.py
 - package.json
 - MasterDataPage.tsx
 - pydantic
-- interviews/service.py
+- knowledge/library.py
 - surveys/router.py
-- run
+- retention/service.py
 - test_benefits.py
-- toolkit.py
+- workforce_intelligence/agent.py
 - services
 - beat
 - worker
 - detectors.py
-- test_development.py
+- Finding
 - KPI definitions
 - AI interview agent: production plan
 - x-hr-agent
 - Settings
-- config.py
+- interview/worker.py
 - redis
 - healthcheck
-- Finding
+- DisciplinePage.tsx
 - can
-- letters/service.py
-- test_statutory.py
-- grievances/service.py
 - 0002_knowledge_base.py
-- grievances/tools.py
+- test_statutory.py
+- reassign
+- server.py
+- employees/router.py
 - PayrollPage.tsx
 - parse.py
 - reports/router.py
-- test_voice.py
+- .clock
 - monitoring/router.py
-- errorText
+- EmptyState
 - Charts.tsx
 - letters/router.py
-- LettersPage.tsx
+- anomalies.py
 - livekit
 - approvals/router.py
-- routers.py
+- Architecture
 - Headcount forecast
-- call
-- employees/router.py
-- search_hr_documents
-- test_absences.py
+- employees/models.py
+- LettersPage.tsx
 - supervisor.py
+- test_surveys.py
+- voice/router.py
 - test_leave_credits.py
-- submit
+- get
 - Flow
-- knowledge/library.py
+- search_hr_documents
 - CLAUDE.md
-- Conflict
+- now
 - AppShell.tsx
-- validate
+- benefits/service.py
 - insights/router.py
-- signatures/router.py
-- build
+- isoDay
+- build.py
 - threads/router.py
-- liability
+- assets/router.py
 - 3.2 Complete New & Expanded REST API Surface (`/api/v1`)
 - AgentTrace
-- feedback/router.py
-- Development.tsx
-- test_hris_recruitment.py
-- audit
-- observability.py
-- DisciplinePage.tsx
+- run_monitor
+- App.tsx
+- signatures/router.py
+- reports/models.py
 - json
-- propose_change
+- test_absences.py
+- system/router.py
+- hr_agent/models.py
 - HR Agent: System Design & Build Plan
-- test_history.py
-- get_my_attendance_summary
+- benefits/models.py
+- configure
 - admin/router.py
-- compliance_monitoring/agent.py
+- skills_for
 - test_benefit_plans.py
-- claim
+- 3. Scope: modules and capabilities
 - list_my_notifications
-- import_csv
-- update_user
-- get_engine
-- re
-- sql
-- Reading monitor findings
-- feedback.py
-- week
+- claim
+- Invalid
+- attendance/service.py
+- routers.py
+- safe_say
+- current
+- assets/service.py
+- 0023_timestamps_with_time_zone.py
 - benefits/router.py
 - list_pending_approvals
-- main.py
-- SignPage.tsx
+- test_voice.py
+- context.py
 - sentiment.py
-- test_documents.py
-- edit
-- test_hris_oidc.py
-- pytest
-- test_observability.py
-- announcements/router.py
-- deps.py
+- status.ts
+- time
 - get_current_date
-- Skill gaps and training
-- test_hris_admin.py
-- _on_approved
-- Appraisal summaries
-- collect
-- assets/router.py
-- test_hris_lifecycle_assets.py
-- upload_document
-- RostersPage.tsx
-- Enterprise HR Agent — System Architecture & Implementation Plan
-- PersonPage
-- test_seed.py
-- .clock
-- annual_prorata
-- templates.py
-- conflicts.py
-- draft_announcement
-- svc.sh
 - login
-- Entry
-- expire_approvals
-- 3. Scope: modules and capabilities
-- _registry
-- PageParams
-- _service_months
-- check
-- Complete HRIS + Agentic HR Platform — Extension Plan
-- test_reports.py
-- today
-- test_surveys.py
-- org.ts
-- dbsetup.py
-- _row_values
+- observability.py
+- announcements/router.py
+- propose_revision
+- converse
+- test_observability.py
+- discipline/models.py
+- test_leave_year.py
+- main.tsx
+- session
+- attendance/models.py
 - trace.py
-- test_letters_signatures.py
-- build_for_role
-- save_policy
-- reports/library.py
-- 0023_timestamps_with_time_zone.py
-- publish_direct
-- CV screening review
-- LeaveAdjustmentsPage
-- conn
+- upload_document
+- Enterprise HR Agent — System Architecture & Implementation Plan
+- payments.py
+- test_seed.py
+- PageParams
+- score.py
+- dependencies
+- forecast.py
+- _on_approved
+- svc.sh
+- ProfilePage.tsx
+- config.py
+- Skill gaps and training
+- devDependencies
 - 0031_s1_assignments.py
+- lifecycle/models.py
+- grievances/models.py
+- Attendance help
+- fastapi
+- Complete HRIS + Agentic HR Platform — Extension Plan
+- relations/models.py
+- test_reports.py
+- Reading monitor findings
 - 0034_half_days_absences.py
+- scripts
+- dbsetup.py
+- try_link.py
+- entrypoint
+- conftest.py
+- Appraisal summaries
 - 0001_baseline_schema.py
-- 0006_payroll_lifecycle_and_performance.py
-- 0007_monitor_findings_and_runs_anonymous_.py
-- 0010_ticket_details.py
-- 0018_appraisal_comment_length.py
+- interviewCode.ts
+- 0003_recruitment_screening.py
+- 0012_documents_and_assets.py
+- CV screening review
+- 0017_policy_uploads_ticket_sla_and_comments.py
+- 0020_grievance_case_notes.py
+- 0022_login_switch_and_indexing_start.py
 - 0019_policy_acknowledgements.py
 - 0025_interview_language.py
-- 0026_offers_careers_reminders.py
+- 0027_goals_feedback_training.py
 - 0036_s3_dependants_claims_loans.py
-- 0039_s4_discipline.py
+- 0030_s2_payments_wppf.py
 - 0041_appeals_holds_receipts.py
-- cv_path
-- test_a_failed_celery_monitor_is_swallowed_and_recorded
+- 0033_leave_credits.py
+- annual_prorata
+- templates.py
+- 0035_home_office_payment_checks.py
+- sandbox
 - _describe
+- compute
+- ingest.py
 
 ## God Nodes (most connected - your core abstractions)
-1. `HRRequestContext` - 882 edges
+1. `HRRequestContext` - 962 edges
 2. `session()` - 352 edges
 3. `authorize()` - 290 edges
-4. `Invalid` - 281 edges
-5. `errorText()` - 248 edges
-6. `Conflict` - 245 edges
-7. `NotFound` - 208 edges
+4. `Invalid` - 286 edges
+5. `errorText()` - 255 edges
+6. `Conflict` - 246 edges
+7. `NotFound` - 211 edges
 8. `json()` - 173 edges
-9. `humanize()` - 159 edges
+9. `EmptyState()` - 156 edges
 10. `AuditEvent` - 153 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Add a new domain (example: payroll)` --references--> `Handler`  [INFERRED]
-  docs/ARCHITECTURE.md → src/hr_agent/modules/approvals/service.py
-- `3.1 Follow Existing `docs/ARCHITECTURE.md` Rules Strictly` --references--> `DomainError`  [INFERRED]
-  docs/HRIS_EXTENSION_PLAN.md → src/hr_agent/core/errors.py
 - `11. Recommended Immediate Next Steps` --references--> `HRRequestContext`  [INFERRED]
   _antigravity_plan.md → src/hr_agent/agents/context.py
 - `5.1 Tool-to-Service Pattern (Zero Business Logic in Prompts)` --references--> `HRRequestContext`  [INFERRED]
   _antigravity_plan.md → src/hr_agent/agents/context.py
 - `Non-Negotiable Architectural Principles` --references--> `HRRequestContext`  [INFERRED]
   _antigravity_plan.md → src/hr_agent/agents/context.py
+- `12. Delivery roadmap` --references--> `HRRequestContext`  [INFERRED]
+  claude_plan.md → src/hr_agent/agents/context.py
+- `14. Phase 0 checklist` --references--> `HRRequestContext`  [INFERRED]
+  claude_plan.md → src/hr_agent/agents/context.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (272 total, 73 thin omitted)
+## Communities (268 total, 73 thin omitted)
 
 ### Community 0 - "employee_relations/agent.py"
 Cohesion: 0.06
-Nodes (17): 4. Memory & context engineering, After, Do not open a ticket for, HR tickets, Open a ticket when, Writing it, AuditMiddleware, _contains_sensitive_data() (+9 more)
+Nodes (23): Announcements, Drafting (HR executives), Never, Reading, The HR manager, For HR officers, Grievance intake, If someone is in danger or being harmed now (+15 more)
 
 ### Community 1 - "scripted"
-Cohesion: 0.07
-Nodes (44): build_registry(), create_app(), lifespan(), scripted(), test_requires_token(), chat(), me(), oidc() (+36 more)
+Cohesion: 0.03
+Nodes (63): register_handlers(), create_app(), BrokenModel, scripted(), c(), chat(), RateLimitedModel, RateLimitError (+55 more)
 
 ### Community 2 - "test_pay_policy.py"
 Cohesion: 0.18
 Nodes (29): approve(), c(), call(), closed_leaver(), ctx_of(), hdr(), q(), record() (+21 more)
 
 ### Community 3 - "test_hiring.py"
-Cohesion: 0.18
-Nodes (25): an_interview_application(), apply_body(), approved_offer(), booked_interview(), c(), call(), code_of(), ctx_of() (+17 more)
+Cohesion: 0.07
+Nodes (58): After, Do not open a ticket for, HR tickets, Open a ticket when, Writing it, an_interview_application(), apply_body(), approved_offer() (+50 more)
 
 ### Community 4 - "talent/agent.py"
-Cohesion: 0.10
-Nodes (17): Candidate decisions, Draft an email, Never, Propose a decision, Role limits, Run a screening batch, spec(), tools_for() (+9 more)
+Cohesion: 0.09
+Nodes (18): Candidate decisions, Draft an email, Never, Propose a decision, Role limits, Run a screening batch, spec(), tools_for() (+10 more)
 
 ### Community 5 - "test_interviews.py"
-Cohesion: 0.17
-Nodes (26): at(), bangla_on(), call(), code_of(), ctx_of(), invite(), q(), queued() (+18 more)
+Cohesion: 0.19
+Nodes (24): at(), bangla_on(), call(), code_of(), ctx_of(), invite(), q(), shortlisted() (+16 more)
 
-### Community 6 - "test_knowledge.py"
-Cohesion: 0.22
-Nodes (15): allowed_files(), clause_of(), ctx(), identities(), run(), test_conflicting_active_policies_both_surface(), test_golden_questions_cite_the_right_clause(), test_holiday_question_finds_the_calendar() (+7 more)
+### Community 6 - "sign_request"
+Cohesion: 0.06
+Nodes (20): employment_verification(), verification_letter(), ack_status(), acknowledge(), _bytes(), document_file(), list_documents(), _policy_file() (+12 more)
 
 ### Community 7 - "test_recruitment.py"
 Cohesion: 0.10
-Nodes (43): Controls and evidence, Known limits (reviewers must read), Recruitment screening: bias and fairness checklist (rubric v1), Sign-off, What the screening does, _app(), call(), ctx_of() (+35 more)
+Nodes (48): Controls and evidence, Known limits (reviewers must read), Recruitment screening: bias and fairness checklist (rubric v1), Sign-off, What the screening does, _app(), c(), call() (+40 more)
 
-### Community 8 - "assets/service.py"
-Cohesion: 0.24
-Nodes (11): mine(), assign(), _audit(), count_held(), list_assets(), _locked(), mine(), register() (+3 more)
-
-### Community 9 - "get"
-Cohesion: 0.12
-Nodes (20): download_payment_file(), _file(), journal(), leave_encashment(), list_adjustments(), my_payslips(), my_provident_fund(), my_tax() (+12 more)
+### Community 9 - "HRRequestContext"
+Cohesion: 0.02
+Nodes (110): 5. Data model additions (outline), HRRequestContext, describe(), download_monthly_report(), my_report_jobs(), report_job_status(), views(), set_policy() (+102 more)
 
 ### Community 10 - "test_leave_approvals.py"
-Cohesion: 0.12
-Nodes (41): att_restore(), balance(), call(), check(), ctx_of(), hdr(), imp(), q() (+33 more)
+Cohesion: 0.11
+Nodes (48): att_restore(), balance(), c(), call(), check(), ctx_of(), delegate_ops(), hdr() (+40 more)
 
 ### Community 11 - "recruitment/router.py"
 Cohesion: 0.06
 Nodes (47): read_capped(), apply(), confirm(), offer_info(), offer_respond(), vacancies(), add_candidate(), ai_interview() (+39 more)
 
 ### Community 15 - "test_report_jobs.py"
-Cohesion: 0.11
-Nodes (34): call(), ctx_of(), hdr(), job_row(), q(), queued(), sandbox(), test_a_job_that_lost_its_worker_reads_as_failed() (+26 more)
+Cohesion: 0.18
+Nodes (21): call(), ctx_of(), hdr(), job_row(), q(), queued(), sandbox(), test_a_job_that_lost_its_worker_reads_as_failed() (+13 more)
 
-### Community 17 - "Invalid"
-Cohesion: 0.04
-Nodes (66): Invalid, budget_report(), check_parent(), _audit(), calibrate(), _check_dates(), close_cycle(), create_cycle() (+58 more)
+### Community 17 - "Conflict"
+Cohesion: 0.08
+Nodes (32): Conflict, _audit(), calibrate(), _check_dates(), close_cycle(), create_cycle(), _cycle(), cycle_detail() (+24 more)
 
 ### Community 18 - "test_lifecycle_relations.py"
-Cohesion: 0.16
-Nodes (47): call(), ctx_in(), ctx_of(), decide(), _default_type(), finish_all_tasks(), hdr(), make_employee() (+39 more)
+Cohesion: 0.09
+Nodes (66): allowed_files(), clause_of(), conn(), ctx(), identities(), kb(), run(), test_conflicting_active_policies_both_surface() (+58 more)
 
 ### Community 19 - "minio"
 Cohesion: 0.22
 Nodes (9): MINIO_ROOT_PASSWORD, MINIO_ROOT_USER, command, environment, image, ports, restart, volumes (+1 more)
 
 ### Community 20 - "HRIS plan: a traditional HRIS next to the HR agent"
-Cohesion: 0.11
-Nodes (17): 10. Delivery roadmap, 11. Decisions needed from you, 12. Risks, 13. Definition of done for a module, 14. First steps, 1. Goal, 5. Data model additions (outline), 6. Roles and permissions (+9 more)
+Cohesion: 0.08
+Nodes (24): 2. System architecture, 10. Delivery roadmap, 11. Decisions needed from you, 12. Risks, 13. Definition of done for a module, 14. First steps, 15. Reconciliation with `HRIS_EXTENSION_PLAN.md`, 1. Goal (+16 more)
 
 ### Community 21 - "test_performance.py"
 Cohesion: 0.12
@@ -348,47 +345,43 @@ Nodes (46): Forbidden, ask(), c(), call(), code_of(), ctx_of(), decide(), hdr() 
 
 ### Community 22 - "api.ts"
 Cohesion: 0.01
-Nodes (268): activePips(), analyticsViews(), announcementDrafts(), announcements(), appraisals(), auditLog(), benefitPlans(), benefitWindows() (+260 more)
+Nodes (340): ackStatus(), activePips(), adjustments(), analyticsViews(), announcementDrafts(), announcements(), ApiError, application() (+332 more)
 
-### Community 23 - "propose_revision"
-Cohesion: 0.19
-Nodes (6): withheld_until(), _check(), _describe(), _locked_until(), _on_closed(), propose_revision()
-
-### Community 24 - "fakes.py"
-Cohesion: 0.09
-Nodes (29): tool_call(), delegate(), login(), stream(), test_policy_search_runs_as_the_callers_role_through_the_agent(), test_rejected_ticket_is_never_created(), test_ticket_creation_is_audited_with_the_callers_identity(), test_ticket_is_only_created_after_the_user_approves() (+21 more)
+### Community 24 - "tool_call"
+Cohesion: 0.08
+Nodes (33): tool_call(), clean_test_tickets(), wipe(), delegate(), login(), stream(), test_policy_search_runs_as_the_callers_role_through_the_agent(), test_rejected_ticket_is_never_created() (+25 more)
 
 ### Community 25 - "test_proactive.py"
-Cohesion: 0.08
-Nodes (13): c(), _expire(), hdr(), sandbox(), test_celery_task_runs_a_monitor_end_to_end(), test_feedback_endpoints(), test_feedback_tables_have_no_way_to_name_the_sender(), test_findings_endpoints() (+5 more)
+Cohesion: 0.07
+Nodes (59): c(), call(), codes(), ctx_of(), _expire(), hdr(), keys(), q() (+51 more)
 
 ### Community 26 - "discipline/router.py"
-Cohesion: 0.11
-Nodes (37): appeal(), assign(), case(), cases(), charge(), close(), decide(), decide_appeal() (+29 more)
+Cohesion: 0.14
+Nodes (31): appeal(), assign(), charge(), close(), decide(), decide_appeal(), file_report(), hearing() (+23 more)
 
 ### Community 27 - "seed/documents.py"
-Cohesion: 0.11
+Cohesion: 0.13
 Nodes (12): get_admin_engine(), cv_sections(), cvs(), employee_docs(), main(), pdf(), policies(), render_cv_docx() (+4 more)
 
-### Community 28 - "analytics/router.py"
-Cohesion: 0.06
-Nodes (29): allowed_views(), describe(), View, make_monthly_report(), query(), start_monthly_report_job(), ColumnOut, MonthlyRequest (+21 more)
+### Community 28 - "_request"
+Cohesion: 0.11
+Nodes (19): _activate(), add_plan(), _audit(), close_plan(), enrol(), _from_ym(), leave_plan(), _lock() (+11 more)
 
-### Community 29 - "NotFound"
-Cohesion: 0.05
-Nodes (48): local(), fernet(), NotFound, delete(), get(), _path(), put(), _charge_bytes() (+40 more)
+### Community 29 - "request"
+Cohesion: 0.07
+Nodes (29): count_held(), list_terminations(), offboarding_preview(), tasks(), _audit(), complete_task(), _complete_workflow(), _create() (+21 more)
 
 ### Community 30 - "grievances/router.py"
 Cohesion: 0.22
 Nodes (15): acknowledge(), add_note(), reassign(), register(), status(), CaseFile, CaseOut, CaseStep (+7 more)
 
-### Community 31 - "payroll/router.py"
-Cohesion: 0.09
-Nodes (25): DetailsIn, calculate_bonus(), change_payment_details(), hand_off(), prepare(), propose_adjustment(), propose_pf_return(), propose_revision() (+17 more)
+### Community 31 - "monitoring/tasks.py"
+Cohesion: 0.11
+Nodes (13): run(), generate_report_task(), mark_absences_task(), no_shows_task(), reminders_task(), remind_comp_leave_task(), expire_approvals(), monthly_digest() (+5 more)
 
-### Community 32 - "current"
-Cohesion: 0.04
-Nodes (63): Payroll and performance (Phase 6), list_loans(), my_loans(), ensure(), bonus_lines(), _pay(), salary(), calculate() (+55 more)
+### Community 32 - "calculate"
+Cohesion: 0.09
+Nodes (28): Payroll and performance (Phase 6), export(), net_pay(), _audit(), _bounds(), calculate(), compare(), _describe_run() (+20 more)
 
 ### Community 33 - "Making the HR assistant voice-capable: full plan"
 Cohesion: 0.10
@@ -396,191 +389,195 @@ Nodes (18): 3. How it fits what already exists, 0.1 Scope change (2026-11-29, af
 
 ### Community 34 - "guarded"
 Cohesion: 0.11
-Nodes (22): Steps, Never, Performance improvement plans, Proposing a change (HR executive), Reading, spec(), tools_for(), guarded() (+14 more)
+Nodes (23): 3.5 Tools per subagent (thin adapters → services), Steps, Never, Performance improvement plans, Proposing a change (HR executive), Reading, spec(), tools_for() (+15 more)
 
 ### Community 35 - "post"
-Cohesion: 0.03
-Nodes (85): acknowledgeGrievance(), acknowledgePolicy(), addCandidate(), addDependant(), addPlan(), analyticsQuery(), application(), askLoan() (+77 more)
+Cohesion: 0.02
+Nodes (94): acknowledgeFinding(), acknowledgeGrievance(), acknowledgePolicy(), addCandidate(), addDependant(), addPlan(), analyticsQuery(), answer360() (+86 more)
 
-### Community 36 - "Chat.tsx"
-Cohesion: 0.06
-Nodes (44): 7. Phased Implementation Roadmap, authConfig, createThread(), devLogin(), getToken(), listThreads(), markAllRead(), me() (+36 more)
+### Community 36 - "SurveysPage.tsx"
+Cohesion: 0.07
+Nodes (37): createSurvey(), respondSurvey(), sendSignCode(), setSurveyState(), sign(), signaturePath(), kindLabel(), buildTree() (+29 more)
 
-### Community 37 - "charts.py"
-Cohesion: 0.13
-Nodes (18): _c(), _clip(), columns(), _css(), _finish(), fmt_int(), fmt_money(), fmt_pct() (+10 more)
-
-### Community 38 - "slip.py"
+### Community 37 - "analytics/router.py"
 Cohesion: 0.24
-Nodes (6): _html_to_pdf(), payslip_pdf(), _money(), pdf(), render(), _rows()
+Nodes (10): make_monthly_report(), query(), start_monthly_report_job(), ColumnOut, MonthlyRequest, QueryOut, QueryRequest, ReportJobOut (+2 more)
+
+### Community 38 - "leave/tools.py"
+Cohesion: 0.15
+Nodes (14): Workflow B: Leave Request with Asynchronous Manager Approval, Apply, Cancel, Check balances and status, Compensatory days, Explaining validation results, Leave application, Never (+6 more)
 
 ### Community 39 - "performance/router.py"
 Cohesion: 0.06
 Nodes (63): add_goal(), answer_360(), assign(), calibrate(), change_goal(), close_cycle(), create_cycle(), give_feedback() (+55 more)
 
-### Community 40 - "Runner.tsx"
-Cohesion: 0.07
-Nodes (71): runReport(), Column, DataTable(), Drawer(), EmptyState(), PageHeader(), StatusBadge(), Tone (+63 more)
+### Community 40 - "errorText"
+Cohesion: 0.04
+Nodes (138): noticePath(), policyPath(), reindexPolicy(), retirePolicy(), runReport(), Column, DataTable(), StatusBadge() (+130 more)
 
 ### Community 41 - "relations/router.py"
 Cohesion: 0.23
 Nodes (14): comment(), create(), update(), Comment, Commented, CommentIn, QueueRow, TeamMember (+6 more)
 
-### Community 42 - "q"
-Cohesion: 0.22
-Nodes (25): codes(), keys(), q(), run(), test_a_case_one_working_day_late_is_only_a_reminder(), test_a_failing_monitor_is_logged_without_data_and_raises_nothing_new(), test_a_second_run_tells_nobody_again(), test_acknowledging_a_case_clears_its_finding() (+17 more)
-
-### Community 43 - "test_payroll.py"
-Cohesion: 0.18
-Nodes (32): ask(), call(), ctx_of(), employee_in_run(), hdr(), prepared(), q(), Recording (+24 more)
-
-### Community 44 - "typing"
+### Community 42 - "HrTable"
 Cohesion: 0.08
-Nodes (10): downgrade(), upgrade(), downgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade() (+2 more)
+Nodes (23): HrTable, ContinuousFeedback, DesignationSkill, EmployeeSkill, FeedbackRequest, Goal, GoalCheckin, PerformanceReview (+15 more)
 
-### Community 46 - "safe_say"
-Cohesion: 0.16
-Nodes (9): 1. What runs where, 2. Findings that shaped the design, 3. API contract (worker → GPU), 4. Configuration, 5. Operating it, 6. Verification, Bilingual AI interview (English / বাংলা), Decision (+1 more)
+### Community 43 - "get_engine"
+Cohesion: 0.11
+Nodes (40): get_engine(), test_the_app_login_can_still_append_to_the_audit_log_and_use_the_reader_roles(), test_the_app_login_is_not_a_superuser_and_cannot_bypass_row_level_security(), test_the_app_login_is_refused(), ask(), c(), call(), ctx_of() (+32 more)
 
-### Community 47 - "BaseModel"
-Cohesion: 0.05
-Nodes (23): Analytics and reports (`modules/analytics`), counted(), pay(), Claims, FestivalBonus, FileColumn, Gratuity, GratuityTier (+15 more)
+### Community 44 - "alembic"
+Cohesion: 0.08
+Nodes (6): upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade()
 
-### Community 49 - "SurveysPage.tsx"
+### Community 46 - "middleware.py"
 Cohesion: 0.13
-Nodes (23): createSurvey(), respondSurvey(), setSurveyState(), surveyResults(), AllSurveys(), AnswerForm(), Answers, answersProblem() (+15 more)
+Nodes (7): 4. Memory & context engineering, AuditMiddleware, _contains_sensitive_data(), guard_middleware(), PIIGuardMiddleware, SubagentNameMiddleware, spec()
+
+### Community 47 - "policy.py"
+Cohesion: 0.06
+Nodes (26): counted(), at_version(), Claims, FestivalBonus, FileColumn, Gratuity, GratuityTier, JournalAccounts (+18 more)
+
+### Community 48 - "AsyncSession"
+Cohesion: 0.24
+Nodes (9): _describe(), _fill(), _letter_file(), _lock(), _on_closed(), _render(), _signed(), _tpl() (+1 more)
+
+### Community 49 - "typing"
+Cohesion: 0.08
+Nodes (10): downgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), downgrade(), upgrade() (+2 more)
 
 ### Community 50 - "sqlalchemy"
-Cohesion: 0.06
-Nodes (26): downgrade(), upgrade(), DomainError, Expired, permissions_for(), _describe(), _enqueue(), variant_of() (+18 more)
+Cohesion: 0.07
+Nodes (19): Rules, downgrade(), upgrade(), DomainError, Expired, NotAllowed, permissions_for(), decide() (+11 more)
 
 ### Community 51 - "test_interview_flow.py"
 Cohesion: 0.09
 Nodes (21): flow(), _Model, says(), test_a_dead_model_asks_for_a_repeat_a_few_times_and_then_stops_asking(), test_a_safe_lead_in_is_spoken_before_the_next_question(), test_an_unsafe_reply_is_not_spoken(), test_decide_returns_none_when_the_model_is_too_slow(), test_decide_sends_the_history_and_returns_the_decision() (+13 more)
 
-### Community 52 - "session"
+### Community 52 - "authorize"
 Cohesion: 0.03
-Nodes (103): Rules, session(), authorize(), list_users(), draft(), ApprovalRequest, close(), count_mine_pending() (+95 more)
+Nodes (65): 16. Build log: deviations from this plan (as built), authorize(), get(), retention_preview(), audit_log(), draft(), ApprovalRequest, approval_detail() (+57 more)
 
 ### Community 53 - "employee_ops/agent.py"
-Cohesion: 0.07
-Nodes (33): 3.3 Multi-Agent Workflow Examples, Workflow A: Cross-Department Onboarding (Parallel Delegation), Workflow B: Leave Request with Asynchronous Manager Approval, 3.5 Tools per subagent (thin adapters → services), Apply, Cancel, Check balances and status, Compensatory days (+25 more)
+Cohesion: 0.10
+Nodes (17): Claims and loans, HR manager, Never, Payroll, Payroll officer: checking a month, Salary slips (everyone), Settlement estimates (payroll officer), 6. What the voice assistant may do (tool policy) (+9 more)
 
-### Community 54 - "monthly"
-Cohesion: 0.15
-Nodes (8): completed_years(), service_years(), annual(), category_of(), employed_months(), monthly(), rules_for(), TaxRules
+### Community 54 - "tax.py"
+Cohesion: 0.06
+Nodes (29): _pay(), liability(), month_end(), _policy_for(), posted(), provision(), save_tax_profile(), absence_deduction() (+21 more)
 
 ### Community 55 - "test_discipline.py"
 Cohesion: 0.25
 Nodes (22): c(), call(), charged_case(), code_of(), ctx_of(), hdr(), heard_case(), q() (+14 more)
 
-### Community 56 - "AsyncSession"
-Cohesion: 0.25
-Nodes (5): _by_item(), default_separation(), _describe(), _on_closed(), _row()
+### Community 56 - "charts.py"
+Cohesion: 0.13
+Nodes (18): _c(), _clip(), columns(), _css(), _finish(), fmt_int(), fmt_money(), fmt_pct() (+10 more)
 
-### Community 57 - "test_skills.py"
-Cohesion: 0.10
-Nodes (14): ScriptedModel, Recording, tool_output(), parse(), Recording, run_delegation(), skill_files(), system_text() (+6 more)
+### Community 57 - "offers.py"
+Cohesion: 0.05
+Nodes (35): add_months(), _by_code(), check_terms(), describe_terms(), for_application(), info(), link_for(), _mac() (+27 more)
 
 ### Community 58 - "test_analytics.py"
-Cohesion: 0.10
-Nodes (28): c(), call(), _clock(), ctx_of(), hdr(), q(), stream(), test_a_slow_query_is_cancelled_by_the_timeout() (+20 more)
+Cohesion: 0.07
+Nodes (32): _html_to_pdf(), _money(), pdf(), render(), _rows(), call(), _clock(), ctx_of() (+24 more)
 
-### Community 59 - "alembic"
-Cohesion: 0.08
-Nodes (7): upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade(), upgrade()
+### Community 59 - "today"
+Cohesion: 0.04
+Nodes (34): today(), mine(), team(), my_home_office(), my_month(), my_roster(), overtime_month(), roster_week() (+26 more)
 
 ### Community 60 - "Job description writing"
 Cohesion: 0.29
 Nodes (5): Job description layout, Content rules, Job description writing, Never, Steps
 
 ### Community 61 - "InterviewJoin.tsx"
-Cohesion: 0.07
-Nodes (43): ApiError, careersApply(), careersConfirm(), careersVacancies(), interviewInfo(), interviewJoin(), offerInfo(), offerRespond() (+35 more)
+Cohesion: 0.19
+Nodes (16): voiceToken(), clock(), friendly(), InterviewJoin(), LANGUAGE_NAME, Phase, when(), Who (+8 more)
 
 ### Community 62 - "attendance/router.py"
-Cohesion: 0.16
-Nodes (23): HomeOfficeIn, HomeOfficePolicyIn, OvertimeApproveIn, RosterIn, save_roster(), set_home_office_policy(), HomeOfficeCancelled, HomeOfficeMine (+15 more)
+Cohesion: 0.14
+Nodes (23): HomeOfficeIn, HomeOfficePolicyIn, import_attendance(), OvertimeApproveIn, RosterIn, save_roster(), HomeOfficeCancelled, HomeOfficeMine (+15 more)
 
 ### Community 63 - "compilerOptions"
 Cohesion: 0.12
 Nodes (15): compilerOptions, isolatedModules, jsx, lib, module, moduleResolution, noEmit, noFallthroughCasesInSwitch (+7 more)
 
-### Community 64 - "masterdata.py"
-Cohesion: 0.11
-Nodes (14): add_holiday(), add_skill(), add_working_days(), _audit(), remove_holiday(), save_department(), save_designation(), save_shift() (+6 more)
+### Community 64 - "set_requires_ack"
+Cohesion: 0.10
+Nodes (14): set_requires_ack(), evidence(), file(), listing(), mine(), send_code(), cancel(), evidence() (+6 more)
 
 ### Community 65 - "hr_agent/worker.py"
-Cohesion: 0.05
-Nodes (19): run(), generate_report_task(), mark_absences_task(), apply_job_changes_task(), run(), no_shows_task(), reminders_task(), policy_ack_reminders_task() (+11 more)
+Cohesion: 0.08
+Nodes (5): fail_stuck(), mark_failed(), fail_stuck_indexing_task(), index_document_task(), policy_ack_reminders_task()
 
 ### Community 66 - "lifecycle/router.py"
 Cohesion: 0.15
 Nodes (22): complete_task(), propose_offboarding(), propose_transfer(), request_termination(), review_termination(), start_onboarding(), withdraw_termination(), CompleteOut (+14 more)
 
 ### Community 67 - "leave/router.py"
-Cohesion: 0.16
-Nodes (19): cancel(), check(), claim_comp_day(), credit_leave(), set_comp_rules(), submit(), Away, Balance (+11 more)
+Cohesion: 0.08
+Nodes (35): is_work_day(), cancel(), check(), claim_comp_day(), credit_leave(), set_comp_rules(), submit(), Away (+27 more)
 
 ### Community 68 - "employee_lifecycle/agent.py"
 Cohesion: 0.11
 Nodes (17): Before you start, Never, Onboarding, Report progress, Start it, The checklist (tasks and owners), When it completes, spec() (+9 more)
 
-### Community 69 - "HRRequestContext"
-Cohesion: 0.02
-Nodes (122): 16. Build log: deviations from this plan (as built), HRRequestContext, recent(), run(), start(), status(), generate(), open_file() (+114 more)
+### Community 69 - "get"
+Cohesion: 0.04
+Nodes (52): budget_report(), catalogue(), my_training(), given(), my_360_requests(), received(), active_pips(), budget_report() (+44 more)
 
-### Community 70 - "hr_agent/models.py"
-Cohesion: 0.03
-Nodes (97): 2. Current-State Gap Audit (Module by Module), Base, fk(), HrTable, ReportJob, Announcement, Asset, AssetAssignment (+89 more)
-
-### Community 71 - "identity/router.py"
+### Community 70 - "Base"
 Cohesion: 0.10
-Nodes (19): discovery(), exchange_code(), issue_token(), _issuer(), _jwks_client(), _signing_key(), TokenError, verify() (+11 more)
+Nodes (18): Base, FinalSettlement, GratuityPosting, Loan, PaymentDetail, PaymentFile, PayPolicy, PayrollAdjustment (+10 more)
+
+### Community 71 - "deps.py"
+Cohesion: 0.09
+Nodes (20): current_ctx(), discovery(), exchange_code(), issue_token(), _issuer(), _jwks_client(), _signing_key(), TokenError (+12 more)
 
 ### Community 72 - "reports/service.py"
-Cohesion: 0.11
-Nodes (26): Report, _audit(), check(), delete_saved(), download(), export(), _export(), _json() (+18 more)
+Cohesion: 0.15
+Nodes (17): Report, _audit(), check(), delete_saved(), export(), _export(), _json(), _name() (+9 more)
 
-### Community 73 - "anomalies.py"
-Cohesion: 0.19
-Nodes (10): baseline(), duplicate_bank_account(), late_pattern(), _outliers(), overtime_outlier(), pay_jump(), payroll_after_exit(), _people() (+2 more)
+### Community 73 - "test_letters_signatures.py"
+Cohesion: 0.27
+Nodes (22): c(), call(), code_of(), ctx_of(), hdr(), issue_warning(), latest_code(), name_of() (+14 more)
 
-### Community 74 - "payroll/schemas.py"
-Cohesion: 0.08
-Nodes (45): AdjustmentLine, AdjustmentProposed, AdjustmentRow, BonusLine, BonusOut, Deductions, Discrepancy, DiscrepancyReport (+37 more)
+### Community 74 - "payroll/router.py"
+Cohesion: 0.06
+Nodes (69): calculate_bonus(), change_payment_details(), hand_off(), prepare(), propose_adjustment(), propose_pf_return(), propose_revision(), propose_settlement() (+61 more)
 
 ### Community 75 - "package.json"
-Cohesion: 0.06
-Nodes (31): dependencies, livekit-client, react, react-dom, react-markdown, react-router-dom, remark-gfm, @tanstack/react-query (+23 more)
+Cohesion: 0.15
+Nodes (12): name, private, type, version, react-dom, react-markdown, remark-gfm, @types/react (+4 more)
 
 ### Community 76 - "MasterDataPage.tsx"
-Cohesion: 0.21
-Nodes (17): addHoliday(), addSkill(), save(), saveDepartment(), saveDesignation(), saveShift(), Departments(), Dept (+9 more)
+Cohesion: 0.17
+Nodes (21): addHoliday(), addSkill(), save(), saveDepartment(), saveDesignation(), saveShift(), ActionsHead(), Departments() (+13 more)
 
 ### Community 77 - "pydantic"
 Cohesion: 0.21
 Nodes (9): require_ack(), upload(), AckRequirement, AckStatus, IndexState, Letter, Pending, PolicyRow (+1 more)
 
-### Community 78 - "interviews/service.py"
-Cohesion: 0.05
-Nodes (40): Unavailable, configured(), send(), add_turn(), build_questions(), _by_code(), _enqueue(), info() (+32 more)
+### Community 78 - "knowledge/library.py"
+Cohesion: 0.04
+Nodes (47): fernet(), _keys(), Unavailable, configured(), send(), delete(), _path(), put() (+39 more)
 
 ### Community 79 - "surveys/router.py"
-Cohesion: 0.23
-Nodes (10): close_survey(), create(), open_survey(), respond(), AnswersIn, Question, QuestionIn, SurveyIn (+2 more)
+Cohesion: 0.27
+Nodes (9): close_survey(), create(), open_survey(), respond(), AnswersIn, Question, QuestionIn, SurveyIn (+1 more)
 
-### Community 80 - "run"
-Cohesion: 0.25
-Nodes (5): _cutoff(), preview(), _report_files_due(), run(), retention_task()
+### Community 80 - "retention/service.py"
+Cohesion: 0.18
+Nodes (8): stored_cv_key(), _cutoff(), preview(), _purge(), _report_files_due(), Rule, run(), retention_task()
 
 ### Community 81 - "test_benefits.py"
 Cohesion: 0.26
 Nodes (23): boss(), c(), call(), ctx_of(), hdr(), pdf(), q(), run_line() (+15 more)
 
-### Community 82 - "toolkit.py"
-Cohesion: 0.04
-Nodes (31): Anonymous employee feedback, Never, Steps, Caveats to state when relevant, Generate, Monthly HR report, Never, Present it in chat (+23 more)
+### Community 82 - "workforce_intelligence/agent.py"
+Cohesion: 0.05
+Nodes (25): Anonymous employee feedback, Never, Steps, Caveats to state when relevant, Generate, Monthly HR report, Never, Present it in chat (+17 more)
 
 ### Community 83 - "services"
 Cohesion: 0.22
@@ -598,25 +595,25 @@ Nodes (9): worker, build, command, env_file, image, network_mode, restart, user 
 Cohesion: 0.21
 Nodes (12): Steps, What each check means, approvals_pending(), attendance(), contracts_and_documents(), grievances_unacknowledged(), _holidays(), hr_ids() (+4 more)
 
-### Community 87 - "test_development.py"
-Cohesion: 0.22
-Nodes (14): as_employee(), as_role(), c(), cycle(), drop_cycle(), emp(), sandbox(), test_360_answers_reach_the_person_without_names_and_only_from_three() (+6 more)
+### Community 87 - "Finding"
+Cohesion: 0.29
+Nodes (11): contract_expired_active(), daily_overtime(), _f(), leave_entitlement(), minimum_wage(), missing_documents(), probation_length(), safety_training() (+3 more)
 
 ### Community 88 - "KPI definitions"
 Cohesion: 0.50
 Nodes (3): Comparing numbers, KPI definitions, Never
 
 ### Community 89 - "AI interview agent: production plan"
-Cohesion: 0.12
-Nodes (17): 0. What is built (2026-11-30), 10. Data model (new tables, schema `hr`, one Alembic migration), 11. Security and privacy, 12. Capacity and performance, 13. Testing, 14. Observability and operations, 15. Phased plan, 16. Decisions needed (+9 more)
+Cohesion: 0.11
+Nodes (19): 0. What is built (2026-11-30), 10. Data model (new tables, schema `hr`, one Alembic migration), 11. Security and privacy, 12. Capacity and performance, 13. Testing, 14. Observability and operations, 15. Phased plan, 16. Decisions needed (+11 more)
 
 ### Community 90 - "x-hr-agent"
 Cohesion: 0.25
 Nodes (8): x-hr-agent, build, env_file, image, network_mode, restart, user, volumes
 
-### Community 92 - "config.py"
-Cohesion: 0.02
-Nodes (48): check_key(), health(), lifespan(), load(), ready(), transcribe(), transcriptions(), main() (+40 more)
+### Community 92 - "interview/worker.py"
+Cohesion: 0.12
+Nodes (9): entrypoint(), left_for_good(), on_left(), load_for_agent(), build_interview_stt(), build_interview_tts(), build_session(), build_stt() (+1 more)
 
 ### Community 93 - "redis"
 Cohesion: 0.29
@@ -626,69 +623,65 @@ Nodes (7): depends_on, redis, worker, condition, condition, depends_on, depends_
 Cohesion: 0.43
 Nodes (7): interval, retries, start_period, test, timeout, healthcheck, healthcheck
 
-### Community 95 - "Finding"
-Cohesion: 0.29
-Nodes (11): contract_expired_active(), daily_overtime(), _f(), leave_entitlement(), minimum_wage(), missing_documents(), probation_length(), safety_training() (+3 more)
+### Community 95 - "DisciplinePage.tsx"
+Cohesion: 0.12
+Nodes (19): caseStep(), APPEAL_RESULTS, BY_STATUS, CaseActions(), caseSteps(), FLOW, FLOW_LABELS, LABEL (+11 more)
 
 ### Community 96 - "can"
-Cohesion: 0.09
-Nodes (20): can(), _card(), directory(), insert(), _next_code(), profile(), _ref_id(), _row() (+12 more)
+Cohesion: 0.06
+Nodes (33): can(), announcements(), drafts(), list_drafts(), list_published(), dashboard(), widgets(), _hr() (+25 more)
 
-### Community 97 - "letters/service.py"
-Cohesion: 0.24
-Nodes (8): _describe(), _fill(), _lock(), _on_closed(), _render(), _signed(), _tpl(), _values()
+### Community 97 - "0002_knowledge_base.py"
+Cohesion: 0.09
+Nodes (9): upgrade(), upgrade(), downgrade(), upgrade(), upgrade(), downgrade(), upgrade(), upgrade() (+1 more)
 
 ### Community 98 - "test_statutory.py"
 Cohesion: 0.21
 Nodes (19): approve(), c(), call(), code_of(), ctx_of(), hdr(), paid_staff(), q() (+11 more)
 
-### Community 99 - "grievances/service.py"
-Cohesion: 0.12
-Nodes (14): case_file(), cases(), mine(), officers(), _audit(), case_file(), list_cases(), my_cases() (+6 more)
-
-### Community 100 - "0002_knowledge_base.py"
-Cohesion: 0.10
-Nodes (7): upgrade(), upgrade(), upgrade(), downgrade(), upgrade(), upgrade(), upgrade()
-
-### Community 101 - "grievances/tools.py"
+### Community 99 - "reassign"
 Cohesion: 0.15
-Nodes (12): For HR officers, Grievance intake, If someone is in danger or being harmed now, If they start telling you what happened, Never, Opening, Status, Steps (+4 more)
+Nodes (11): case_file(), cases(), mine(), officers(), _audit(), list_cases(), my_cases(), _officer_roles() (+3 more)
+
+### Community 100 - "server.py"
+Cohesion: 0.12
+Nodes (7): check_key(), health(), lifespan(), load(), ready(), transcribe(), transcriptions()
+
+### Community 101 - "employees/router.py"
+Cohesion: 0.11
+Nodes (30): add_department(), add_designation(), add_holiday(), add_shift(), add_skill(), create(), edit(), edit_department() (+22 more)
 
 ### Community 102 - "PayrollPage.tsx"
 Cohesion: 0.04
-Nodes (78): adjustments(), calculateBonus(), changePaymentDetails(), downloadExport(), downloadProtected(), gratuityProvision(), journalPath(), leaveEncashment() (+70 more)
+Nodes (71): calculateBonus(), downloadExport(), downloadProtected(), journalPath(), paymentFilePath(), payrollExportPath(), payrollStep(), proposeAdjustment() (+63 more)
 
 ### Community 103 - "parse.py"
-Cohesion: 0.28
-Nodes (9): _is_white(), _ocr(), parse_cv(), _parse_docx(), _parse_pdf(), ParsedCV, ParseError, _pdf_visible_and_hidden() (+1 more)
+Cohesion: 0.12
+Nodes (15): _is_white(), _ocr(), parse_cv(), _parse_docx(), _parse_pdf(), ParsedCV, ParseError, _pdf_visible_and_hidden() (+7 more)
 
 ### Community 104 - "reports/router.py"
-Cohesion: 0.15
-Nodes (22): change_schedule(), delete(), download(), export(), library(), my_exports(), run(), save() (+14 more)
-
-### Community 105 - "test_voice.py"
-Cohesion: 0.11
-Nodes (11): row(), test_a_person_who_left_cannot_start_a_voice_session(), test_identity_comes_from_the_database_not_from_the_caller(), test_session_never_guesses_ahead_and_cuts_turns_with_the_vad(), test_the_voice_graph_is_the_real_supervisor_and_answers(), test_the_voice_style_carries_today_and_the_rules(), test_tool_results_are_not_spoken(), test_voice_keeps_the_lookups_the_text_chat_has() (+3 more)
+Cohesion: 0.17
+Nodes (17): change_schedule(), delete(), export(), run(), save(), schedule(), update(), ExportIn (+9 more)
 
 ### Community 106 - "monitoring/router.py"
 Cohesion: 0.33
 Nodes (7): acknowledge(), run(), Acknowledge, Acknowledged, Finding, MonitorRow, RunResult
 
-### Community 107 - "errorText"
-Cohesion: 0.03
-Nodes (167): HRIS web app (phase H1 of `docs/HRIS_PLAN.md`), acknowledgeFinding(), ackStatus(), answer360(), appealCase(), askHomeOffice(), attendanceMonth(), changeLogin() (+159 more)
+### Community 107 - "EmptyState"
+Cohesion: 0.07
+Nodes (120): HRIS web app (phase H1 of `docs/HRIS_PLAN.md`), certificatePath(), cvPath(), goalCheckin(), myTaxCertificatePath(), payslipPdfPath(), Drawer(), EmptyState() (+112 more)
 
 ### Community 108 - "Charts.tsx"
-Cohesion: 0.27
-Nodes (18): barPath(), chartValue(), clip(), labelIndices(), lineSegments(), nearestIndex(), niceTicks(), scaleLinear() (+10 more)
+Cohesion: 0.26
+Nodes (19): barPath(), chartValue(), clip(), labelIndices(), lineSegments(), nearestIndex(), niceTicks(), scaleLinear() (+11 more)
 
 ### Community 109 - "letters/router.py"
-Cohesion: 0.21
-Nodes (14): cancel(), draft(), file(), preview(), retire(), save_template(), starters(), LetterIn (+6 more)
+Cohesion: 0.22
+Nodes (13): cancel(), draft(), preview(), retire(), save_template(), starters(), LetterIn, LetterOut (+5 more)
 
-### Community 110 - "LettersPage.tsx"
-Cohesion: 0.15
-Nodes (19): draftLetter(), letterPath(), letters(), previewLetter(), saveTemplate(), verificationLetter(), AllLetters(), blank (+11 more)
+### Community 110 - "anomalies.py"
+Cohesion: 0.19
+Nodes (10): baseline(), duplicate_bank_account(), late_pattern(), _outliers(), overtime_outlier(), pay_jump(), payroll_after_exit(), _people() (+2 more)
 
 ### Community 111 - "livekit"
 Cohesion: 0.33
@@ -698,397 +691,389 @@ Nodes (6): command, image, ports, profiles, restart, livekit
 Cohesion: 0.35
 Nodes (5): decide(), ApprovalView, DecideOut, DecideRequest, MyRequest
 
-### Community 113 - "routers.py"
-Cohesion: 0.09
-Nodes (14): 8. Data model (schema `hr` unless noted), Layout, Lifecycle, relations and notifications, surveys(), dashboard(), widgets(), Card, Widget (+6 more)
+### Community 113 - "Architecture"
+Cohesion: 0.11
+Nodes (19): 7. PostgreSQL Data Model & Entity Relationships, 9.1 Observability, 9.2 Testing Strategy, 9.3 Deployment Topology, 9. Observability, Testing & Deployment, Core Tables & Key Fields, 8. Data model (schema `hr` unless noted), Add a background job (+11 more)
 
 ### Community 114 - "Headcount forecast"
 Cohesion: 0.50
 Nodes (3): Headcount forecast, Rules, Steps
 
-### Community 115 - "call"
-Cohesion: 0.18
-Nodes (19): call(), ctx_of(), seed_feedback(), test_a_group_under_five_responses_is_not_shown(), test_a_small_department_is_not_recorded(), test_acknowledging_keeps_the_finding_open_until_the_condition_clears(), test_comments_naming_a_colleague_are_refused(), test_comments_with_contact_details_or_codes_are_refused() (+11 more)
+### Community 115 - "employees/models.py"
+Cohesion: 0.21
+Nodes (10): 2. Current-State Gap Audit (Module by Module), AppUser, Assignment, Department, Designation, Employee, EmployeeDocument, EmploymentHistory (+2 more)
 
-### Community 116 - "employees/router.py"
-Cohesion: 0.13
-Nodes (28): add_department(), add_designation(), add_holiday(), add_shift(), add_skill(), create(), edit_department(), edit_designation() (+20 more)
+### Community 116 - "LettersPage.tsx"
+Cohesion: 0.15
+Nodes (19): draftLetter(), letterPath(), previewLetter(), saveTemplate(), AllLetters(), blank, BUILT_IN, DraftLetter() (+11 more)
 
-### Community 117 - "search_hr_documents"
+### Community 117 - "supervisor.py"
 Cohesion: 0.12
-Nodes (12): HR letters, Never, Other letters, Steps, What you can produce, Do not, Example, Method (+4 more)
+Nodes (9): build_agent(), build_backend(), build_registry(), tools_for(), lifespan(), get_my_profile(), list_holidays(), build_voice_graph() (+1 more)
 
-### Community 118 - "test_absences.py"
-Cohesion: 0.32
-Nodes (11): c(), call(), code(), ctx_of(), q(), sandbox(), status(), test_a_work_day_with_nothing_recorded_is_absent_and_unpaid() (+3 more)
+### Community 118 - "test_surveys.py"
+Cohesion: 0.28
+Nodes (16): answer(), c(), call(), ctx_of(), ctx_row(), opened(), q(), sandbox() (+8 more)
 
-### Community 119 - "supervisor.py"
-Cohesion: 0.11
-Nodes (7): build_agent(), build_backend(), tools_for(), get_my_profile(), list_holidays(), build_voice_graph(), voice_style()
+### Community 119 - "voice/router.py"
+Cohesion: 0.16
+Nodes (8): 4. How the worker reaches the agent (two designs), rate_limited(), check(), _limit(), _apply_limit(), _ip(), _limit(), VoiceToken
 
 ### Community 120 - "test_leave_credits.py"
 Cohesion: 0.27
 Nodes (14): approval_for(), boss(), c(), call(), comp_line(), ctx_of(), hdr(), q() (+6 more)
 
-### Community 121 - "submit"
-Cohesion: 0.05
-Nodes (44): _activate(), _describe(), _enrolment(), _from_ym(), leave_plan(), listing(), _lock(), mine() (+36 more)
+### Community 121 - "get"
+Cohesion: 0.09
+Nodes (21): _describe(), _enrolment(), listing(), mine(), _plan(), plans(), windows(), all_plans() (+13 more)
 
 ### Community 122 - "Flow"
-Cohesion: 0.19
-Nodes (5): 8. The interviewer agent, End, Flow, intro(), Say
+Cohesion: 0.23
+Nodes (3): End, Flow, Say
 
-### Community 123 - "knowledge/library.py"
-Cohesion: 0.10
-Nodes (16): aembed_query(), embed_passages(), embed_query(), _model(), chunk(), ingest(), read_lines(), fail_stuck() (+8 more)
+### Community 123 - "search_hr_documents"
+Cohesion: 0.12
+Nodes (12): HR letters, Never, Other letters, Steps, What you can produce, Do not, Example, Method (+4 more)
 
 ### Community 124 - "CLAUDE.md"
-Cohesion: 0.33
-Nodes (5): architecture, frontend, graphify, langchain docs, obsidian
+Cohesion: 0.40
+Nodes (4): frontend, graphify, langchain docs, obsidian
 
-### Community 125 - "Conflict"
-Cohesion: 0.03
-Nodes (109): now(), encrypt(), Conflict, NotAllowed, _on_approved(), _finish(), _on_approved(), _lock() (+101 more)
+### Community 125 - "now"
+Cohesion: 0.05
+Nodes (62): local(), now(), check_key(), encrypt(), encrypt_existing(), _on_approved(), publish_direct(), _add_months() (+54 more)
 
 ### Community 126 - "AppShell.tsx"
 Cohesion: 0.04
-Nodes (94): saveVacancy(), csvCell(), isReceipt(), RECEIPT_TYPES, saveCsv(), AnalyticsPage, AnnouncementsPage, ApplicationPage (+86 more)
+Nodes (92): 7. Phased Implementation Roadmap, 9. Immediate First Step (Phase H1 Kickoff Checklist), openProtected(), Chat(), friendly(), Props, Voice, ConfirmCard() (+84 more)
 
-### Community 127 - "validate"
-Cohesion: 0.19
-Nodes (13): is_work_day(), check(), counted_days(), _describe(), end_for_days(), fmt(), _holidays(), _lock_request() (+5 more)
+### Community 127 - "benefits/service.py"
+Cohesion: 0.27
+Nodes (11): _ask(), _describe(), _first_approver(), _lock(), _medical_used(), _on_approved(), _on_closed(), _role() (+3 more)
 
 ### Community 128 - "insights/router.py"
 Cohesion: 0.26
 Nodes (8): headcount(), policy_conflicts(), Backtest, Conflict, Conflicts, Forecast, MonthForecast, Statement
 
-### Community 129 - "signatures/router.py"
-Cohesion: 0.29
-Nodes (8): send_code(), sign(), CodeSent, Evidence, SignatureOut, SignatureRow, Signed, SignIn
+### Community 129 - "isoDay"
+Cohesion: 0.06
+Nodes (49): approveOvertime(), askHomeOffice(), assignTraining(), claimCompDay(), documentPath(), proposeOffboarding(), proposePip(), proposePromotion() (+41 more)
 
-### Community 130 - "build"
-Cohesion: 0.14
-Nodes (12): backfill(), build(), add_req(), end_for_days(), is_work(), new_emp(), pend(), work_days() (+4 more)
+### Community 130 - "build.py"
+Cohesion: 0.11
+Nodes (14): create_schema(), backfill(), build(), add_req(), end_for_days(), is_work(), new_emp(), pend() (+6 more)
 
 ### Community 131 - "threads/router.py"
 Cohesion: 0.15
 Nodes (19): agent_for(), create_thread(), list_threads(), post_message(), resume(), _sse(), thread_state(), ApproveDecision (+11 more)
 
-### Community 132 - "liability"
-Cohesion: 0.14
-Nodes (9): liability(), _policy_for(), posted(), at_version(), Policy, preset(), read_preset(), policy_preset() (+1 more)
+### Community 132 - "assets/router.py"
+Cohesion: 0.31
+Nodes (9): assign(), register(), retire(), take_back(), AssetIn, AssetOut, AssignIn, Moved (+1 more)
 
 ### Community 133 - "3.2 Complete New & Expanded REST API Surface (`/api/v1`)"
 Cohesion: 0.14
 Nodes (14): 3.1 Follow Existing `docs/ARCHITECTURE.md` Rules Strictly, 3.2 Complete New & Expanded REST API Surface (`/api/v1`), 3. Backend Extension Architecture, A. Identity, Admin & Governance, B. Core HR, Directory & Org Structure (`modules/employees/router.py`), C. Leave Management (`modules/leave/router.py`), D. Attendance & Shifts (`modules/attendance/router.py`), E. Approvals (`modules/approvals/router.py` — extensions) (+6 more)
 
-### Community 135 - "feedback/router.py"
-Cohesion: 0.33
-Nodes (6): submit(), MonthSummary, Received, SubmitFeedback, Summary, TopicSummary
-
-### Community 136 - "Development.tsx"
-Cohesion: 0.11
-Nodes (26): appraisalSummary(), assignTraining(), certificatePath(), completeTraining(), mandatoryTraining(), pips(), proposePip(), proposePromotion() (+18 more)
-
-### Community 137 - "test_hris_recruitment.py"
-Cohesion: 0.23
-Nodes (12): a_cv(), add(), c(), code_of(), test_a_candidate_is_added_with_an_encrypted_cv_and_screened_from_it(), test_a_second_application_does_not_replace_the_first_ones_cv(), test_candidate_details_stay_out_of_the_url(), test_interview_feedback_only_after_it_happened_and_decisions_wait_for_approval() (+4 more)
-
-### Community 138 - "audit"
+### Community 135 - "run_monitor"
 Cohesion: 0.13
-Nodes (11): 2. System architecture, 15. Reconciliation with `HRIS_EXTENSION_PLAN.md`, 2. Where we are today, Adopted as written, Changed, with the reason, Open items in both plans, What the extension plan adds that this plan lacked, What this plan adds that the extension plan does not cover (+3 more)
+Nodes (10): architecture, findings(), overview(), list_findings(), overview(), permission_for(), _row(), run_monitor() (+2 more)
 
-### Community 139 - "observability.py"
+### Community 136 - "App.tsx"
+Cohesion: 0.23
+Nodes (13): devLogin(), me(), oidcSignIn(), setToken(), signOut(), App(), Login(), b64url() (+5 more)
+
+### Community 137 - "signatures/router.py"
+Cohesion: 0.31
+Nodes (7): sign(), CodeSent, Evidence, SignatureOut, SignatureRow, Signed, SignIn
+
+### Community 138 - "reports/models.py"
 Cohesion: 0.14
-Nodes (9): 9. After the interview, 2. Where we start (how text chat works today), 5. Identity and access (the security core), chat_ctx(), _client(), mask(), run_config(), tracer() (+1 more)
+Nodes (5): Letter, LetterTemplate, ReportExport, ReportSchedule, SavedReport
 
-### Community 140 - "DisciplinePage.tsx"
-Cohesion: 0.11
-Nodes (22): caseFile(), caseStep(), noticePath(), openCase(), APPEAL_RESULTS, BY_STATUS, caseSteps(), CaseView() (+14 more)
+### Community 139 - "json"
+Cohesion: 0.07
+Nodes (24): ScriptedModel, c(), call(), ctx_of(), hdr(), q(), sandbox(), status() (+16 more)
 
-### Community 141 - "json"
-Cohesion: 0.06
-Nodes (16): downgrade(), upgrade(), upgrade(), create_schema(), book(), cleanup(), main(), payload_hash() (+8 more)
+### Community 140 - "test_absences.py"
+Cohesion: 0.32
+Nodes (11): c(), call(), code(), ctx_of(), q(), sandbox(), status(), test_a_work_day_with_nothing_recorded_is_absent_and_unpaid() (+3 more)
 
-### Community 142 - "propose_change"
-Cohesion: 0.06
-Nodes (31): blind_index(), check_key(), decrypt(), encrypt_existing(), _keys(), mask(), _audit(), _content() (+23 more)
+### Community 141 - "system/router.py"
+Cohesion: 0.33
+Nodes (4): healthz(), readyz(), StatusOut, ready()
+
+### Community 142 - "hr_agent/models.py"
+Cohesion: 0.07
+Nodes (21): fk(), ReportJob, Announcement, Asset, AssetAssignment, Feedback, FeedbackReceipt, AiInterview (+13 more)
 
 ### Community 143 - "HR Agent: System Design & Build Plan"
 Cohesion: 0.07
 Nodes (28): 10. Reliability & cost, 11. Testing & evaluation, 12. Delivery roadmap, 13. Decisions needed before Phase 1, 14. Phase 0 checklist, 15. Changes vs `_antigravity_plan.md`, 1. Core principles, 3.1 Department → agent mapping (spec §4) (+20 more)
 
-### Community 144 - "test_history.py"
-Cohesion: 0.19
-Nodes (17): c(), call(), ctx_of(), eid(), hdr(), in_tx(), q(), sandbox() (+9 more)
+### Community 144 - "benefits/models.py"
+Cohesion: 0.17
+Nodes (5): BenefitEnrolment, BenefitPlan, BenefitWindow, Claim, Dependant
 
-### Community 145 - "get_my_attendance_summary"
-Cohesion: 0.20
-Nodes (6): Attendance help, Get the data, Never, Rules to explain (cite the policy through the knowledge specialist if asked for the source), Statuses, get_my_attendance_summary()
+### Community 145 - "configure"
+Cohesion: 0.19
+Nodes (8): configure(), _decode(), _encode(), make_async_engine(), _timestamptz(), prewarm(), make_model(), prewarm()
 
 ### Community 146 - "admin/router.py"
 Cohesion: 0.22
 Nodes (11): change_user(), create_user(), AuditPage, AuditRow, RetentionRule, RetentionView, UserChange, UserIn (+3 more)
 
-### Community 147 - "compliance_monitoring/agent.py"
+### Community 147 - "skills_for"
 Cohesion: 0.08
-Nodes (20): Anomaly flags, How each flag is made, Never, Present it, Steps, Be careful with these points, Compliance findings, Never (+12 more)
+Nodes (21): Anomaly flags, How each flag is made, Never, Present it, Steps, Be careful with these points, Compliance findings, Never (+13 more)
 
 ### Community 148 - "test_benefit_plans.py"
 Cohesion: 0.25
 Nodes (22): c(), call(), ctx_of(), _gratuity_rows(), hdr(), _posting_cases(), q(), run_line() (+14 more)
 
-### Community 149 - "claim"
-Cohesion: 0.11
-Nodes (18): allocate(), available_for(), claim(), _comp_state(), _day_off(), _describe(), _lock(), mine() (+10 more)
+### Community 149 - "3. Scope: modules and capabilities"
+Cohesion: 0.18
+Nodes (11): 3.10 Portals (how people see it), 3.1 Core HR (employee master and organisation), 3.2 Recruitment and onboarding (applicant tracking), 3.3 Time, attendance and leave, 3.4 Payroll and compensation, 3.5 Performance, goals and development, 3.6 Benefits, claims, loans and assets, 3.7 Employee relations and compliance (+3 more)
 
 ### Community 150 - "list_my_notifications"
 Cohesion: 0.20
 Nodes (6): Helpdesk and notices, Holidays, Never, Notifications, Tickets, list_my_notifications()
 
-### Community 151 - "import_csv"
-Cohesion: 0.12
-Nodes (11): holidays(), mark(), _mark(), recheck(), scheduled(), _work_days(), shifts_on(), import_attendance() (+3 more)
-
-### Community 152 - "update_user"
-Cohesion: 0.21
-Nodes (8): _audit(), audit_log(), _check_role(), create_user(), _guard_last(), _on_closed(), _propose_role(), update_user()
-
-### Community 153 - "get_engine"
-Cohesion: 0.10
-Nodes (20): Rules the guard enforces, get_engine(), call(), ctx_of(), hdr(), q(), sandbox(), status() (+12 more)
-
-### Community 154 - "re"
-Cohesion: 0.06
-Nodes (21): _clean_name(), Rule, stored_cv_key(), cv_on_disk(), engine(), _j(), record_result(), screen_application() (+13 more)
-
-### Community 155 - "sql"
+### Community 151 - "claim"
 Cohesion: 0.07
-Nodes (42): sql(), c(), code_of(), next_open_month_start(), target(), test_a_revision_cannot_reach_into_a_validated_payroll_month(), test_a_revision_changes_pay_only_after_the_hr_manager_approves(), test_an_employee_lists_only_their_own_released_payslips() (+34 more)
+Nodes (24): ensure(), ensure_now(), allocate(), available_for(), claim(), _comp_state(), _day_off(), _describe() (+16 more)
 
-### Community 156 - "Reading monitor findings"
-Cohesion: 0.50
-Nodes (3): Never, Presenting, Reading monitor findings
+### Community 152 - "Invalid"
+Cohesion: 0.05
+Nodes (39): Invalid, _audit(), _check_role(), create_user(), _describe(), _guard_last(), _on_approved(), _on_closed() (+31 more)
 
-### Community 157 - "feedback.py"
-Cohesion: 0.12
-Nodes (14): answer_360(), _audit(), _current(), _form(), give(), given(), my_360_requests(), received() (+6 more)
+### Community 153 - "attendance/service.py"
+Cohesion: 0.06
+Nodes (23): holidays(), mark(), _mark(), recheck(), scheduled(), _describe(), _lock(), _on_approved() (+15 more)
 
-### Community 158 - "week"
-Cohesion: 0.19
-Nodes (7): _fmt(), mine(), week(), my_roster(), roster_week(), closed_months(), is_closed()
+### Community 154 - "routers.py"
+Cohesion: 0.17
+Nodes (8): Card, Widget, submit(), MonthSummary, Received, SubmitFeedback, Summary, TopicSummary
+
+### Community 155 - "safe_say"
+Cohesion: 0.16
+Nodes (9): 1. What runs where, 2. Findings that shaped the design, 3. API contract (worker → GPU), 4. Configuration, 5. Operating it, 6. Verification, Bilingual AI interview (English / বাংলা), Decision (+1 more)
+
+### Community 156 - "current"
+Cohesion: 0.08
+Nodes (28): list_loans(), my_loans(), bonus_lines(), propose(), calculate(), note_for(), send(), _describe() (+20 more)
+
+### Community 157 - "assets/service.py"
+Cohesion: 0.25
+Nodes (11): assets(), mine(), assign(), _audit(), list_assets(), _locked(), mine(), register() (+3 more)
+
+### Community 158 - "0023_timestamps_with_time_zone.py"
+Cohesion: 0.39
+Nodes (5): _columns(), _convert(), _dependent_views(), downgrade(), upgrade()
 
 ### Community 159 - "benefits/router.py"
-Cohesion: 0.10
-Nodes (38): enrol(), add_dependant(), add_plan(), ask_loan(), cancel_claim(), cancel_enrolment(), cancel_loan(), close_plan() (+30 more)
+Cohesion: 0.11
+Nodes (37): add_dependant(), add_plan(), ask_loan(), cancel_claim(), cancel_enrolment(), cancel_loan(), close_plan(), close_window() (+29 more)
 
 ### Community 160 - "list_pending_approvals"
 Cohesion: 0.22
 Nodes (6): Explaining and advising, Manager approvals, Never, Show the list, You cannot decide, list_pending_approvals()
 
-### Community 161 - "main.py"
-Cohesion: 0.09
-Nodes (9): register_handlers(), c(), old_records(), test_the_retention_page_is_for_the_audit_roles_and_shows_what_is_due(), test_with_removal_off_the_job_only_counts(), test_with_removal_on_expired_records_go_and_candidates_are_anonymised(), write(), test_every_application_timestamp_column_has_a_time_zone() (+1 more)
+### Community 161 - "test_voice.py"
+Cohesion: 0.07
+Nodes (19): build_for_role(), test_the_assistant_tool_is_a_confirm_action_and_hidden_from_voice(), test_payroll_tools_by_role_and_nothing_that_runs_or_pays_payroll(), test_development_tools_by_role_and_nothing_that_decides(), test_compliance_monitoring_is_offered_to_hr_and_the_payroll_officer_only(), test_the_assistant_cannot_submit_feedback_or_change_a_finding(), test_every_subagent_has_a_skills_folder_with_skills(), test_specs_point_at_existing_skill_folders() (+11 more)
 
-### Community 162 - "SignPage.tsx"
-Cohesion: 0.19
-Nodes (12): sendSignCode(), sign(), signatureEvidence(), signaturePath(), signatureRecords(), kindLabel(), Evidence(), SignatureRecordsPage() (+4 more)
+### Community 162 - "context.py"
+Cohesion: 0.03
+Nodes (31): blocked_by(), allowed_views(), View, _enqueue(), _add_months(), collect(), _q(), variant_of() (+23 more)
 
 ### Community 163 - "sentiment.py"
 Cohesion: 0.36
 Nodes (4): common_words(), score(), words(), _block()
 
-### Community 164 - "test_documents.py"
-Cohesion: 0.33
-Nodes (4): pdf_text(), test_hidden_injection_is_extractable_only_for_planted_cvs(), test_policy_conflict_is_real(), test_scanned_cvs_have_no_text_layer()
+### Community 164 - "status.ts"
+Cohesion: 0.50
+Nodes (3): BAD, GOOD, WARN
 
-### Community 165 - "edit"
-Cohesion: 0.33
-Nodes (5): 8.1 Role-Based Access Control (RBAC Matrix), 8.2 Defense-in-Depth Controls, 8. Security, RBAC, Compliance & Governance, edit(), update_phone()
-
-### Community 166 - "test_hris_oidc.py"
-Cohesion: 0.16
-Nodes (4): c(), id_token(), idp(), token_endpoint()
-
-### Community 167 - "pytest"
-Cohesion: 0.07
-Nodes (15): _no_real_email(), _no_real_tracing(), test_the_api_refuses_to_start_with_a_bad_key(), client(), create_app_once(), first_ok_day(), test_a_policy_failure_is_reported_not_submitted(), test_attendance_month_summary_validates_the_month() (+7 more)
-
-### Community 168 - "test_observability.py"
-Cohesion: 0.22
-Nodes (3): _enable(), test_run_config_uses_masking_client_and_no_duplicate_tracer(), trace_off()
-
-### Community 169 - "announcements/router.py"
-Cohesion: 0.28
-Nodes (6): draft(), publish(), AnnouncementIn, AnnouncementOut, Drafted, DraftRow
-
-### Community 170 - "deps.py"
-Cohesion: 0.11
-Nodes (15): current_ctx(), rate_limited(), info(), join(), CodeIn, InfoOut, JoinIn, JoinOut (+7 more)
-
-### Community 171 - "get_current_date"
+### Community 166 - "get_current_date"
 Cohesion: 0.06
 Nodes (26): Eligibility (checked by the system, not by you), Never, Privacy, Promotion proposals, Steps, Who can propose, After approval, Money (+18 more)
 
-### Community 172 - "Skill gaps and training"
-Cohesion: 0.29
-Nodes (6): Assigning (HR only), Mandatory training, Never, Recommendations, Skill gaps, Skill gaps and training
+### Community 167 - "login"
+Cohesion: 0.03
+Nodes (110): login(), sql(), c(), restore(), test_a_new_login_with_a_privileged_role_starts_as_employee(), test_a_switched_off_login_is_refused_and_nobody_changes_their_own(), test_an_upload_stuck_while_indexing_is_marked_failed(), test_lowering_a_role_is_immediate_and_raising_one_waits_for_the_hr_manager() (+102 more)
 
-### Community 173 - "test_hris_admin.py"
+### Community 168 - "observability.py"
+Cohesion: 0.15
+Nodes (9): 9. After the interview, 2. Where we start (how text chat works today), 5. Identity and access (the security core), chat_ctx(), _client(), mask(), run_config(), tracer() (+1 more)
+
+### Community 169 - "announcements/router.py"
+Cohesion: 0.32
+Nodes (6): draft(), publish(), AnnouncementIn, AnnouncementOut, Drafted, DraftRow
+
+### Community 170 - "propose_revision"
+Cohesion: 0.17
+Nodes (8): withheld_until(), _check(), _describe(), _latest(), _locked_until(), _on_approved(), _on_closed(), propose_revision()
+
+### Community 171 - "converse"
+Cohesion: 0.18
+Nodes (8): converse(), agent_quiet(), _sub(), is_speech(), run(), _on_track(), quiet_for(), spoken_part()
+
+### Community 172 - "test_observability.py"
+Cohesion: 0.20
+Nodes (3): _enable(), test_run_config_uses_masking_client_and_no_duplicate_tracer(), trace_off()
+
+### Community 173 - "discipline/models.py"
+Cohesion: 0.20
+Nodes (4): DisciplinaryCase, DisciplinaryEvent, DisciplinePolicy, IncrementHold
+
+### Community 174 - "test_leave_year.py"
+Cohesion: 0.24
+Nodes (6): emp(), test_carry_forward_counts_a_year_in_which_the_person_never_opened_leave(), scenario(), test_next_year_opens_in_december_without_carry_forward_and_adds_it_once_the_year_is_over(), scenario(), write()
+
+### Community 175 - "main.tsx"
+Cohesion: 0.31
+Nodes (8): App, CareersConfirm, CareersPage, InterviewJoin, OfferPage, page, queries, Root()
+
+### Community 176 - "session"
+Cohesion: 0.04
+Nodes (66): session(), NotFound, main(), list_users(), _finish(), recent(), run(), start() (+58 more)
+
+### Community 177 - "attendance/models.py"
 Cohesion: 0.22
-Nodes (11): c(), restore(), test_a_new_login_with_a_privileged_role_starts_as_employee(), test_a_switched_off_login_is_refused_and_nobody_changes_their_own(), test_an_upload_stuck_while_indexing_is_marked_failed(), test_lowering_a_role_is_immediate_and_raising_one_waits_for_the_hr_manager(), test_my_recent_report_jobs(), test_the_audit_log_is_for_the_hr_manager_and_the_sysadmin_and_reading_it_is_logged() (+3 more)
+Nodes (4): AttendanceRecord, HomeOfficePolicy, HomeOfficeRequest, Roster
 
-### Community 174 - "_on_approved"
-Cohesion: 0.40
-Nodes (4): _budget(), _describe(), _on_approved(), _on_closed()
-
-### Community 175 - "Appraisal summaries"
-Cohesion: 0.50
-Nodes (3): Appraisal summaries, Never, Who sees what
-
-### Community 176 - "collect"
-Cohesion: 0.50
-Nodes (3): _add_months(), collect(), _q()
-
-### Community 177 - "assets/router.py"
-Cohesion: 0.25
-Nodes (10): assets(), assign(), register(), retire(), take_back(), AssetIn, AssetOut, AssignIn (+2 more)
-
-### Community 178 - "test_hris_lifecycle_assets.py"
-Cohesion: 0.26
-Nodes (11): c(), code_of(), files(), test_an_exit_cannot_complete_while_the_person_still_holds_assets(), test_asset_moves_from_stock_to_a_person_and_back(), test_bad_upload_headers_and_bad_phone_corrections_are_refused_cleanly(), test_document_is_encrypted_on_disk_and_only_the_person_and_hr_can_download_it(), test_only_pdf_jpeg_png_by_content_and_only_hr_uploads() (+3 more)
+### Community 178 - "trace.py"
+Cohesion: 0.24
+Nodes (4): _short(), event(), stream_events(), text_of()
 
 ### Community 179 - "upload_document"
 Cohesion: 0.20
 Nodes (4): job_on(), org_on(), remove_holiday(), upload_document()
 
-### Community 180 - "RostersPage.tsx"
-Cohesion: 0.22
-Nodes (12): approveOvertime(), overtimeMonth(), rosterWeek(), saveRoster(), cellValue(), hours(), Overtime(), RostersPage() (+4 more)
-
 ### Community 181 - "Enterprise HR Agent — System Architecture & Implementation Plan"
-Cohesion: 0.07
-Nodes (25): 10. Phased Implementation Roadmap (MVP → Full Enterprise), 11. Recommended Immediate Next Steps, 1. Executive Summary & Core Engineering Principles, 2. High-Level System Architecture, 3.1 Department-to-Subagent Mapping, 3.2 Exact LangChain Deep Agents Implementation Blueprint, 3. Multi-Agent Architecture (LangChain Deep Agents), 4. Memory, Context Engineering & Virtual Filesystem (+17 more)
+Cohesion: 0.08
+Nodes (24): 10. Phased Implementation Roadmap (MVP → Full Enterprise), 11. Recommended Immediate Next Steps, 1. Executive Summary & Core Engineering Principles, 2. High-Level System Architecture, 3.1 Department-to-Subagent Mapping, 3.2 Exact LangChain Deep Agents Implementation Blueprint, 3.3 Multi-Agent Workflow Examples, 3. Multi-Agent Architecture (LangChain Deep Agents) (+16 more)
 
-### Community 182 - "PersonPage"
-Cohesion: 0.14
-Nodes (14): documentPath(), editEmployee(), jobAsOf(), jobHistory(), person(), proposeRevision(), salary(), JobHistorySection() (+6 more)
+### Community 182 - "payments.py"
+Cohesion: 0.07
+Nodes (31): blind_index(), decrypt(), mask(), case_file(), _officer_case(), render(), _audit(), _build() (+23 more)
 
 ### Community 183 - "test_seed.py"
 Cohesion: 0.26
 Nodes (11): one(), q(), test_all_roles_have_a_user(), test_headcount(), test_leave_balances_sane(), test_no_attendance_after_exit_or_before_join(), test_org_tree_is_valid(), test_payroll_arithmetic_and_planted_errors() (+3 more)
 
-### Community 187 - "conflicts.py"
-Cohesion: 0.15
+### Community 184 - "PageParams"
+Cohesion: 0.18
+Nodes (8): 4.1 Backend, 4.2 Frontend, 4.3 How the agent and the HRIS fit together, 4. Architecture decisions, Page, page_params(), PageParams, users()
+
+### Community 186 - "dependencies"
+Cohesion: 0.25
+Nodes (8): dependencies, livekit-client, react, react-dom, react-markdown, react-router-dom, remark-gfm, @tanstack/react-query
+
+### Community 187 - "forecast.py"
+Cohesion: 0.16
 Nodes (8): clauses(), find_conflicts(), Topic, value_in(), _add_months(), backtest(), forecast_headcount(), project()
 
-### Community 188 - "draft_announcement"
-Cohesion: 0.20
-Nodes (7): Announcements, Drafting (HR executives), Never, Reading, The HR manager, draft_announcement(), list_announcements()
+### Community 188 - "_on_approved"
+Cohesion: 0.40
+Nodes (4): _budget(), _describe(), _on_approved(), _on_closed()
 
-### Community 191 - "login"
-Cohesion: 0.07
-Nodes (46): BrokenModel, chat(), login(), RateLimitedModel, RateLimitError, _system_text(), test_a_rate_limited_model_gives_a_clear_message_and_a_clean_end_of_stream(), test_company_context_is_read_only_for_the_agent() (+38 more)
+### Community 190 - "ProfilePage.tsx"
+Cohesion: 0.36
+Nodes (7): CODED, MyAssets(), PhoneForm(), ProfilePage(), show(), SHOWN, MyRecord
 
-### Community 194 - "3. Scope: modules and capabilities"
-Cohesion: 0.18
-Nodes (11): 3.10 Portals (how people see it), 3.1 Core HR (employee master and organisation), 3.2 Recruitment and onboarding (applicant tracking), 3.3 Time, attendance and leave, 3.4 Payroll and compensation, 3.5 Performance, goals and development, 3.6 Benefits, claims, loans and assets, 3.7 Employee relations and compliance (+3 more)
+### Community 191 - "config.py"
+Cohesion: 0.12
+Nodes (14): as_employee(), as_role(), c(), cycle(), drop_cycle(), emp(), sandbox(), test_360_answers_reach_the_person_without_names_and_only_from_three() (+6 more)
 
-### Community 196 - "PageParams"
-Cohesion: 0.22
-Nodes (7): 4.1 Backend, 4.2 Frontend, 4.3 How the agent and the HRIS fit together, 4. Architecture decisions, Page, page_params(), PageParams
+### Community 192 - "Skill gaps and training"
+Cohesion: 0.29
+Nodes (6): Assigning (HR only), Mandatory training, Never, Recommendations, Skill gaps, Skill gaps and training
 
-### Community 199 - "check"
-Cohesion: 0.31
-Nodes (6): 4. How the worker reaches the agent (two designs), check(), _limit(), _apply_limit(), _ip(), _limit()
+### Community 193 - "devDependencies"
+Cohesion: 0.29
+Nodes (7): devDependencies, @types/react, @types/react-dom, typescript, vite, @vitejs/plugin-react, vitest
+
+### Community 195 - "lifecycle/models.py"
+Cohesion: 0.29
+Nodes (3): HrTask, Termination, Workflow
+
+### Community 198 - "Attendance help"
+Cohesion: 0.33
+Nodes (5): Attendance help, Get the data, Never, Rules to explain (cite the policy through the knowledge specialist if asked for the source), Statuses
+
+### Community 199 - "fastapi"
+Cohesion: 0.17
+Nodes (12): info(), join(), CodeIn, InfoOut, JoinIn, JoinOut, TranscriptOut, TurnOut (+4 more)
 
 ### Community 202 - "Complete HRIS + Agentic HR Platform — Extension Plan"
-Cohesion: 0.12
-Nodes (12): 1. Strategic Architecture: One Core, Two Experiences, 4. Database Schema Extensions (Migrations `0010`–`0013`), 5.1 Technology Choices (Minimal & Battle-Tested), 5.2 Unified App Shell Layout, 5.3 Frontend Folder Structure, 5.4 Role-Based Navigation Matrix (Driven by `GET /me -> permissions`), 5. Traditional HRIS Frontend Architecture (`frontend/`), 6. How the HR Agent Integrates as an "Agentic Service" (+4 more)
+Cohesion: 0.11
+Nodes (11): 1. Strategic Architecture: One Core, Two Experiences, 4. Database Schema Extensions (Migrations `0010`–`0013`), 5.1 Technology Choices (Minimal & Battle-Tested), 5.2 Unified App Shell Layout, 5.3 Frontend Folder Structure, 5.4 Role-Based Navigation Matrix (Driven by `GET /me -> permissions`), 5. Traditional HRIS Frontend Architecture (`frontend/`), 6. How the HR Agent Integrates as an "Agentic Service" (+3 more)
 
 ### Community 204 - "test_reports.py"
-Cohesion: 0.14
+Cohesion: 0.20
 Nodes (16): call(), ctx_of(), keys(), _now(), q(), sandbox(), test_a_schedule_exports_as_its_owner_and_pauses_when_they_may_not(), test_each_role_gets_its_own_dashboard_and_one_audit_row() (+8 more)
 
-### Community 207 - "today"
-Cohesion: 0.04
-Nodes (37): today(), _describe(), mine(), policy(), _month(), team(), my_home_office(), my_month() (+29 more)
+### Community 207 - "Reading monitor findings"
+Cohesion: 0.50
+Nodes (3): Never, Presenting, Reading monitor findings
 
-### Community 208 - "test_surveys.py"
-Cohesion: 0.28
-Nodes (16): answer(), c(), call(), ctx_of(), ctx_row(), opened(), q(), sandbox() (+8 more)
+### Community 208 - "0034_half_days_absences.py"
+Cohesion: 0.83
+Nodes (3): downgrade(), _retype(), upgrade()
 
-### Community 209 - "org.ts"
-Cohesion: 0.28
-Nodes (6): orgAsOf(), buildTree(), OrgTree, Branch(), OrgChartPage(), OrgNode
+### Community 209 - "scripts"
+Cohesion: 0.33
+Nodes (6): scripts, build, dev, preview, test, typecheck
 
 ### Community 210 - "dbsetup.py"
 Cohesion: 0.33
 Nodes (3): _admin_dsn(), _langgraph_tables(), main()
 
-### Community 212 - "trace.py"
-Cohesion: 0.24
-Nodes (4): _short(), event(), stream_events(), text_of()
+### Community 211 - "try_link.py"
+Cohesion: 0.60
+Nodes (3): book(), cleanup(), main()
 
-### Community 213 - "test_letters_signatures.py"
-Cohesion: 0.27
-Nodes (22): c(), call(), code_of(), ctx_of(), hdr(), issue_warning(), latest_code(), name_of() (+14 more)
+### Community 212 - "entrypoint"
+Cohesion: 0.33
+Nodes (3): identity_by_user_id(), context_for(), entrypoint()
 
-### Community 216 - "build_for_role"
-Cohesion: 0.22
-Nodes (8): build_for_role(), test_the_assistant_tool_is_a_confirm_action_and_hidden_from_voice(), test_payroll_tools_by_role_and_nothing_that_runs_or_pays_payroll(), test_development_tools_by_role_and_nothing_that_decides(), test_compliance_monitoring_is_offered_to_hr_and_the_payroll_officer_only(), test_the_assistant_cannot_submit_feedback_or_change_a_finding(), test_every_subagent_has_a_skills_folder_with_skills(), test_specs_point_at_existing_skill_folders()
-
-### Community 225 - "save_policy"
-Cohesion: 0.25
-Nodes (7): save_policy(), save_tax_profile(), save_tax_year(), ProfileIn, Rebate, Slab, TaxYearIn
-
-### Community 231 - "reports/library.py"
-Cohesion: 0.32
-Nodes (3): _leave_balances(), _mandatory_training(), _payroll_register()
-
-### Community 232 - "0023_timestamps_with_time_zone.py"
-Cohesion: 0.39
-Nodes (5): _columns(), _convert(), _dependent_views(), downgrade(), upgrade()
-
-### Community 239 - "publish_direct"
-Cohesion: 0.32
-Nodes (6): _audience(), _check_audience(), _clean(), _describe(), _on_closed(), publish_direct()
+### Community 216 - "Appraisal summaries"
+Cohesion: 0.50
+Nodes (3): Appraisal summaries, Never, Who sees what
 
 ### Community 240 - "CV screening review"
 Cohesion: 0.29
 Nodes (6): CV screening review, Flags, Limits to mention when it matters, Never, Presenting results, What the score means (rubric v1, advisory)
 
-### Community 241 - "LeaveAdjustmentsPage"
-Cohesion: 0.33
-Nodes (6): creditLeave(), setCompRules(), setHomeOfficePolicy(), CompRules(), HomeOfficeRules(), LeaveAdjustmentsPage()
+### Community 265 - "compute"
+Cohesion: 0.10
+Nodes (17): balance(), _credits(), _describe(), _on_closed(), _ready(), _year(), percent_of(), _by_item() (+9 more)
 
-### Community 242 - "conn"
-Cohesion: 0.40
-Nodes (4): include_name(), run_migrations_online(), conn(), kb()
-
-### Community 244 - "0034_half_days_absences.py"
-Cohesion: 0.83
-Nodes (3): downgrade(), _retype(), upgrade()
+### Community 266 - "ingest.py"
+Cohesion: 0.13
+Nodes (11): aembed_query(), embed_passages(), embed_query(), _model(), chunk(), ingest(), read_lines(), index_document() (+3 more)
 
 ## Knowledge Gaps
-- **381 isolated node(s):** `graphify`, `obsidian`, `langchain docs`, `frontend`, `Add a new specialist agent` (+376 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1799 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **401 isolated node(s):** `reference-langchain`, `name`, `private`, `version`, `type` (+396 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1805 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **73 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `HRRequestContext` connect `HRRequestContext` to `employee_relations/agent.py`, `test_pay_policy.py`, `test_hiring.py`, `talent/agent.py`, `test_interviews.py`, `test_knowledge.py`, `test_recruitment.py`, `assets/service.py`, `get`, `test_leave_approvals.py`, `recruitment/router.py`, `test_report_jobs.py`, `Invalid`, `test_lifecycle_relations.py`, `test_performance.py`, `propose_revision`, `discipline/router.py`, `analytics/router.py`, `NotFound`, `grievances/router.py`, `payroll/router.py`, `current`, `guarded`, `slip.py`, `performance/router.py`, `relations/router.py`, `test_payroll.py`, `sqlalchemy`, `session`, `employee_ops/agent.py`, `test_discipline.py`, `test_analytics.py`, `attendance/router.py`, `masterdata.py`, `lifecycle/router.py`, `leave/router.py`, `employee_lifecycle/agent.py`, `identity/router.py`, `reports/service.py`, `pydantic`, `interviews/service.py`, `surveys/router.py`, `test_benefits.py`, `toolkit.py`, `config.py`, `can`, `letters/service.py`, `test_statutory.py`, `grievances/service.py`, `grievances/tools.py`, `reports/router.py`, `monitoring/router.py`, `letters/router.py`, `approvals/router.py`, `routers.py`, `call`, `employees/router.py`, `search_hr_documents`, `test_absences.py`, `supervisor.py`, `test_leave_credits.py`, `submit`, `knowledge/library.py`, `Conflict`, `insights/router.py`, `signatures/router.py`, `threads/router.py`, `liability`, `feedback/router.py`, `audit`, `observability.py`, `json`, `propose_change`, `HR Agent: System Design & Build Plan`, `test_history.py`, `get_my_attendance_summary`, `admin/router.py`, `compliance_monitoring/agent.py`, `test_benefit_plans.py`, `claim`, `list_my_notifications`, `import_csv`, `update_user`, `get_engine`, `re`, `feedback.py`, `week`, `benefits/router.py`, `list_pending_approvals`, `edit`, `announcements/router.py`, `deps.py`, `collect`, `assets/router.py`, `upload_document`, `Enterprise HR Agent — System Architecture & Implementation Plan`, `conflicts.py`, `draft_announcement`, `Complete HRIS + Agentic HR Platform — Extension Plan`, `today`, `test_surveys.py`, `test_letters_signatures.py`, `save_policy`, `reports/library.py`, `publish_direct`?**
-  _High betweenness centrality (0.303) - this node is a cross-community bridge._
-- **Are the 749 inferred relationships involving `HRRequestContext` (e.g. with `11. Recommended Immediate Next Steps` and `5.1 Tool-to-Service Pattern (Zero Business Logic in Prompts)`) actually correct?**
-  _`HRRequestContext` has 749 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `graphify`, `obsidian`, `langchain docs` to the rest of the system?**
-  _381 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Why does `HRRequestContext` connect `HRRequestContext` to `employee_relations/agent.py`, `test_pay_policy.py`, `test_hiring.py`, `talent/agent.py`, `test_interviews.py`, `sign_request`, `test_recruitment.py`, `test_leave_approvals.py`, `recruitment/router.py`, `test_report_jobs.py`, `Conflict`, `test_lifecycle_relations.py`, `HRIS plan: a traditional HRIS next to the HR agent`, `test_performance.py`, `test_proactive.py`, `discipline/router.py`, `_request`, `request`, `grievances/router.py`, `calculate`, `guarded`, `analytics/router.py`, `leave/tools.py`, `performance/router.py`, `relations/router.py`, `get_engine`, `policy.py`, `sqlalchemy`, `authorize`, `employee_ops/agent.py`, `tax.py`, `test_discipline.py`, `offers.py`, `test_analytics.py`, `today`, `attendance/router.py`, `set_requires_ack`, `lifecycle/router.py`, `leave/router.py`, `employee_lifecycle/agent.py`, `get`, `deps.py`, `reports/service.py`, `test_letters_signatures.py`, `payroll/router.py`, `pydantic`, `knowledge/library.py`, `surveys/router.py`, `test_benefits.py`, `workforce_intelligence/agent.py`, `interview/worker.py`, `can`, `test_statutory.py`, `reassign`, `employees/router.py`, `reports/router.py`, `monitoring/router.py`, `letters/router.py`, `approvals/router.py`, `Architecture`, `supervisor.py`, `test_surveys.py`, `voice/router.py`, `test_leave_credits.py`, `get`, `search_hr_documents`, `now`, `benefits/service.py`, `insights/router.py`, `threads/router.py`, `assets/router.py`, `run_monitor`, `signatures/router.py`, `json`, `test_absences.py`, `HR Agent: System Design & Build Plan`, `admin/router.py`, `skills_for`, `test_benefit_plans.py`, `list_my_notifications`, `claim`, `Invalid`, `attendance/service.py`, `routers.py`, `current`, `assets/service.py`, `benefits/router.py`, `list_pending_approvals`, `context.py`, `observability.py`, `announcements/router.py`, `propose_revision`, `session`, `upload_document`, `Enterprise HR Agent — System Architecture & Implementation Plan`, `payments.py`, `PageParams`, `forecast.py`, `fastapi`, `Complete HRIS + Agentic HR Platform — Extension Plan`, `test_reports.py`, `try_link.py`, `entrypoint`, `compute`?**
+  _High betweenness centrality (0.321) - this node is a cross-community bridge._
+- **Are the 829 inferred relationships involving `HRRequestContext` (e.g. with `11. Recommended Immediate Next Steps` and `5.1 Tool-to-Service Pattern (Zero Business Logic in Prompts)`) actually correct?**
+  _`HRRequestContext` has 829 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `reference-langchain`, `name`, `private` to the rest of the system?**
+  _401 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `employee_relations/agent.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.06475485661424607 - nodes in this community are weakly interconnected._
-- **Why does `HRIS web app (phase H1 of `docs/HRIS_PLAN.md`)` connect `errorText` to `Development.tsx`, `get`, `recruitment/router.py`, `Invalid`, `claim`, `api.ts`, `get_engine`, `re`, `seed/documents.py`, `analytics/router.py`, `NotFound`, `feedback.py`, `payroll/router.py`, `current`, `post`, `performance/router.py`, `session`, `employee_ops/agent.py`, `PersonPage`, `masterdata.py`, `lifecycle/router.py`, `PageParams`, `HRRequestContext`, `MasterDataPage.tsx`, `interviews/service.py`, `today`, `org.ts`, `toolkit.py`, `config.py`, `can`, `PayrollPage.tsx`, `LettersPage.tsx`, `submit`, `Conflict`, `AppShell.tsx`?**
-  _High betweenness centrality (0.246) - this node is a cross-community bridge._
+  _Cohesion score 0.06280193236714976 - nodes in this community are weakly interconnected._
+- **Why does `HRIS web app (phase H1 of `docs/HRIS_PLAN.md`)` connect `EmptyState` to `HRRequestContext`, `compute`, `recruitment/router.py`, `configure`, `Conflict`, `api.ts`, `claim`, `Invalid`, `seed/documents.py`, `_request`, `calculate`, `context.py`, `analytics/router.py`, `performance/router.py`, `errorText`, `get_engine`, `session`, `authorize`, `employee_ops/agent.py`, `PageParams`, `today`, `ProfilePage.tsx`, `lifecycle/router.py`, `get`, `payroll/router.py`, `knowledge/library.py`, `can`, `PayrollPage.tsx`, `parse.py`, `Architecture`, `LettersPage.tsx`, `now`, `AppShell.tsx`?**
+  _High betweenness centrality (0.277) - this node is a cross-community bridge._
 - **Are the 5 inferred relationships involving `authorize()` (e.g. with `architecture` and `Rules`) actually correct?**
   _`authorize()` has 5 INFERRED edges - model-reasoned connections that need verification._
 - **Should `scripted` be split into smaller, more focused modules?**
-  _Cohesion score 0.0671602326811211 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.034324942791762014 - nodes in this community are weakly interconnected._

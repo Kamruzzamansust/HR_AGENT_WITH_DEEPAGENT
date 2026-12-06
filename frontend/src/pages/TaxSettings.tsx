@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import * as api from "../api";
 import { errorText, humanize } from "../format";
 import type { TaxCategory, TaxRules } from "../types";
+import EmptyState from "../components/ui/EmptyState";
 
 const CATEGORIES: TaxCategory[] = ["general", "female_or_senior", "disabled", "third_gender", "freedom_fighter"];
 const num = (v: string) => Number(v) || 0;
@@ -90,13 +91,13 @@ function TaxProfiles({ year }: { year: string }) {
     <>
       <h4>Tax profiles for {year}</h4>
       {list.isError ? <p className="error">{errorText(list.error)}</p> : list.data?.length ? (
-        <table className="grid"><thead><tr><th>Employee</th><th>Category</th><th>Parent of a disabled child</th><th>Declared investment (BDT)</th><th></th></tr></thead>
+        <div className="table-wrap"><table className="grid"><thead><tr><th>Employee</th><th>Category</th><th>Parent of a disabled child</th><th>Declared investment (BDT)</th><th></th></tr></thead>
           <tbody>{list.data.map((p) => (
             <tr key={p.employee_code}><td>{p.employee_code} <span className="muted">{p.employee_name}</span></td><td>{p.category ? humanize(p.category) : "From gender and age"}</td>
               <td>{p.parent_of_disabled ? "Yes" : "No"}</td><td>{p.declared_investment.toLocaleString("en-BD")}</td>
               <td><button type="button" className="link" onClick={() => setF({ code: p.employee_code, category: p.category ?? "", parent: p.parent_of_disabled, investment: String(p.declared_investment) })}>Edit</button></td></tr>
-          ))}</tbody></table>
-      ) : <p className="muted">No profiles: everyone is taxed by gender and age, with no investment rebate.</p>}
+          ))}</tbody></table></div>
+      ) : <EmptyState title="No profiles: everyone is taxed by gender and age, with no investment rebate." />}
       <form className="form" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <label>Employee code<input required pattern="EMP-[0-9]{1,6}" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /></label>
         <label>Category<select value={f.category} onChange={(e) => setF({ ...f, category: e.target.value as TaxCategory | "" })}>

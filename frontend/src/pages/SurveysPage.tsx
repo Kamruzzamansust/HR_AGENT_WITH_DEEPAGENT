@@ -1,8 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import * as api from "../api";
-import { errorText, humanize, isoDay } from "../format";
+import { errorText, isoDay } from "../format";
 import type { Me, QuestionKind, QuestionResult, Survey, SurveyIn, SurveyQuestion } from "../types";
+import EmptyState from "../components/ui/EmptyState";
+import Loading from "../components/ui/Loading";
+import PageHeader from "../components/ui/PageHeader";
+import StatusBadge, { Status } from "../components/ui/StatusBadge";
+import Drawer from "../components/ui/Drawer";
+import Tabs, { type Tab } from "../components/ui/Tabs";
+import useTab from "../components/ui/useTab";
 
 export type Answers = Record<string, number | string>;
 const RANGE: Record<"rating" | "enps", [number, number]> = { rating: [1, 5], enps: [0, 10] };
@@ -39,12 +46,25 @@ export function surveyProblem(qs: SurveyIn["questions"]): string | null {
 /** Anonymous engagement surveys: everyone answers open ones; HR sees the list and, once closed, the results in groups of 5 or more. */
 export default function SurveysPage({ user }: { user: Me }) {
   const manage = user.permissions.includes("survey.manage");
+  const tabs: Tab[] = [
+    ...(user.permissions.includes("survey.respond") ? [{ id: "open", label: "Open surveys" }] : []),
+    ...(user.permissions.includes("survey.read") ? [{ id: "all", label: "All surveys" }] : []),
+  ];
+  const [tab, setTab] = useTab(tabs.map((t) => t.id));
+  const [creating, setCreating] = useState(false);
+  const [done, setDone] = useState("");
+  const body = tab === "open" ? <OpenSurveys /> : tab === "all" ? <AllSurveys manage={manage} /> : null;
   return (
     <div className="page">
-      <h2>Surveys</h2>
-      {user.permissions.includes("survey.respond") && <OpenSurveys />}
-      {user.permissions.includes("survey.read") && <AllSurveys manage={manage} />}
-      {manage && <NewSurvey />}
+      <PageHeader title="Surveys" description="Anonymous engagement surveys. Results show only after a survey closes, and only for groups of 5 or more."
+        actions={manage && <button className="primary" onClick={() => { setDone(""); setCreating(true); }}>New survey</button>} />
+      {done && <p className="ui-callout info" role="status">{done}</p>}
+      {tabs.length > 1 ? <Tabs tabs={tabs} active={tab} onChange={setTab} label="Survey lists">{body}</Tabs> : body}
+      {manage && (
+        <Drawer open={creating} title="New survey" onClose={() => setCreating(false)}>
+          <NewSurvey onSaved={() => { setCreating(false); setDone("Survey saved as a draft. Open it from All surveys when it is ready."); if (tabs.some((t) => t.id === "all")) setTab("all"); }} />
+        </Drawer>
+      )}
     </div>
   );
 }
@@ -52,14 +72,14 @@ export default function SurveysPage({ user }: { user: Me }) {
 function OpenSurveys() {
   const q = useQuery({ queryKey: ["surveys", "open"], queryFn: api.openSurveys });
   return (
-    <section>
-      <h3>Open surveys</h3>
-      <p className="muted">Anonymous: your answers are stored without your name or employee id. Do not name people.</p>
-      {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : q.data.length === 0 ? <p className="muted">No open surveys.</p> : (
+    <section aria-labelledby="open-title">
+      <h3 id="open-title" className="sr-only">Open surveys</h3>
+      <p className="ui-callout info">Anonymous: your answers are stored without your name or employee id. Do not name people.</p>
+      {q.isPending ? <Loading /> : q.isError ? <p className="error" role="alert">{errorText(q.error)}</p> : q.data.length === 0 ? <EmptyState title="No open surveys">Surveys open to you appear here.</EmptyState> : (
         <ul className="stack">{q.data.map((s) => (
-          <li key={s.id} className="card">
-            <strong>{s.title}</strong>
-            <span className="muted">Closes {s.closes_on}</span>
+          <li key={s.id} className="ui-card">
+            <span className="title-row"><h4>{s.title}</h4>{s.answered && <StatusBadge tone="good">Answered</StatusBadge>}</span>
+            <span className="ui-help ui-num">Closes {s.closes_on}</span>
             {s.intro && <p>{s.intro}</p>}
             {s.answered ? <p role="status">Answered, thank you.</p> : <AnswerForm s={s} />}
           </li>
@@ -90,12 +110,12 @@ function AnswerForm({ s }: { s: Survey }) {
               <button key={n} type="button" aria-pressed={v[q.key] === n} className={v[q.key] === n ? "primary" : ""} onClick={() => pick(q.key, n)}>{n}</button>
             ))}</div>
           )}
-          <span className="muted">{q.kind === "rating" ? "1 = strongly disagree, 5 = strongly agree" : "0 = not at all likely, 10 = extremely likely"}</span>
+          <span className="ui-help">{q.kind === "rating" ? "1 = strongly disagree, 5 = strongly agree" : "0 = not at all likely, 10 = extremely likely"}</span>
         </fieldset>
       ))}
       <div className="buttons wide"><button className="primary" disabled={!!problem || send.isPending}>Send my answers</button></div>
-      {problem && <p className="muted wide">{problem}</p>}
-      {send.isError && <p className="error wide">{errorText(send.error)}</p>}
+      {problem && <p className="ui-help wide">{problem}</p>}
+      {send.isError && <p className="error wide" role="alert">{errorText(send.error)}</p>}
     </form>
   );
 }
@@ -106,19 +126,20 @@ function AllSurveys({ manage }: { manage: boolean }) {
   const [shown, setShown] = useState<number | null>(null);
   const state = useMutation({ mutationFn: ({ id, what }: { id: number; what: "open" | "close" }) => api.setSurveyState(id, what), onSuccess: () => qc.invalidateQueries({ queryKey: ["surveys"] }) });
   return (
-    <section>
-      <h3>All surveys</h3>
-      {state.isError && <p className="error">{errorText(state.error)}</p>}
-      {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : q.data.length === 0 ? <p className="muted">No surveys yet.</p> : (
-        <table className="grid"><thead><tr><th>Title</th><th>Status</th><th>Opened</th><th>Closes</th><th>Responses</th><th></th></tr></thead>
+    <section aria-labelledby="all-title">
+      <h3 id="all-title" className="sr-only">All surveys</h3>
+      {state.isError && <p className="error" role="alert">{errorText(state.error)}</p>}
+      {q.isPending ? <Loading /> : q.isError ? <p className="error" role="alert">{errorText(q.error)}</p> : q.data.length === 0 ? <EmptyState title="No surveys yet" /> : (
+        <div className="table-wrap"><table className="grid"><thead><tr><th>Title</th><th>Status</th><th>Opened</th><th>Closes</th><th className="num">Responses</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{q.data.map((s) => (
-            <tr key={s.id}><td>{s.title}</td><td>{humanize(s.status)}</td><td>{s.opens_on ?? "—"}</td><td>{s.closes_on}</td><td>{s.status === "draft" ? "—" : s.responses ?? "under 5"}</td>
-              <td className="buttons">
-                {manage && s.status === "draft" && <button disabled={state.isPending} onClick={() => window.confirm(`Open "${s.title}" to everyone now? The questions cannot change after that.`) && state.mutate({ id: s.id, what: "open" })}>Open</button>}
-                {manage && s.status === "open" && <button disabled={state.isPending} onClick={() => window.confirm(`Close "${s.title}" now? No more answers are taken.`) && state.mutate({ id: s.id, what: "close" })}>Close</button>}
-                {s.status === "closed" && <button onClick={() => setShown(shown === s.id ? null : s.id)}>{shown === s.id ? "Hide results" : "Results"}</button>}
+            <tr key={s.id}><td>{s.title}</td><td><Status value={s.status} /></td><td className="ui-num">{s.opens_on ?? "—"}</td><td className="ui-num">{s.closes_on}</td>
+              <td className="num">{s.status === "draft" ? "—" : s.responses ?? <span className="muted">Under 5</span>}</td>
+              <td className="actions">
+                {manage && s.status === "draft" && <button disabled={state.isPending} onClick={() => window.confirm(`Open "${s.title}" to everyone now? The questions cannot change after that.`) && state.mutate({ id: s.id, what: "open" })}>Open to everyone</button>}
+                {manage && s.status === "open" && <button disabled={state.isPending} onClick={() => window.confirm(`Close "${s.title}" now? No more answers are taken.`) && state.mutate({ id: s.id, what: "close" })}>Close the survey</button>}
+                {s.status === "closed" && <button aria-expanded={shown === s.id} onClick={() => setShown(shown === s.id ? null : s.id)}>{shown === s.id ? "Hide results" : "Show results"}</button>}
               </td></tr>
-          ))}</tbody></table>
+          ))}</tbody></table></div>
       )}
       {shown !== null && <Results id={shown} />}
     </section>
@@ -127,17 +148,17 @@ function AllSurveys({ manage }: { manage: boolean }) {
 
 function Results({ id }: { id: number }) {
   const q = useQuery({ queryKey: ["surveys", "results", id], queryFn: () => api.surveyResults(id) });
-  if (q.isPending) return <p className="muted">Loading…</p>;
-  if (q.isError) return <p className="error">{errorText(q.error)}</p>;
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <p className="error" role="alert">{errorText(q.error)}</p>;
   const r = q.data;
   return (
-    <section className="card">
-      <h3>{r.title}: results</h3>
-      {!r.shown ? <p className="muted">{r.reason ?? "Not shown: fewer than 5 responses."}</p> : <>
-        <p className="muted">{r.responses} responses. {r.note}</p>
+    <section className="ui-card" aria-labelledby="results-title">
+      <h3 id="results-title">{r.title}: results</h3>
+      {!r.shown ? <p className="ui-help">{r.reason ?? "Not shown: fewer than 5 responses."}</p> : <>
+        <p className="ui-help"><span className="ui-num">{r.responses}</span> responses. {r.note}</p>
         <QuestionResults qs={r.questions} />
         {r.departments.map((d) => (
-          <section key={d.department}><h4>{d.department} <span className="muted">{d.responses} responses</span></h4><QuestionResults qs={d.questions} /></section>
+          <section key={d.department}><h4 className="title-row">{d.department} <span className="muted ui-num">{d.responses} responses</span></h4><QuestionResults qs={d.questions} /></section>
         ))}
       </>}
     </section>
@@ -152,7 +173,7 @@ function QuestionResults({ qs }: { qs: QuestionResult[] }) {
         {!q.shown ? <p className="muted">Not shown: fewer than 5.</p> : q.kind === "rating" ? <>
           <p>Average {q.average} of 5 <span className="muted">({q.responses} answers)</span></p>
           {(q.counts ?? []).map((n, i) => (
-            <div key={i} className="bar-row"><span>{i + 1}</span><div><div className="bar" style={{ width: `${q.responses ? (100 * n) / q.responses : 0}%` }} /></div><span>{n}</span></div>
+            <div key={i} className="bar-row"><span>{i + 1}</span><div><div className="bar" style={{ width: `${q.responses ? (100 * n) / q.responses : 0}%` }} /></div><span className="ui-num">{n}</span></div>
           ))}
         </> : q.kind === "enps" ? (
           <p>eNPS {q.enps} <span className="muted">({q.responses} answers): promoters {q.promoters_pct}%, passives {q.passives_pct}%, detractors {q.detractors_pct}%</span></p>
@@ -160,7 +181,7 @@ function QuestionResults({ qs }: { qs: QuestionResult[] }) {
           <p>Average tone {q.average_sentiment} <span className="muted">({q.responses} comments; -3 negative to 3 positive)</span></p>
           {q.common_words && q.common_words.length > 0
             ? <p className="muted">Common words: {q.common_words.map(([w, n]) => `${w} (${n})`).join(", ")}</p>
-            : <p className="muted">No word used by 5 or more people.</p>}
+            : <EmptyState title="No word used by 5 or more people" />}
         </>}
       </li>
     ))}</ul>
@@ -170,20 +191,18 @@ function QuestionResults({ qs }: { qs: QuestionResult[] }) {
 const KINDS: QuestionKind[] = ["rating", "enps", "comment"];
 const KIND_LABEL: Record<QuestionKind, string> = { rating: "Rating 1-5", enps: "eNPS 0-10", comment: "Comment" };
 
-function NewSurvey() {
+function NewSurvey({ onSaved }: { onSaved: () => void }) {
   const qc = useQueryClient();
   const blank = (): SurveyIn => ({ title: "", intro: "", questions: [{ kind: "rating", text: "" }], closes_on: "" });
   const [f, setF] = useState<SurveyIn>(blank);
   const problem = surveyProblem(f.questions);
   const save = useMutation({
     mutationFn: () => api.createSurvey({ ...f, title: f.title.trim(), intro: f.intro.trim(), questions: f.questions.map((q) => ({ ...q, text: q.text.trim() })) }),
-    onSuccess: () => { setF(blank()); qc.invalidateQueries({ queryKey: ["surveys"] }); },
+    onSuccess: () => { setF(blank()); qc.invalidateQueries({ queryKey: ["surveys"] }); onSaved(); },
   });
   const setQ = (i: number, patch: Partial<SurveyIn["questions"][number]>) => setF({ ...f, questions: f.questions.map((q, j) => (j === i ? { ...q, ...patch } : q)) });
   return (
-    <details className="card">
-      <summary>New survey</summary>
-      <form className="form" onSubmit={(e) => { e.preventDefault(); if (!problem) save.mutate(); }}>
+      <form className="form drawer-form" onSubmit={(e) => { e.preventDefault(); if (!problem) save.mutate(); }}>
         <label className="wide">Title<input required minLength={3} maxLength={120} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
         <label className="wide">Introduction (optional)<textarea rows={3} maxLength={1000} value={f.intro} onChange={(e) => setF({ ...f, intro: e.target.value })} /></label>
         <label>Closes on<input required type="date" min={isoDay(new Date())} value={f.closes_on} onChange={(e) => setF({ ...f, closes_on: e.target.value })} /></label>
@@ -192,17 +211,15 @@ function NewSurvey() {
             <div key={i} className="inline-form">
               <label>Kind<select value={q.kind} onChange={(e) => setQ(i, { kind: e.target.value as QuestionKind })}>{KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}</select></label>
               <label>Question<input required minLength={5} maxLength={200} value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} /></label>
-              <button type="button" disabled={f.questions.length === 1} onClick={() => setF({ ...f, questions: f.questions.filter((_, j) => j !== i) })}>Remove</button>
+              <button type="button" aria-label={`Remove question ${i + 1}`} disabled={f.questions.length === 1} onClick={() => setF({ ...f, questions: f.questions.filter((_, j) => j !== i) })}>Remove</button>
             </div>
           ))}
           <button type="button" disabled={f.questions.length >= 20} onClick={() => setF({ ...f, questions: [...f.questions, { kind: "rating", text: "" }] })}>Add a question</button>
         </fieldset>
-        <p className="muted wide">It is saved as a draft; open it from the list. Results show only after it closes, and only for groups of 5 or more.</p>
+        <p className="ui-help wide">It is saved as a draft; open it from the list. Results show only after it closes, and only for groups of 5 or more.</p>
         <div className="buttons wide"><button className="primary" disabled={!!problem || save.isPending}>Save draft</button></div>
-        {problem && <p className="muted wide">{problem}</p>}
-        {save.isError && <p className="error wide">{errorText(save.error)}</p>}
-        {save.isSuccess && <p className="wide" role="status">Saved as a draft.</p>}
+        {problem && <p className="ui-help wide">{problem}</p>}
+        {save.isError && <p className="error wide" role="alert">{errorText(save.error)}</p>}
       </form>
-    </details>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "../api";
 import { follow, upsert, type Line } from "../transcript";
 import type { InterviewInfo, InterviewLanguage } from "../types";
+import Loading from "./ui/Loading";
 
 type Who = "you" | "interviewer";
 type Phase = "loading" | "ready" | "connecting" | "live" | "finished" | "error";
@@ -68,7 +69,7 @@ export default function InterviewJoin({ code }: { code: string }) {
   return (
     <main className="interview">
       <h1>AI interview{info ? `: ${info.vacancy_title}` : ""}</h1>
-      {phase === "loading" && <p className="muted">Loading…</p>}
+      {phase === "loading" && <Loading />}
       {phase === "error" && <p role="alert" className="error">{error}</p>}
 
       {phase === "ready" && info && info.state === "early" && <p>Your interview opens at {when(info.opens_at)}. Please come back then using the same link.</p>}

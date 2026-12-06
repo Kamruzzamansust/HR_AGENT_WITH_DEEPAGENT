@@ -28,8 +28,8 @@ export default function LeaveEncashment({ year, month }: { year: number; month: 
         <>
           <p>{c.year}, {c.leave_type} leave: {c.people} people, {money(c.total)} BDT. Up to {c.carry_forward_max} days carry forward; at most {c.max_days} days are paid.</p>
           {c.lines.length > 0 && (
-            <table className="grid"><thead><tr><th>Employee</th><th>Days</th><th>Amount</th><th>How</th></tr></thead>
-              <tbody>{c.lines.map((x) => <tr key={x.employee_code}><td>{x.employee_code} <span className="muted">{x.employee_name}</span></td><td>{x.days}</td><td>{money(x.amount)}</td><td className="muted">{x.detail}</td></tr>)}</tbody></table>
+            <div className="table-wrap"><table className="grid"><thead><tr><th>Employee</th><th className="num">Days</th><th className="num">Amount</th><th>How</th></tr></thead>
+              <tbody>{c.lines.map((x) => <tr key={x.employee_code}><td>{x.employee_code} <span className="muted">{x.employee_name}</span></td><td className="num">{x.days}</td><td className="num">{money(x.amount)}</td><td className="muted">{x.detail}</td></tr>)}</tbody></table></div>
           )}
           {c.separate.length > 0 && <p className="muted">Not in this request (HR managers, or you): {c.separate.map((x) => `${x.employee_code} (${x.days} days)`).join(", ")}. Another payroll officer sends these from Adjustments (kind Leave encashment, note "{c.year ? `Leave encashment ${c.year}` : ""}"); an HR manager's goes to their reporting manager for approval.</p>}
           <p className="muted">{c.note}</p>

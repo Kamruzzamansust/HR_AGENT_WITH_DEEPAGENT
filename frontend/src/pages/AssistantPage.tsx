@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import * as api from "../api";
 import Chat from "../components/Chat";
 import type { ThreadItem } from "../types";
+import EmptyState from "../components/ui/EmptyState";
 
 /** The full-screen assistant: past conversations on the left, the chat on the right. */
 export default function AssistantPage() {
@@ -27,7 +28,7 @@ export default function AssistantPage() {
               <small>{new Date(t.created_at).toLocaleDateString()}</small>
             </button>
           ))}
-          {threads.every((t) => t.title === "New chat") && <p className="muted">No conversations yet.</p>}
+          {threads.every((t) => t.title === "New chat") && <EmptyState title="No conversations yet." />}
         </nav>
       </aside>
       <div className="main">

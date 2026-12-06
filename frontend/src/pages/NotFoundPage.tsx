@@ -1,10 +1,12 @@
 import { Link } from "react-router-dom";
+import EmptyState from "../components/ui/EmptyState";
+import PageHeader from "../components/ui/PageHeader";
 
 export default function NotFoundPage() {
   return (
     <div className="page">
-      <h2>Page not found</h2>
-      <p>This page does not exist, or your role cannot open it. <Link to="/">Go to the home page</Link>.</p>
+      <PageHeader title="Page not found" />
+      <EmptyState title="This page does not exist, or your role cannot open it" action={<Link className="button primary" to="/">Go to the home page</Link>} />
     </div>
   );
 }

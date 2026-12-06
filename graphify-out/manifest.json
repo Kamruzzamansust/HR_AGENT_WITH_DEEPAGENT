@@ -1554,8 +1554,8 @@
     "semantic_hash": ""
   },
   "frontend/src/components/Chat.tsx": {
-    "mtime": 1795943119.1955345,
-    "seen": 1796010798.1239984,
+    "mtime": 1796493335.7946174,
+    "seen": 1796494264.8512595,
     "ast_hash": "01d86615da96cc430a63cf842e83bec8",
     "semantic_hash": ""
   },
@@ -1578,9 +1578,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/Notifications.tsx": {
-    "mtime": 1795868116.6754024,
-    "seen": 1795868288.314879,
-    "ast_hash": "dbd6f04666a43174dd42f34dac71bf7b",
+    "mtime": 1796492587.0444303,
+    "seen": 1796493005.4472325,
+    "ast_hash": "902feec704ae39cf2006e487021ad36a",
     "semantic_hash": ""
   },
   "frontend/src/main.tsx": {
@@ -1776,9 +1776,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/InterviewJoin.tsx": {
-    "mtime": 1796283247.633068,
-    "seen": 1796283811.2524211,
-    "ast_hash": "a5a4d5a89a09ec87f9bf3b061a748b5a",
+    "mtime": 1796493312.932328,
+    "seen": 1796494264.8512678,
+    "ast_hash": "d0581bf7ccda9356ac084d530463c4c8",
     "semantic_hash": ""
   },
   "frontend/src/interviewCode.test.ts": {
@@ -1794,9 +1794,9 @@
     "semantic_hash": ""
   },
   "frontend/src/layout/AppShell.tsx": {
-    "mtime": 1796491261.5196757,
-    "seen": 1796491968.3925142,
-    "ast_hash": "89efc0321970a7a417a9f0dcd0c18d4c",
+    "mtime": 1796492616.67612,
+    "seen": 1796493005.4473631,
+    "ast_hash": "8cf3a21b76f06e2886adeb077f119028",
     "semantic_hash": ""
   },
   "frontend/src/layout/CopilotDrawer.tsx": {
@@ -1818,21 +1818,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AssistantPage.tsx": {
-    "mtime": 1796051405.527471,
-    "seen": 1796051508.4084818,
-    "ast_hash": "fc144a64e6126e06e49026442d60d7cc",
+    "mtime": 1796493312.9483294,
+    "seen": 1796494264.85141,
+    "ast_hash": "ca3cac9175268ead7b0c9bb683fca536",
     "semantic_hash": ""
   },
   "frontend/src/pages/HomePage.tsx": {
-    "mtime": 1796491282.8742514,
-    "seen": 1796491968.3927202,
-    "ast_hash": "86083b3a4429384ad5474182a70285c5",
+    "mtime": 1796492828.4280975,
+    "seen": 1796493005.4475412,
+    "ast_hash": "a88f35a2a79418a29d7e2c5df5bfc60d",
     "semantic_hash": ""
   },
   "frontend/src/pages/NotFoundPage.tsx": {
-    "mtime": 1796051405.521471,
-    "seen": 1796051508.408488,
-    "ast_hash": "d10822ea0e59c5bf681efe0cdbf4be79",
+    "mtime": 1796528192.5121405,
+    "seen": 1796529795.4984365,
+    "ast_hash": "6a77a95aa092aafdc1c8c6783a8b82d6",
     "semantic_hash": ""
   },
   "frontend/src/transcript.test.ts": {
@@ -2004,33 +2004,33 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ApprovalsPage.tsx": {
-    "mtime": 1796460494.895466,
-    "seen": 1796460654.6634176,
-    "ast_hash": "736eb2a25a5fdda00393983fc6300b31",
+    "mtime": 1796526387.920527,
+    "seen": 1796527185.2546334,
+    "ast_hash": "d204229f98b191e111249de6a1baf3f2",
     "semantic_hash": ""
   },
   "frontend/src/pages/AttendancePage.tsx": {
-    "mtime": 1796400340.80777,
-    "seen": 1796400417.4338408,
-    "ast_hash": "91af4fe564be432fd9f4dd558768fa29",
+    "mtime": 1796528344.2042112,
+    "seen": 1796529795.498122,
+    "ast_hash": "42b863fd7007a42c86942565fc08d189",
     "semantic_hash": ""
   },
   "frontend/src/pages/HelpdeskPage.tsx": {
-    "mtime": 1796100816.454748,
-    "seen": 1796101051.237751,
-    "ast_hash": "de165a294ff05e5eb4f5949dde0196df",
+    "mtime": 1796527994.2236564,
+    "seen": 1796529795.4982948,
+    "ast_hash": "c63b87536c19b5e64a8b67a45a675be6",
     "semantic_hash": ""
   },
   "frontend/src/pages/LeavePage.tsx": {
-    "mtime": 1796397738.1949885,
-    "seen": 1796398647.8366244,
-    "ast_hash": "8f18ca652a2f3081b90fe42adf2bb0d2",
+    "mtime": 1796526311.4592018,
+    "seen": 1796527185.2547216,
+    "ast_hash": "a19dda78519c65fe41068893df721b34",
     "semantic_hash": ""
   },
   "frontend/src/pages/ProfilePage.tsx": {
-    "mtime": 1796057544.3360646,
-    "seen": 1796057605.9388335,
-    "ast_hash": "d953b85a4f7b2d98afa7a2609b18ae25",
+    "mtime": 1796528200.8896234,
+    "seen": 1796529795.498548,
+    "ast_hash": "bc766504d681a308967d334712b42f9b",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/employees/router.py": {
@@ -2088,33 +2088,33 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/MasterDataPage.tsx": {
-    "mtime": 1796095306.7406518,
-    "seen": 1796095530.6369984,
-    "ast_hash": "adba911e99614f9ca6d5c0619402de5f",
+    "mtime": 1796527995.3266613,
+    "seen": 1796529795.4983811,
+    "ast_hash": "172685d52b7f04812fdb3d196ffd6142",
     "semantic_hash": ""
   },
   "frontend/src/pages/NewEmployeePage.tsx": {
-    "mtime": 1796056356.9447877,
-    "seen": 1796056424.197299,
-    "ast_hash": "ae1eae9644169e7d16376287d227590f",
+    "mtime": 1796528152.8797836,
+    "seen": 1796529795.498428,
+    "ast_hash": "79be33abd9bdbe2c4a8d1adef6372beb",
     "semantic_hash": ""
   },
   "frontend/src/pages/OrgChartPage.tsx": {
-    "mtime": 1796392951.0715818,
-    "seen": 1796394531.6205096,
-    "ast_hash": "8b6a53163f57f781268d2b8d7edbeeb1",
+    "mtime": 1796528179.3882103,
+    "seen": 1796529795.4984524,
+    "ast_hash": "cfe4b5156c4f598a45c8bb1891be5bcb",
     "semantic_hash": ""
   },
   "frontend/src/pages/PeoplePage.tsx": {
-    "mtime": 1796372783.311347,
-    "seen": 1796373174.6498985,
-    "ast_hash": "986b3fec413d1efb90211a64a37e9e9e",
+    "mtime": 1796528121.6271403,
+    "seen": 1796529795.4985144,
+    "ast_hash": "5f48446cc8e91a0baf3d0fd52c51930d",
     "semantic_hash": ""
   },
   "frontend/src/pages/PersonPage.tsx": {
-    "mtime": 1796392951.091582,
-    "seen": 1796394531.6205213,
-    "ast_hash": "09670644b39bc4d4a563188f3cc21153",
+    "mtime": 1796528104.3498707,
+    "seen": 1796529795.498531,
+    "ast_hash": "b2cc77a24f35a358c36717887dcf273f",
     "semantic_hash": ""
   },
   "migrations/versions/0010_ticket_details.py": {
@@ -2166,27 +2166,27 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AssetsPage.tsx": {
-    "mtime": 1796402059.8741693,
-    "seen": 1796402295.310706,
-    "ast_hash": "6e9fa0cc1cb5d361aa42988d361ba506",
+    "mtime": 1796528057.869943,
+    "seen": 1796529795.498105,
+    "ast_hash": "4bdf045f6e9aebef1a438f498865e89a",
     "semantic_hash": ""
   },
   "frontend/src/pages/PersonActions.tsx": {
-    "mtime": 1796372783.312347,
-    "seen": 1796373174.6499054,
-    "ast_hash": "eed2c6b95b05cc98ce830b93ece75ff3",
+    "mtime": 1796528254.9250977,
+    "seen": 1796529795.4985225,
+    "ast_hash": "7b72278c99f8311be014ae28cd0f7c8d",
     "semantic_hash": ""
   },
   "frontend/src/pages/TasksPage.tsx": {
-    "mtime": 1796057502.8959222,
-    "seen": 1796057605.938839,
-    "ast_hash": "bb6e481adabf466ee003da4f6b6ba136",
+    "mtime": 1796528194.1557264,
+    "seen": 1796529795.4986823,
+    "ast_hash": "a8cfc453310daa1419d8a64ef0c90538",
     "semantic_hash": ""
   },
   "frontend/src/pages/WorkflowsPage.tsx": {
-    "mtime": 1796058667.8528218,
-    "seen": 1796058707.418707,
-    "ast_hash": "42876cf2922c6b1cd534291d010d8751",
+    "mtime": 1796528168.0528045,
+    "seen": 1796529795.4987466,
+    "ast_hash": "8e641d1b5dac81dc1f0a8d9630a12212",
     "semantic_hash": ""
   },
   "migrations/versions/0012_documents_and_assets.py": {
@@ -2274,33 +2274,33 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ApplicationPage.tsx": {
-    "mtime": 1796308015.18084,
-    "seen": 1796309275.5967145,
-    "ast_hash": "a48ae61635557b03e93b2e2553a54294",
+    "mtime": 1796528073.4500132,
+    "seen": 1796529795.4980876,
+    "ast_hash": "24a63b83db37fb852b3f794f4801f94d",
     "semantic_hash": ""
   },
   "frontend/src/pages/MyInterviewsPage.tsx": {
-    "mtime": 1796095277.826532,
-    "seen": 1796095530.637002,
-    "ast_hash": "91f8cbcdf42f7836fae110302e0c6a8b",
+    "mtime": 1796528122.860102,
+    "seen": 1796529795.4984043,
+    "ast_hash": "db812716ba7fa38fc61844c6853aeb8c",
     "semantic_hash": ""
   },
   "frontend/src/pages/RecruitmentPage.tsx": {
-    "mtime": 1796060299.94556,
-    "seen": 1796060437.7780116,
-    "ast_hash": "710ce3bb7c40265762fd041696e9fcab",
+    "mtime": 1796528009.4657252,
+    "seen": 1796529795.4985557,
+    "ast_hash": "68912c82ec80b209340e09626d5779ec",
     "semantic_hash": ""
   },
   "frontend/src/pages/VacancyForm.tsx": {
-    "mtime": 1796095297.2196124,
-    "seen": 1796095530.6370533,
-    "ast_hash": "e4feb3081d6942764062ce2e7fd8c1d2",
+    "mtime": 1796528009.446725,
+    "seen": 1796529795.498731,
+    "ast_hash": "f55d4789158c665059e354067878220f",
     "semantic_hash": ""
   },
   "frontend/src/pages/VacancyPage.tsx": {
-    "mtime": 1796306777.211469,
-    "seen": 1796309275.597013,
-    "ast_hash": "eb04c10ecda462c9f92a8d188fa842c5",
+    "mtime": 1796528035.457842,
+    "seen": 1796529795.498739,
+    "ast_hash": "783740558a145a58fa3a3549763b3c42",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/recruitment/ats.py": {
@@ -2316,21 +2316,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/MyPayslipsPage.tsx": {
-    "mtime": 1796389387.5189373,
-    "seen": 1796389604.6092422,
-    "ast_hash": "ef1a77c4b6ae96497a7ee419acfec53c",
+    "mtime": 1796528144.5138006,
+    "seen": 1796529795.498413,
+    "ast_hash": "cb3c410a8e028cc03e57897a6705bbea",
     "semantic_hash": ""
   },
   "frontend/src/pages/PayrollPage.tsx": {
-    "mtime": 1796407359.9126394,
-    "seen": 1796408371.5292563,
-    "ast_hash": "97ee39a1caebcd4ea323c100e5d1ddcb",
+    "mtime": 1796526975.5740945,
+    "seen": 1796527185.2547808,
+    "ast_hash": "f30a139cc7b2ff8472dad8d5c793792b",
     "semantic_hash": ""
   },
   "frontend/src/pages/SalarySection.tsx": {
-    "mtime": 1796096503.591149,
-    "seen": 1796097174.3919096,
-    "ast_hash": "e56602e179f1f5a5e664b080bedee028",
+    "mtime": 1796527997.3716707,
+    "seen": 1796529795.4986048,
+    "ast_hash": "e7291a38a1d32b4a1f5766f57cd8bb50",
     "semantic_hash": ""
   },
   "src/hr_agent/modules/payroll/compensation.py": {
@@ -2358,27 +2358,27 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/Goals.tsx": {
-    "mtime": 1796364864.780169,
-    "seen": 1796365544.5885746,
-    "ast_hash": "1ed59716854650483cc93ace19eea69b",
+    "mtime": 1796528169.337808,
+    "seen": 1796529795.4982696,
+    "ast_hash": "decebd45e51cc74d9d3f51fd7c2f558c",
     "semantic_hash": ""
   },
   "frontend/src/pages/MyReviewPage.tsx": {
-    "mtime": 1796319873.2238102,
-    "seen": 1796320939.6869721,
-    "ast_hash": "f249b4fe4be2b4272ffe23bec88879a4",
+    "mtime": 1796528066.1659803,
+    "seen": 1796529795.498421,
+    "ast_hash": "2bf14f0a37a8621c3ef65bbca3ba4959",
     "semantic_hash": ""
   },
   "frontend/src/pages/ReviewCyclesPage.tsx": {
-    "mtime": 1796101023.7912493,
-    "seen": 1796101051.2377777,
-    "ast_hash": "cf197a27729699d3613793e92e87090d",
+    "mtime": 1796528105.0168738,
+    "seen": 1796529795.4985728,
+    "ast_hash": "33da0c477576018f0a342dae06fdf9da",
     "semantic_hash": ""
   },
   "frontend/src/pages/ReviewFormPage.tsx": {
-    "mtime": 1796319873.2248101,
-    "seen": 1796320939.68701,
-    "ast_hash": "59e5ff6eb36ea2d0e9b0719dccf47918",
+    "mtime": 1796528140.6028206,
+    "seen": 1796529795.4985805,
+    "ast_hash": "7694726c75512c9c401143339a0c58c1",
     "semantic_hash": ""
   },
   "migrations/versions/0016_review_cycles_forms_and_goals.py": {
@@ -2400,33 +2400,33 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AnnouncementsPage.tsx": {
-    "mtime": 1796100828.345691,
-    "seen": 1796101051.2377396,
-    "ast_hash": "b4a5547890e6b8d448ce39b5cb920b07",
+    "mtime": 1796527968.6755414,
+    "seen": 1796529795.498078,
+    "ast_hash": "2cd55de10e235cf9550c2c0a1cfed1e4",
     "semantic_hash": ""
   },
   "frontend/src/pages/HelpdeskQueuePage.tsx": {
-    "mtime": 1796100806.3557992,
-    "seen": 1796101051.2377524,
-    "ast_hash": "a1a93a8f1f61ee8e59c6674d4ba0e74d",
+    "mtime": 1796527994.2306566,
+    "seen": 1796529795.4983027,
+    "ast_hash": "fb2b983fb187c2ae59bf10d7d5f34b2b",
     "semantic_hash": ""
   },
   "frontend/src/pages/LettersPage.tsx": {
-    "mtime": 1796482968.342248,
-    "seen": 1796483454.5081227,
-    "ast_hash": "68103c8365ed8dc68d5dce7c0a3e0b68",
+    "mtime": 1796526555.962251,
+    "seen": 1796527185.2547276,
+    "ast_hash": "5351698fa0b51cbbfffe07984e8fee68",
     "semantic_hash": ""
   },
   "frontend/src/pages/LibraryPage.tsx": {
-    "mtime": 1796460517.658651,
-    "seen": 1796460654.663517,
-    "ast_hash": "accf509ea3347c18b6e2e80a09f96bd2",
+    "mtime": 1796528168.8338065,
+    "seen": 1796529795.4983733,
+    "ast_hash": "4acf6a1dd962e0bb644b4d0a332f3266",
     "semantic_hash": ""
   },
   "frontend/src/pages/TicketPage.tsx": {
-    "mtime": 1796104627.522129,
-    "seen": 1796104708.8680322,
-    "ast_hash": "c13b13f824b0d783a8d5602fa6ebdc6c",
+    "mtime": 1796528015.4237518,
+    "seen": 1796529795.498707,
+    "ast_hash": "e9fc94c506b0882c964b6d83a5e00e5e",
     "semantic_hash": ""
   },
   "migrations/versions/0017_policy_uploads_ticket_sla_and_comments.py": {
@@ -2472,21 +2472,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/Development.tsx": {
-    "mtime": 1796104627.523129,
-    "seen": 1796104708.8679926,
-    "ast_hash": "dfa5c9fd70876170597052f42fc1a069",
+    "mtime": 1796528254.217736,
+    "seen": 1796529795.498214,
+    "ast_hash": "3cdbaf1d7e60bb09d7a606d28f2578d5",
     "semantic_hash": ""
   },
   "frontend/src/pages/DevelopmentPage.tsx": {
-    "mtime": 1796319873.2258103,
-    "seen": 1796320939.6869185,
-    "ast_hash": "22bfdbb2ec760789f8f3d882ee1f953b",
+    "mtime": 1796528266.902143,
+    "seen": 1796529795.498224,
+    "ast_hash": "f709ec4ad25f514566af410e40060d72",
     "semantic_hash": ""
   },
   "frontend/src/pages/TrainingPage.tsx": {
-    "mtime": 1796365102.106007,
-    "seen": 1796365544.5888133,
-    "ast_hash": "b5b2adffce41cf400ba21f6145415e63",
+    "mtime": 1796528036.6298473,
+    "seen": 1796529795.4987147,
+    "ast_hash": "51893c5a531dfd6ad154aed0593f1527",
     "semantic_hash": ""
   },
   "migrations/versions/0019_policy_acknowledgements.py": {
@@ -2496,33 +2496,33 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AnalyticsPage.tsx": {
-    "mtime": 1796110074.8903768,
-    "seen": 1796110192.9404213,
-    "ast_hash": "223334fd734e2a6d45973351dbe936e0",
+    "mtime": 1796528276.5759563,
+    "seen": 1796529795.4980693,
+    "ast_hash": "8e17e33afe69716662304f970013d655",
     "semantic_hash": ""
   },
   "frontend/src/pages/FeedbackPage.tsx": {
-    "mtime": 1796102131.631273,
-    "seen": 1796102319.7364354,
-    "ast_hash": "002dff012e90af6851cfe601a078bdd7",
+    "mtime": 1796528052.4219184,
+    "seen": 1796529795.4982607,
+    "ast_hash": "c45e26937b8fc6c26c755007bcb622e7",
     "semantic_hash": ""
   },
   "frontend/src/pages/GrievanceCasePage.tsx": {
-    "mtime": 1796104627.5241292,
-    "seen": 1796104708.8679981,
-    "ast_hash": "7233fa0e284256e567117b8160feae22",
+    "mtime": 1796528072.2350078,
+    "seen": 1796529795.4982781,
+    "ast_hash": "d4e78a952d3d1d1922e45de43dce892f",
     "semantic_hash": ""
   },
   "frontend/src/pages/GrievancesPage.tsx": {
-    "mtime": 1796102130.6802652,
-    "seen": 1796102319.7364392,
-    "ast_hash": "de601cb8b01907bad59c851443621b4f",
+    "mtime": 1796528052.4309185,
+    "seen": 1796529795.4982862,
+    "ast_hash": "8224617f45f50de9aad45db80419e352",
     "semantic_hash": ""
   },
   "frontend/src/pages/MonitoringPage.tsx": {
-    "mtime": 1796104627.5241292,
-    "seen": 1796104708.8680103,
-    "ast_hash": "2453ceec3046bd6f353b71febf59688c",
+    "mtime": 1796528252.0336149,
+    "seen": 1796529795.498389,
+    "ast_hash": "7861d5a0d2c9bdb355cb8bc27ad09799",
     "semantic_hash": ""
   },
   "migrations/versions/0020_grievance_case_notes.py": {
@@ -2550,15 +2550,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/AuditPage.tsx": {
-    "mtime": 1796110074.8903768,
-    "seen": 1796110192.9404325,
-    "ast_hash": "eef91f08f7958a6afc411cb0b80010dd",
+    "mtime": 1796528080.6427639,
+    "seen": 1796529795.4981296,
+    "ast_hash": "d3ba974c313b5b46d701a31bbc120eec",
     "semantic_hash": ""
   },
   "frontend/src/pages/UsersPage.tsx": {
-    "mtime": 1796110088.0134556,
-    "seen": 1796110192.9404774,
-    "ast_hash": "8aa6ff00a29c85f6549891fec6fcfe91",
+    "mtime": 1796528028.35081,
+    "seen": 1796529795.4987226,
+    "ast_hash": "22aed29d3461e70ab85f01a1df2bf40f",
     "semantic_hash": ""
   },
   "migrations/versions/0022_login_switch_and_indexing_start.py": {
@@ -2724,21 +2724,21 @@
     "semantic_hash": ""
   },
   "frontend/src/components/CareersPage.tsx": {
-    "mtime": 1796308093.6124759,
-    "seen": 1796309275.5965161,
-    "ast_hash": "6c0790d908cdff82b7d96a2906d572e3",
+    "mtime": 1796493312.9273274,
+    "seen": 1796494264.8512542,
+    "ast_hash": "9e2e03f8404d3e76b02ab4d0ecf2eac6",
     "semantic_hash": ""
   },
   "frontend/src/components/OfferPage.tsx": {
-    "mtime": 1796308109.6803348,
-    "seen": 1796309275.5965772,
-    "ast_hash": "867ad8b3602f996326487031dc494a18",
+    "mtime": 1796493312.9353282,
+    "seen": 1796494264.8512828,
+    "ast_hash": "2e3b8695fa17bff3297c9d34756c8843",
     "semantic_hash": ""
   },
   "frontend/src/pages/OfferSection.tsx": {
-    "mtime": 1796365091.2169697,
-    "seen": 1796365544.5886905,
-    "ast_hash": "06a468c63881a3b62ccbfa03f06c0f46",
+    "mtime": 1796528103.2358658,
+    "seen": 1796529795.4984446,
+    "ast_hash": "fd0261b906f87ce89c4371686ea21480",
     "semantic_hash": ""
   },
   "migrations/versions/0026_offers_careers_reminders.py": {
@@ -2778,21 +2778,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/ColleagueFeedbackPage.tsx": {
-    "mtime": 1796319839.893683,
-    "seen": 1796320939.686908,
-    "ast_hash": "e182e0d9a69dc55fd499e3fa5fc622ab",
+    "mtime": 1796528304.4807112,
+    "seen": 1796529795.4981747,
+    "ast_hash": "47f73a4af7c168ec414292362a9fc563",
     "semantic_hash": ""
   },
   "frontend/src/pages/Courses.tsx": {
-    "mtime": 1796365102.1740074,
-    "seen": 1796365544.5885339,
-    "ast_hash": "aaf6f0cd3e00b127682af38e1784f76d",
+    "mtime": 1796528214.2240958,
+    "seen": 1796529795.498183,
+    "ast_hash": "d96fdd34762d5f5509f69ad3adfff629",
     "semantic_hash": ""
   },
   "frontend/src/pages/Feedback360.tsx": {
-    "mtime": 1796364864.780169,
-    "seen": 1796365544.5885575,
-    "ast_hash": "28e6f43de1852caeef049d27517ab1fb",
+    "mtime": 1796528187.5911329,
+    "seen": 1796529795.4982529,
+    "ast_hash": "8b7fb638e519081ddae9d360de6d6fd9",
     "semantic_hash": ""
   },
   "migrations/versions/0027_goals_feedback_training.py": {
@@ -2832,9 +2832,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/PayAdjustments.tsx": {
-    "mtime": 1796393862.2432199,
-    "seen": 1796394531.6205122,
-    "ast_hash": "1af49d2c52fe96a6c9da6ded015c5f77",
+    "mtime": 1796526975.5690947,
+    "seen": 1796527185.2547677,
+    "ast_hash": "2b1f5e05eb37f34d8dbe8dcd1297298f",
     "semantic_hash": ""
   },
   "frontend/src/pages/PayPolicy.tsx": {
@@ -2844,9 +2844,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/Settlements.tsx": {
-    "mtime": 1796372504.496215,
-    "seen": 1796373174.6499643,
-    "ast_hash": "919135e5c58566e05c744ebc121bd06b",
+    "mtime": 1796526257.6389747,
+    "seen": 1796527185.25482,
+    "ast_hash": "071a4e589fa6970849e0ebcbfb4ac4eb",
     "semantic_hash": ""
   },
   "migrations/versions/0028_pay_policy_adjustments_settlements.py": {
@@ -2880,27 +2880,27 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/BonusCalculator.tsx": {
-    "mtime": 1796372954.8180823,
-    "seen": 1796373174.6496825,
-    "ast_hash": "8e4e9ab8b409cfd45a8a6551143ff6b5",
+    "mtime": 1796526257.6109746,
+    "seen": 1796527185.2546597,
+    "ast_hash": "ef8e1eaeaefd2c7ff7ecf42495fa82bf",
     "semantic_hash": ""
   },
   "frontend/src/pages/PfReturns.tsx": {
-    "mtime": 1796375067.4361658,
-    "seen": 1796375316.689017,
-    "ast_hash": "5cb085669803eb5fdb9f990f4efc691d",
+    "mtime": 1796526257.6349747,
+    "seen": 1796527185.2547932,
+    "ast_hash": "a19ab6492015d58bc5c855b2fcf2f942",
     "semantic_hash": ""
   },
   "frontend/src/pages/TaxSettings.tsx": {
-    "mtime": 1796375067.4371657,
-    "seen": 1796375316.68905,
-    "ast_hash": "57e4565128c546bce66b0ac2ce7648b4",
+    "mtime": 1796493313.0433393,
+    "seen": 1796494264.851608,
+    "ast_hash": "04d1e6f46e200b8958e0c855a6b5ec9b",
     "semantic_hash": ""
   },
   "frontend/src/pages/TerminationsPage.tsx": {
-    "mtime": 1796372783.2153466,
-    "seen": 1796373174.6499844,
-    "ast_hash": "7461710df42a7276cb8749c85540da5c",
+    "mtime": 1796528194.1547248,
+    "seen": 1796529795.4986985,
+    "ast_hash": "0ecc1cc66b64b709b984fa4c5d960412",
     "semantic_hash": ""
   },
   "migrations/versions/0029_tax_pf_terminations.py": {
@@ -2928,21 +2928,21 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/PaymentDetailsSection.tsx": {
-    "mtime": 1796389434.8042035,
-    "seen": 1796389604.6092908,
-    "ast_hash": "fecb7fad6e72ef9762e3294f66fe883f",
+    "mtime": 1796528057.0789394,
+    "seen": 1796529795.4984884,
+    "ast_hash": "d7a91cdc50af85b7d8422f70f10cd474",
     "semantic_hash": ""
   },
   "frontend/src/pages/PaymentFiles.tsx": {
-    "mtime": 1796389365.7208147,
-    "seen": 1796389604.6092958,
-    "ast_hash": "1a690fbbeb3f0e32f141778b3a721e15",
+    "mtime": 1796526257.6319747,
+    "seen": 1796527185.2547777,
+    "ast_hash": "b55d8cc4a0fa0d2646faff514c9a4a4d",
     "semantic_hash": ""
   },
   "frontend/src/pages/StatutoryReports.tsx": {
-    "mtime": 1796389387.5169375,
-    "seen": 1796389604.6093538,
-    "ast_hash": "97a603102cf41c467643cda559931533",
+    "mtime": 1796526257.6419747,
+    "seen": 1796527185.2548368,
+    "ast_hash": "5118d4990a3b2d68507346f58a8d34a8",
     "semantic_hash": ""
   },
   "migrations/versions/0030_s2_payments_wppf.py": {
@@ -2976,15 +2976,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/JobHistorySection.tsx": {
-    "mtime": 1796392951.076582,
-    "seen": 1796394531.6204932,
-    "ast_hash": "2e182f663ee046e01d8a53b042aa4c78",
+    "mtime": 1796528030.8398213,
+    "seen": 1796529795.4983203,
+    "ast_hash": "b8c5fa38ef5ed6477af9ce6c47ade441",
     "semantic_hash": ""
   },
   "frontend/src/pages/LeaveEncashment.tsx": {
-    "mtime": 1796399364.8315985,
-    "seen": 1796400417.4338722,
-    "ast_hash": "a2499b249dd7746002c1e3136e1cf1ea",
+    "mtime": 1796526257.6209748,
+    "seen": 1796527185.2547188,
+    "ast_hash": "27a8a46053825540abbedf9cb99ffd7d",
     "semantic_hash": ""
   },
   "frontend/src/pages/RostersPage.test.ts": {
@@ -2994,9 +2994,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/RostersPage.tsx": {
-    "mtime": 1796399452.3042665,
-    "seen": 1796400417.4339194,
-    "ast_hash": "98cc4667d1e89918ceea932da4784b67",
+    "mtime": 1796528136.2968552,
+    "seen": 1796529795.4985974,
+    "ast_hash": "8ff405b99153e593fd3a2064130fea94",
     "semantic_hash": ""
   },
   "migrations/versions/0031_s1_assignments.py": {
@@ -3066,9 +3066,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/LeaveAdjustmentsPage.tsx": {
-    "mtime": 1796400340.80777,
-    "seen": 1796400417.43387,
-    "ast_hash": "db59480bd568aa8227ddd1f1e2bef695",
+    "mtime": 1796528107.2178836,
+    "seen": 1796529795.4983287,
+    "ast_hash": "4488f7a96ae5f69ca3db3255a265c460",
     "semantic_hash": ""
   },
   "migrations/versions/0033_leave_credits.py": {
@@ -3138,15 +3138,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/BenefitsAdminPage.tsx": {
-    "mtime": 1796412160.0392187,
-    "seen": 1796413242.0178442,
-    "ast_hash": "84282cbc30e4ffcc930e416c5555a1c0",
+    "mtime": 1796526691.9488437,
+    "seen": 1796527185.2546496,
+    "ast_hash": "0e7e1b047d805f65f5d842ec431e97da",
     "semantic_hash": ""
   },
   "frontend/src/pages/BenefitsPage.tsx": {
-    "mtime": 1796412192.969432,
-    "seen": 1796413242.0178473,
-    "ast_hash": "58b019aed95a879693b479ff173fc780",
+    "mtime": 1796526847.308527,
+    "seen": 1796527185.2546566,
+    "ast_hash": "61d538fd1087889336d23fc942f70749",
     "semantic_hash": ""
   },
   "migrations/versions/0036_s3_dependants_claims_loans.py": {
@@ -3240,9 +3240,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/SignPage.tsx": {
-    "mtime": 1796465046.2886477,
-    "seen": 1796465297.9948776,
-    "ast_hash": "5935ebbdf2ac4ec1116052e9acc9e212",
+    "mtime": 1796528192.5011225,
+    "seen": 1796529795.498631,
+    "ast_hash": "915ef52294be77c63fa5bac9d6c7af03",
     "semantic_hash": ""
   },
   "migrations/versions/0038_s4_signatures_letters.py": {
@@ -3342,15 +3342,15 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/DisciplinePage.tsx": {
-    "mtime": 1796465046.2896476,
-    "seen": 1796465297.9947064,
-    "ast_hash": "e485d1b0ad93ee15d7315cfb2fe8df67",
+    "mtime": 1796526442.764762,
+    "seen": 1796527185.2546828,
+    "ast_hash": "95bc2725fc16dadbcfc124d15a0b4f46",
     "semantic_hash": ""
   },
   "frontend/src/pages/MyCasesPage.tsx": {
-    "mtime": 1796465059.926759,
-    "seen": 1796465297.9947762,
-    "ast_hash": "56e3e7ab4bbd41b1ede098368bfdcc25",
+    "mtime": 1796528379.7829733,
+    "seen": 1796529795.4983969,
+    "ast_hash": "b3f2d36c99720b1f7ddd3a8a41a63b55",
     "semantic_hash": ""
   },
   "frontend/src/pages/SurveysPage.test.ts": {
@@ -3360,9 +3360,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/SurveysPage.tsx": {
-    "mtime": 1796482968.341248,
-    "seen": 1796483454.5082674,
-    "ast_hash": "66b466eba1d6900ebdf34e0e1a3f5a29",
+    "mtime": 1796528117.0513165,
+    "seen": 1796529795.4986742,
+    "ast_hash": "cb09008b7bc1f2ebf45adf3c66e9c9ed",
     "semantic_hash": ""
   },
   "migrations/versions/0039_s4_discipline.py": {
@@ -3444,9 +3444,9 @@
     "semantic_hash": ""
   },
   "frontend/src/pages/SignatureRecordsPage.tsx": {
-    "mtime": 1796465079.3009174,
-    "seen": 1796465297.994887,
-    "ast_hash": "8cebe24cc3e754384c7a5c00e9afa81c",
+    "mtime": 1796528192.5061307,
+    "seen": 1796529795.4986482,
+    "ast_hash": "4eb5e51fa5054e9d646c0e3ba1415283",
     "semantic_hash": ""
   },
   "migrations/versions/0041_appeals_holds_receipts.py": {
@@ -3486,9 +3486,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ui/PageHeader.tsx": {
-    "mtime": 1796491011.1092038,
-    "seen": 1796491968.3924427,
-    "ast_hash": "b685255e931b90f424a6e512ee64e0ed",
+    "mtime": 1796493279.5138159,
+    "seen": 1796494264.851326,
+    "ast_hash": "2d395b3c13049e1e54f3123a13611221",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/StatCard.tsx": {
@@ -3498,15 +3498,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ui/StatusBadge.tsx": {
-    "mtime": 1796491011.1152031,
-    "seen": 1796491968.392453,
-    "ast_hash": "6c7295943acc35a522b0ef862f670b94",
+    "mtime": 1796493279.505815,
+    "seen": 1796494264.8513324,
+    "ast_hash": "9dac0bcb895bedd5b20488169a4f2997",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Tabs.tsx": {
-    "mtime": 1796491011.1332011,
-    "seen": 1796491968.3924577,
-    "ast_hash": "ec9f0f0dc45eab786ccfa7571fceca34",
+    "mtime": 1796529094.9772289,
+    "seen": 1796529795.497893,
+    "ast_hash": "0ad929a96535d1a4237c94ca797a8474",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/chart.test.ts": {
@@ -3627,6 +3627,30 @@
     "mtime": 1796491848.6745203,
     "seen": 1796491968.3952181,
     "ast_hash": "608cc0d24dc286cd72c280f2904a4dc3",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/Loading.tsx": {
+    "mtime": 1796493279.5098155,
+    "seen": 1796494264.8513222,
+    "ast_hash": "86e3e7803f6a5fb9b8e0365b90d21a46",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/status.ts": {
+    "mtime": 1796494000.916886,
+    "seen": 1796494264.8513458,
+    "ast_hash": "18a9fa16393e7c328253dc787ae8b645",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/Steps.tsx": {
+    "mtime": 1796526159.2585645,
+    "seen": 1796527185.2545545,
+    "ast_hash": "a2e4e7bf28da551441ba80d7958dda12",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/ui/useTab.ts": {
+    "mtime": 1796526159.2525644,
+    "seen": 1796527185.2545736,
+    "ast_hash": "7e22b941917502a4bf5df25a8bf2ee7b",
     "semantic_hash": ""
   }
 }

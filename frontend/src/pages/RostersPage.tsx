@@ -3,6 +3,12 @@ import { useState } from "react";
 import * as api from "../api";
 import { errorText, isoDay } from "../format";
 import type { Me, RosterDay, RosterEntry } from "../types";
+import EmptyState from "../components/ui/EmptyState";
+import Loading from "../components/ui/Loading";
+import PageHeader from "../components/ui/PageHeader";
+import StatusBadge from "../components/ui/StatusBadge";
+import Tabs, { type Tab } from "../components/ui/Tabs";
+import useTab from "../components/ui/useTab";
 
 const hours = (m: number) => `${Math.floor(m / 60)} h ${m % 60} min`;
 
@@ -16,14 +22,19 @@ const shiftDays = (day: string, n: number) => { const [y, m, d] = day.split("-")
 /** A cell's value in the select: "" = the default shift, "off" = day off, else a shift id. */
 const cellValue = (d: RosterDay) => (d.day_off ? "off" : d.rostered && d.shift_id ? String(d.shift_id) : "");
 
+const TABS: Tab[] = [{ id: "week", label: "Weekly roster" }, { id: "overtime", label: "Overtime" }];
+
 /** Weekly rosters and overtime approval. HR sets anyone's roster (filter by department); a line manager sets their direct reports'. */
 export default function RostersPage({ user }: { user: Me }) {
   const hr = user.permissions.includes("roster.manage");
+  const [tab, setTab] = useTab(TABS.map((t) => t.id));
   return (
     <div className="page">
-      <h2>Rosters and overtime</h2>
-      <Week hr={hr} />
-      <Overtime self={user.employee_code} />
+      <PageHeader title="Rosters and overtime" description={hr ? "Set anyone's weekly shifts and approve overtime." : "Set your direct reports' weekly shifts and approve their overtime."} />
+      <Tabs tabs={TABS} active={tab} onChange={setTab} label="Roster sections">
+        {tab === "week" && <Week hr={hr} />}
+        {tab === "overtime" && <Overtime self={user.employee_code} />}
+      </Tabs>
     </div>
   );
 }
@@ -46,22 +57,22 @@ function Week({ hr }: { hr: boolean }) {
   const w = q.data;
   const closed = (day: string) => !!w?.closed_months.includes(day.slice(0, 7));
   return (
-    <section>
-      <h3>Week of {start}</h3>
-      <div className="buttons">
+    <section aria-labelledby="week-title">
+      <h3 id="week-title">Week of <span className="ui-num">{start}</span></h3>
+      <div className="ui-toolbar">
+        {hr && (
+          <label>Department<select value={dept} onChange={(e) => { setEdits({}); save.reset(); setDept(e.target.value); }}>
+            <option value="">Everyone</option>
+            {lists.data?.departments.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>
+        )}
         <button onClick={() => go(shiftDays(start, -7))}>Previous week</button>
         <button onClick={() => go(weekStart(new Date()))}>This week</button>
         <button onClick={() => go(shiftDays(start, 7))}>Next week</button>
       </div>
-      {hr && (
-        <label className="inline">Department<select value={dept} onChange={(e) => { setEdits({}); save.reset(); setDept(e.target.value); }}>
-          <option value="">Everyone</option>
-          {lists.data?.departments.map((d) => <option key={d.code} value={d.code}>{d.name}</option>)}</select></label>
-      )}
-      {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : w && (
-        w.people.length === 0 ? <p className="muted">Nobody to roster here.</p> : (
+      {q.isPending ? <Loading /> : q.isError ? <p className="error" role="alert">{errorText(q.error)}</p> : w && (
+        w.people.length === 0 ? <EmptyState title="Nobody to roster here" /> : (
           <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-              <table className="grid roster">
+              <div className="table-wrap"><table className="grid roster">
                 <thead><tr><th>Employee</th>{w.dates.map((d) => <th key={d}>{new Date(`${d}T00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</th>)}</tr></thead>
                 <tbody>{w.people.map((p) => (
                   <tr key={p.employee_code}>
@@ -81,15 +92,16 @@ function Week({ hr }: { hr: boolean }) {
                         </td>);
                     })}
                   </tr>))}</tbody>
-              </table>
-            {w.closed_months.length > 0 && <p className="muted">Payroll for {w.closed_months.join(", ")} is handed to Finance: those days cannot change.</p>}
-            <div className="buttons"><button className="primary" disabled={save.isPending || !Object.keys(edits).length}>Save {Object.keys(edits).length || ""} change(s)</button></div>
-            {save.isError && <p className="error">{errorText(save.error)}</p>}
-            {save.isSuccess && <p role="status">Saved. {save.data.people === 1 ? "1 person was" : `${save.data.people} people were`} told their roster changed.</p>}
+              </table></div>
+            {w.closed_months.length > 0 && <p className="ui-callout">Payroll for {w.closed_months.join(", ")} is handed to Finance: those days cannot change.</p>}
+            <div className="buttons"><button className="primary" disabled={save.isPending || !Object.keys(edits).length}>
+              {Object.keys(edits).length === 1 ? "Save 1 change" : Object.keys(edits).length ? `Save ${Object.keys(edits).length} changes` : "Save changes"}</button></div>
+            {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
+            {save.isSuccess && <p className="ui-callout info" role="status">Roster saved. {save.data.people === 1 ? "1 person was" : `${save.data.people} people were`} told their roster changed.</p>}
           </form>
         )
       )}
-      <p className="muted">Lateness is measured from the shift in force that day; time worked on a day off counts as overtime. Leave still counts the company's weekly holidays.</p>
+      <p className="ui-help">Lateness is measured from the shift in force that day; time worked on a day off counts as overtime. Leave still counts the company's weekly holidays.</p>
     </section>
   );
 }
@@ -104,24 +116,30 @@ function Overtime({ self }: { self: string | null }) {
   });
   const o = q.data;
   return (
-    <section>
-      <h3>Overtime</h3>
-      <label className="inline">Month<input type="month" value={month} onChange={(e) => { if (e.target.value) { approve.reset(); setMonth(e.target.value); } }} /></label>
-      {q.isPending ? <p className="muted">Loading…</p> : q.isError ? <p className="error">{errorText(q.error)}</p> : o && (
+    <section aria-labelledby="ot-title">
+      <div className="title-row">
+        <h3 id="ot-title">Overtime</h3>
+        {o?.closed && <StatusBadge>Handed to Finance</StatusBadge>}
+      </div>
+      <div className="ui-toolbar">
+        <label>Month<input type="month" value={month} onChange={(e) => { if (e.target.value) { approve.reset(); setMonth(e.target.value); } }} /></label>
+      </div>
+      {q.isPending ? <Loading /> : q.isError ? <p className="error" role="alert">{errorText(q.error)}</p> : o && (
         <>
-          <p className="muted">{o.rule}{o.closed && " This month's payroll is handed to Finance."}</p>
-          {o.people.length === 0 ? <p className="muted">No overtime recorded.</p> : (
-            <table className="grid"><thead><tr><th>Employee</th><th>Recorded</th><th>Approved</th><th>Paid</th>{o.requires_approval && !o.closed && <th />}</tr></thead>
+          <p className="ui-help">{o.rule}{o.closed && " This month's payroll is handed to Finance."}</p>
+          {approve.isError && <p className="error" role="alert">{errorText(approve.error)}</p>}
+          {approve.isSuccess && <p className="ui-callout info" role="status">Approved {hours(approve.data.minutes)} for {approve.data.employee_code}.</p>}
+          {o.people.length === 0 ? <EmptyState title="No overtime recorded this month" /> : (
+            <div className="table-wrap"><table className="grid"><thead><tr><th>Employee</th><th className="num">Recorded</th><th className="num">Approved</th><th className="num">Paid</th>
+              {o.requires_approval && !o.closed && <th><span className="sr-only">Actions</span></th>}</tr></thead>
               <tbody>{o.people.map((r) => (
                 <tr key={r.employee_code}>
-                  <td>{r.employee_code} <span className="muted">{r.employee_name}</span></td><td>{hours(r.recorded)}</td><td>{hours(r.approved)}</td>
-                  <td>{r.eligible ? hours(r.counted) : <span className="muted">not eligible</span>}</td>
-                  {o.requires_approval && !o.closed && <td>{r.waiting > 0 && r.employee_code !== self &&
+                  <td>{r.employee_code} <span className="muted">{r.employee_name}</span></td><td className="num">{hours(r.recorded)}</td><td className="num">{hours(r.approved)}</td>
+                  <td className="num">{r.eligible ? hours(r.counted) : <StatusBadge>Not eligible</StatusBadge>}</td>
+                  {o.requires_approval && !o.closed && <td className="actions">{r.waiting > 0 && r.employee_code !== self &&
                     <button disabled={approve.isPending} onClick={() => approve.mutate(r.employee_code)}>Approve {hours(r.waiting)}</button>}</td>}
-                </tr>))}</tbody></table>
+                </tr>))}</tbody></table></div>
           )}
-          {approve.isError && <p className="error">{errorText(approve.error)}</p>}
-          {approve.isSuccess && <p role="status">Approved {hours(approve.data.minutes)} for {approve.data.employee_code}.</p>}
         </>
       )}
     </section>

@@ -48,3 +48,59 @@ Second HR manager: create one in the real company's setup (Users page, as system
 Legal sign-off: send legal two questions.
 Is a typed name plus a one-time code enough as a record of acceptance for warning letters, appointment letters and policy confirmations? It is not a digital signature under the ICT Act 2006.
 Confirm the four discipline timelines (reply window 7 days, hearing notice 3, suspension during the enquiry 60, suspension as a penalty 7). Once confirmed, the HR manager enters them on the Rules form of the Disciplinary cases page; no code change is needed.
+
+
+UI redesign: where it stands and the next design plan (written 2026-12-06)
+==========================================================================
+
+Paused here to work on the interview agent. Come back to this when that is finished.
+
+Done (steps 1 to 4, browser-checked, NOT committed yet):
+- Step 1: colours and spacing in frontend/src/styles.css, the dark green menu with the Meghna logo, the top bar
+  (bell icon, name chip, sign out), the home page greeting and "At a glance" tiles.
+- Step 2: every page has the shared page header, tables in a scrolling frame, status badges, loading
+  placeholders and empty-state boxes.
+- Step 3: Payroll, Leave, Approvals, Discipline, Letters, Benefits and Benefits admin use tabs, and their
+  forms open in side drawers.
+- Step 4: all other pages done the same way (person page, master data, monitoring, training, reviews,
+  recruitment, help desk, surveys, and the rest).
+- Checks: typecheck and 75 frontend tests pass; every page and tab opened for 5 roles with no errors;
+  API calls and permission checks unchanged on every page.
+- Before going further: commit this work, then push it together with the S4 and S5 commits
+  (git push -u origin main; this machine has no GitHub login).
+
+Next design plan (in this order):
+1. Screens not redesigned yet:
+   - the assistant: chat page, side chat drawer, confirm cards, voice panel
+     (components/Chat.tsx, ConfirmCard.tsx, Voice.tsx, layout/CopilotDrawer.tsx, pages/AssistantPage.tsx);
+   - the login page;
+   - the public pages: careers page, candidate interview page, offer page
+     (components/CareersPage.tsx, InterviewJoin.tsx, OfferPage.tsx).
+   Do the interview page together with the interview agent work, since it changes there anyway.
+2. Pages not yet opened in the browser because the test data has none: a grievance case, a review cycle,
+   a disciplinary case file. Add fake test records and check them.
+3. Small fixes left over:
+   - the approval drawer shows raw values ("annual", "pending"): show them as words and badges;
+   - some number columns are still left-aligned where the cell had extra markup: right-align them;
+   - a wider drawer option for long forms (letter templates, pay policy): the Drawer has no size prop yet;
+   - the vacancy board cards and the remaining "·" separators in a few lines of text.
+4. Full review:
+   - run the web-design-guidelines skill over the frontend;
+   - keyboard-only pass (tabs, drawers, menus) and a screen-reader pass;
+   - colour contrast in light and dark mode;
+   - a phone-size pass on every drawer;
+   - the print layout of letters and payslips.
+5. Nice to have, ask first: small icons in the side menu, a search box in the menu (the HR manager sees
+   about 40 items), and a quick way to jump between recently opened people.
+
+Rules to keep (also in CLAUDE.md under "frontend"):
+- calm look; colours only from the variables in styles.css;
+- system fonts; no new npm packages without asking;
+- status always as text, never colour alone;
+- keep API calls, permissions and exported test helpers unchanged.
+Shared parts are in frontend/src/components/ui/: PageHeader, Tabs plus useTab (the open tab is kept in
+the page address as ?tab=), Drawer, StatusBadge/Status, StatCard, Steps, Loading, EmptyState.
+
+To check screens again: start the API (python -m uvicorn hr_agent.main:app --port 8000) and the frontend
+(npx vite --port 5173 in frontend/), then ask Claude for screenshots. The screenshot scripts were in a
+temporary folder (ui1.py to ui4.py) and may be gone; Claude can write them again.

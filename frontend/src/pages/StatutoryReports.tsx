@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import * as api from "../api";
-import { errorText, humanize } from "../format";
+import { errorText } from "../format";
+import { Status } from "../components/ui/StatusBadge";
 
 const money = (n: number) => n.toLocaleString("en-BD");
 /** The income year (July to June) a date falls in, e.g. 2026-27. */
@@ -59,15 +60,15 @@ export function Wppf() {
       {propose.isError && <p className="error">{errorText(propose.error)}</p>}
       {propose.isSuccess && <p role="status">Sent: {propose.data.members} people, {money(propose.data.share)} BDT each.</p>}
       {list.isError ? <p className="error">{errorText(list.error)}</p> : list.data && list.data.length > 0 && (
-        <table className="grid"><thead><tr><th>Year</th><th>Net profit</th><th>Fund</th><th>Cash to share</th><th>People</th><th>Each</th><th>Status</th><th></th></tr></thead>
+        <div className="table-wrap"><table className="grid"><thead><tr><th>Year</th><th className="num">Net profit</th><th className="num">Fund</th><th className="num">Cash to share</th><th className="num">People</th><th className="num">Each</th><th>Status</th><th></th></tr></thead>
           <tbody>{list.data.map((w) => (
-            <tr key={w.id}><td>{w.fund_year}</td><td>{money(w.net_profit)}</td><td>{money(w.contribution)}</td><td>{money(w.cash)}</td><td>{w.members}</td><td>{money(w.share)}</td>
-              <td>{humanize(w.status)}</td><td>{w.status === "approved" && <button className="link" onClick={() => setOpen(open === w.id ? null : w.id)}>{open === w.id ? "Hide" : "Shares"}</button>}</td></tr>
-          ))}</tbody></table>
+            <tr key={w.id}><td>{w.fund_year}</td><td className="num">{money(w.net_profit)}</td><td className="num">{money(w.contribution)}</td><td className="num">{money(w.cash)}</td><td className="num">{w.members}</td><td className="num">{money(w.share)}</td>
+              <td><Status value={w.status} /></td><td>{w.status === "approved" && <button className="link" onClick={() => setOpen(open === w.id ? null : w.id)}>{open === w.id ? "Hide" : "Shares"}</button>}</td></tr>
+          ))}</tbody></table></div>
       )}
       {open !== null && shares.data && (
-        <table className="grid"><thead><tr><th>Employee</th><th>Share (BDT)</th></tr></thead>
-          <tbody>{shares.data.map((s) => <tr key={s.employee_code}><td>{s.employee_code} <span className="muted">{s.employee_name}</span></td><td>{money(s.amount)}</td></tr>)}</tbody></table>
+        <div className="table-wrap"><table className="grid"><thead><tr><th>Employee</th><th className="num">Share (BDT)</th></tr></thead>
+          <tbody>{shares.data.map((s) => <tr key={s.employee_code}><td>{s.employee_code} <span className="muted">{s.employee_name}</span></td><td className="num">{money(s.amount)}</td></tr>)}</tbody></table></div>
       )}
     </section>
   );

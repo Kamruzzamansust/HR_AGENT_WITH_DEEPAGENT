@@ -29,8 +29,8 @@ export default function BonusCalculator({ year, month }: { year: number; month: 
         <div className="card">
           <p>{calc.data.people} people · {money(calc.data.total)} BDT</p>
           {calc.data.lines.length > 0 && (
-            <table className="grid"><thead><tr><th>Employee</th><th>Amount (BDT)</th><th>How</th></tr></thead>
-              <tbody>{calc.data.lines.map((l) => <tr key={l.employee_code}><td>{l.employee_code} <span className="muted">{l.employee_name}</span></td><td>{money(l.amount)}</td><td className="muted">{l.detail}</td></tr>)}</tbody></table>
+            <div className="table-wrap"><table className="grid"><thead><tr><th>Employee</th><th className="num">Amount (BDT)</th><th>How</th></tr></thead>
+              <tbody>{calc.data.lines.map((l) => <tr key={l.employee_code}><td>{l.employee_code} <span className="muted">{l.employee_name}</span></td><td className="num">{money(l.amount)}</td><td className="muted">{l.detail}</td></tr>)}</tbody></table></div>
           )}
           {calc.data.separate.length > 0 && <p>Send on their own: {calc.data.separate.map((l) => `${l.employee_code} ${money(l.amount)}`).join(", ")}</p>}
           <p className="muted">{calc.data.note}</p>

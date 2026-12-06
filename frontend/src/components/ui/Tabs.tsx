@@ -15,6 +15,7 @@ export default function Tabs({ tabs, active, onChange, label, children }:
     onChange(tabs[next].id);
     refs.current[next]?.focus();
   };
+  if (tabs.length === 1) return <div className="ui-tabpanel">{children}</div>; // one section needs no tab bar
   return (
     <>
       <div className="ui-tabs" role="tablist" aria-label={label}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import type { OfferInfo } from "../types";
+import Loading from "./ui/Loading";
 
 const friendly = (e: unknown) =>
   e instanceof api.ApiError && [404, 409].includes(e.status) ? e.message
@@ -30,7 +31,7 @@ export default function OfferPage({ code }: { code: string }) {
     <main className="interview">
       <h1>Your offer{info ? `: ${info.vacancy_title}` : ""}</h1>
       {error && <p role="alert" className="error">{error}</p>}
-      {!info && !error && <p className="muted">Loading…</p>}
+      {!info && !error && <Loading />}
       {info?.state === "accepted" && <p role="status">You have accepted this offer. Thank you: our HR team will contact you about your first day and the documents to bring.</p>}
       {info?.state === "declined" && <p role="status">You have declined this offer. Thank you for letting us know.</p>}
       {info?.state === "expired" && <p>The answer period for this offer ended on {info.respond_by}. Please reply to the offer email if you are still interested.</p>}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../api";
 import type { CareersVacancy } from "../types";
+import Loading from "./ui/Loading";
 
 const MAX_CV = 5 * 1024 * 1024;
 const friendly = (e: unknown) =>
@@ -25,7 +26,7 @@ export default function CareersPage() {
     <main className="interview">
       <h1>Careers at Meghna Digital Ltd.</h1>
       {error && <p role="alert" className="error">{error}</p>}
-      {!list && !error && <p className="muted">Loading…</p>}
+      {!list && !error && <Loading />}
       {list && !chosen && (list.length === 0 ? <p>There are no open positions right now.</p> : (
         <ul className="careers">
           {list.map((v) => (
